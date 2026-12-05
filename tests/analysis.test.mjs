@@ -70,6 +70,20 @@ test('summary: period, gap days filled, people and median duration', () => {
   assert.equal(s.medianDuration, 30); // 20,25,30,35,40 minutes, six times each
 });
 
+test('per-day counts follow the interview start date, not the arrival date', () => {
+  // two interviews done offline on 1 and 2 March, both sent on 9 March
+  const late = [
+    { _id: 1, _submission_time: '2026-03-09T08:00:00', start: '2026-03-01T10:00:00.000+01:00' },
+    { _id: 2, _submission_time: '2026-03-09T08:00:00', start: '2026-03-02T23:30:00.000+01:00' },
+  ];
+  const s = summary(late, form);
+  assert.equal(s.dayBasis, 'interview');
+  assert.deepEqual(s.perDay, [{ day: '2026-03-01', n: 1 }, { day: '2026-03-02', n: 1 }]);
+  const noStart = summary(late, { meta: {} });
+  assert.equal(noStart.dayBasis, 'submission');
+  assert.deepEqual(noStart.perDay, [{ day: '2026-03-09', n: 2 }]);
+});
+
 test('analyse skips repeat-group questions and reports how many', () => {
   const a = analyse(subs, form);
   assert.equal(a.skippedRepeats, 1);

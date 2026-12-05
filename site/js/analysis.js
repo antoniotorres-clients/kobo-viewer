@@ -37,8 +37,11 @@ export function summary(subs, form) {
   const days = new Map();
   const people = new Map();
   const durations = [];
+  const byStart = !!form?.meta?.start;
   for (const s of subs) {
-    const d = dayOf(s._submission_time);
+    // Fieldwork rhythm follows the interview date (form start) when the form records it:
+    // a phone that was offline for days sends late, and _submission_time is the arrival date.
+    const d = (byStart && dayOf(s[form.meta.start])) || dayOf(s._submission_time);
     if (d) days.set(d, (days.get(d) || 0) + 1);
     if (!isBlank(s._submitted_by)) people.set(s._submitted_by, (people.get(s._submitted_by) || 0) + 1);
     if (form?.meta?.start && form?.meta?.end) {
@@ -51,6 +54,7 @@ export function summary(subs, form) {
   const dayKeys = [...days.keys()].sort();
   return {
     count: subs.length,
+    dayBasis: byStart ? 'interview' : 'submission',
     first: dayKeys[0] || null,
     last: dayKeys[dayKeys.length - 1] || null,
     perDay: fillDays(dayKeys).map((d) => ({ day: d, n: days.get(d) || 0 })),

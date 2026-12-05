@@ -180,7 +180,8 @@ function renderKpis(s, a) {
 function renderCollection(s) {
   const days = s.perDay.map((d) => ({ label: fmtShortDay(d.day), value: d.n, tip: [{ v: `${NF.format(d.n)} submissions`, l: fmtDay(d.day) }] }));
   columns($('#daily'), days, 200);
-  $('#dailySub').textContent = s.first ? `${fmtDay(s.first)} to ${fmtDay(s.last)}` : 'No submissions yet';
+  const basis = s.dayBasis === 'interview' ? 'by interview date' : 'by date received';
+  $('#dailySub').textContent = s.first ? `${fmtDay(s.first)} to ${fmtDay(s.last)}, ${basis}` : 'No submissions yet';
   tables.daily = () => ({ head: ['Day', 'Submissions'], rows: s.perDay.map((d) => [fmtDay(d.day), NF.format(d.n)]) });
   const people = $('#people');
   if (!s.perPerson.length) { people.textContent = ''; people.append(el('p', 'muted', 'Submissions were sent without a KoboToolbox account name.')); return; }
