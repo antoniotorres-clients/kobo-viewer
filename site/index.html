@@ -59,10 +59,13 @@
         <div class="error" id="connectError" role="alert" hidden></div>
       </form>
       <div class="card s6">
-        <div class="qhead">Projetos no KoboToolbox</div>
-        <div class="plist" id="remoteList"><p class="muted">Ligue-se para ver os seus projetos.</p></div>
-        <div class="qhead" style="margin-top:22px">Cópias neste computador</div>
-        <div class="plist" id="localList"></div>
+        <div class="qhead">Projetos ativos</div>
+        <div class="plist" id="activeList"><p class="muted">Ligue-se para ver os seus projetos.</p></div>
+        <details class="more" id="moreProjects" hidden>
+          <summary>Arquivados, apagados e rascunhos <span id="moreCount"></span></summary>
+          <p class="help">As cópias locais destes projetos continuam guardadas neste computador e podem ser abertas e exportadas.</p>
+          <div class="plist" id="otherList"></div>
+        </details>
       </div>
     </div>
   </section>

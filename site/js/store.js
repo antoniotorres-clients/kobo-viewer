@@ -62,6 +62,11 @@ export async function getRecords(assetUid) {
   return req(s.index('byAsset').getAll(assetUid));
 }
 
+export async function countRecords(assetUid) {
+  const s = await store('submissions');
+  return req(s.index('byAsset').count(assetUid));
+}
+
 export async function putRecords(records) {
   const db = await openDb();
   const tx = db.transaction('submissions', 'readwrite');

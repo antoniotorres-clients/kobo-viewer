@@ -3,6 +3,8 @@
 //
 //   node tests/mock-kobo.mjs [port]      (default 8787)
 //
+//   MOCK_DELETED=aTestForm02 node tests/mock-kobo.mjs   (simulates a project deleted in Kobo)
+//
 // Then serve site/ (for example: python -m http.server 8000 --directory site) and enter
 // http://localhost:8787 as the relay address and any token made of letters and digits.
 // Edits to tests/fixtures/submissions.json are picked up on the next sync, which is how
@@ -32,15 +34,19 @@ createServer((req, res) => {
   if (!/^Token [A-Za-z0-9]+$/.test(req.headers.authorization || '')) return send(res, 401, { detail: 'Invalid token.' }, origin);
 
   const url = new URL(req.url, `http://localhost:${port}`);
-  // Three invented projects: the fixture, a second deployed one with the first 12 submissions,
-  // and a draft (no data) that "sync all" must skip.
+  // Invented projects: the fixture, a second deployed one with the first 12 submissions, an
+  // archived one, and a draft (no data) that "sync all" must skip. MOCK_DELETED=<uid> makes a
+  // project vanish (absent from the list, 404 on read), as if deleted in Kobo.
   const form = fixture('form.json');
   const subs = fixture('submissions.json');
   const assets = [
     { asset: { ...form, has_deployment: true }, data: subs },
     { asset: { ...form, uid: 'aTestForm02', name: 'Second test project (invented)', has_deployment: true, deployment__submission_count: 12 }, data: subs.slice(0, 12) },
+    { asset: { ...form, uid: 'aTestArch04', name: 'Archived test project (invented)', has_deployment: true, deployment_status: 'archived', deployment__submission_count: 8 }, data: subs.slice(0, 8) },
     { asset: { ...form, uid: 'aTestDraft03', name: 'Draft project (invented)', has_deployment: false, deployment_status: 'draft', deployment__submission_count: 0 }, data: null },
   ];
+  const deleted = new Set(String(process.env.MOCK_DELETED || '').split(',').filter(Boolean));
+  for (let i = assets.length - 1; i >= 0; i--) if (deleted.has(assets[i].asset.uid)) assets.splice(i, 1);
   if (url.pathname === '/api/v2/assets/') {
     const results = assets.map(({ asset: { content, ...summary } }) => summary);
     return send(res, 200, { count: results.length, next: null, previous: null, results }, origin);
