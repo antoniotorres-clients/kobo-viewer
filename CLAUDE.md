@@ -1,0 +1,99 @@
+# CLAUDE.md - Kobo Companion
+
+Companion web app for KoboToolbox, built as a personal proof of concept for one field researcher
+(anthropology). KoboToolbox does form design and offline collection; this repository adds what it
+lacks: a redundant copy, automatic quality checks, ready-made analysis and an optional AI layer.
+
+**The bar: field data is never lost and never altered by this app.** KoboToolbox is the source of
+truth. Local copies only grow; nothing here deletes or rewrites a submission.
+
+This repository is **public**. It holds code only.
+
+## Product
+
+- The researcher designs forms on KoboToolbox (EU server) and collects offline with KoboCollect.
+- The page (`site/`) pulls her submissions, stores a dated copy in the browser, flags quality issues,
+  and shows tables, charts and maps without any configuration.
+- On request, an AI provider (OpenAI or Anthropic, with her own API key) interprets results that the
+  page has already computed and codes open-ended answers into themes, with supporting quotes.
+- The user-facing flow and its rationale were agreed on 2026-12-05 in a flow document kept outside
+  this repository.
+
+## Stack
+
+| Part | Choice | Where pins come from |
+|---|---|---|
+| Page | Static HTML, CSS and JavaScript, no build step | |
+| Hosting | GitHub Pages from `site/` via Actions | `atorresferreira/allroutes` (action versions) |
+| Runtime and tests | Node 22 | `atorresferreira/allroutes` |
+| Kobo relay | Cloudflare Worker in `worker/` (first feature) | |
+| E2E tests | `@playwright/test` (first feature, not installed yet) | `atorresferreira/allroutes` |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm test` | `tests/smoke.mjs`: page exists, has a title, every JS file in `site/` and `worker/` parses |
+
+## Architecture
+
+```
+KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GET-- page in browser --anonymised--> AI API
+                                                                                     |
+                                                     GitHub Pages serves the code    +--> IndexedDB copy, JSON/Excel exports
+```
+
+- The page runs entirely in the browser. GitHub Pages only serves its files.
+- The relay forwards read-only requests to `https://eu.kobotoolbox.org/api/v2/` and adds CORS headers
+  for the published origin and localhost. It stores and logs nothing.
+- The AI APIs are called directly from the browser.
+
+## Decisions, argued
+
+- **Relay instead of direct calls.** Tested on 2026-12-05: the KoboToolbox API returns no
+  `Access-Control-Allow-Origin` header, so a browser page on another origin cannot read it. The OpenAI
+  and Anthropic APIs both allow browser origins (the Anthropic API needs the
+  `anthropic-dangerous-direct-browser-access` header). Fallback without the relay: import a Kobo
+  Excel export by hand.
+- **Pull, not webhooks.** Kobo REST services fire only on new submissions, never on edits or
+  deletions. A full pull per sync catches edits; proof-of-concept volumes make that cheap.
+- **Public repository on GitHub Pages.** The client organisation is on the Free plan, where Pages
+  publishes only from public repositories, and no essential feature may depend on a paid plan. The
+  owner accepted public visibility (an exception to the private default in the kit) because the
+  repository never holds data or secrets.
+- **EU server.** Data stays in the EU (Ireland, Germany). Accounts cannot move between Kobo servers
+  later.
+- **Kobo Community plan.** The researcher qualifies as a volunteer of a nonprofit association. Any use
+  for for-profit work requires a paid Kobo plan.
+- **Numbers are deterministic.** All counts and statistics are computed by page code. The AI receives
+  computed tables and anonymised text, and only interprets.
+
+## Hard rules
+
+- No survey data in the repository, ever: no real submissions, exports, screenshots of real data,
+  names or coordinates. Tests and examples use invented data only.
+- No tokens or keys in the repository, the page source or the Worker source. They are pasted by the
+  user at runtime and stay in that browser.
+- The page and the relay never call a Kobo endpoint that writes or deletes, unless a later feature is
+  explicitly approved for one (validation status is the only candidate).
+- Local copies are append-only: a submission missing from Kobo is marked, never removed.
+- Before any AI call, strip names, contact details and exact coordinates.
+- Global rules apply by ID: COM-01 (UI text in this repo is English unless the owner decides
+  otherwise), SEC-03 to SEC-08, GIT-01 to GIT-11, OUT-01. CLOSE-01 is the only closing block.
+
+## What a green build does not prove
+
+- `npm test` only proves that the files exist and parse.
+- It does not prove that the relay works once deployed, that a real Kobo account syncs, that
+  KoboCollect keeps data on the device, or that the page behaves on the researcher's laptop. Those
+  need the deployed Worker, her account and a field-style test (airplane mode, then send).
+
+## Open items
+
+- First feature: relay, token entry, project list, full pull, IndexedDB copy, summary and frequency
+  tables (plan pending approval).
+- Worker deployment method: paste in the Cloudflare dashboard, or `wrangler`.
+- UI language for the researcher (Portuguese) versus the English default in COM-01: owner decision.
+- KoboCollect server URL for the EU server (`https://kc-eu.kobotoolbox.org`) comes from the community
+  forum; confirm on the project's form page.
+- Whether the Kobo API allows setting validation status (needed to mark issues from the page).

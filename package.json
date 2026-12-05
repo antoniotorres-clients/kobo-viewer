@@ -1,0 +1,13 @@
+{
+  "name": "nemus-kobotoolbox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Companion web app for KoboToolbox: redundant copy, quality checks and analysis of field survey data",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node tests/smoke.mjs"
+  }
+}

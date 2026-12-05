@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+_site/
+
+# Test reports
+playwright-report/
+test-results/
+
+# Secrets and local configuration
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.wrangler/
+local.properties
+*.jks
+*.keystore
+*.p12
+
+# Survey data must never be committed (this repository is public)
+exports/
+private/
+
+# Local Claude Code files
+CLAUDE.local.md
+.claude/settings.local.json
