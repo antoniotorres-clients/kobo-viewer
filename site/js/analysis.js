@@ -1,7 +1,7 @@
 // Deterministic analysis of submissions. Every number shown on the page comes from here.
 // Pure functions: no DOM, no network.
 
-export const NO_ANSWER = '(no answer)';
+export const NO_ANSWER = '(sem resposta)';
 
 const isBlank = (v) => v === undefined || v === null || v === '';
 

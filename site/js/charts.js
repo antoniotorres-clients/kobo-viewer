@@ -1,8 +1,8 @@
 // Small DOM chart kit shared by the page: horizontal bars, columns, tooltip, table views, toast.
 // Every label is inserted with textContent: values from Kobo are data, never markup.
 
-export const NF = new Intl.NumberFormat('en-GB');
-export const NF1 = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const NF = new Intl.NumberFormat('pt-PT');
+export const NF1 = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const COLOR = { bar: '#de791c', dim: '#e9e2da' };
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -111,7 +111,7 @@ export function tableToggle(button, host, getTable) {
     const open = host.hidden;
     host.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
-    button.textContent = open ? 'Hide table' : 'Table';
+    button.textContent = open ? 'Ocultar tabela' : 'Tabela';
     if (open) drawTable(host, getTable());
   });
 }

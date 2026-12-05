@@ -32,14 +32,24 @@ createServer((req, res) => {
   if (!/^Token [A-Za-z0-9]+$/.test(req.headers.authorization || '')) return send(res, 401, { detail: 'Invalid token.' }, origin);
 
   const url = new URL(req.url, `http://localhost:${port}`);
+  // Three invented projects: the fixture, a second deployed one with the first 12 submissions,
+  // and a draft (no data) that "sync all" must skip.
   const form = fixture('form.json');
+  const subs = fixture('submissions.json');
+  const assets = [
+    { asset: { ...form, has_deployment: true }, data: subs },
+    { asset: { ...form, uid: 'aTestForm02', name: 'Second test project (invented)', has_deployment: true, deployment__submission_count: 12 }, data: subs.slice(0, 12) },
+    { asset: { ...form, uid: 'aTestDraft03', name: 'Draft project (invented)', has_deployment: false, deployment_status: 'draft', deployment__submission_count: 0 }, data: null },
+  ];
   if (url.pathname === '/api/v2/assets/') {
-    const { content, ...summary } = form;
-    return send(res, 200, { count: 1, next: null, previous: null, results: [summary] }, origin);
+    const results = assets.map(({ asset: { content, ...summary } }) => summary);
+    return send(res, 200, { count: results.length, next: null, previous: null, results }, origin);
   }
-  if (url.pathname === `/api/v2/assets/${form.uid}/`) return send(res, 200, form, origin);
-  if (url.pathname === `/api/v2/assets/${form.uid}/data/`) {
-    const all = fixture('submissions.json');
+  const hit = assets.find((a) => url.pathname.startsWith(`/api/v2/assets/${a.asset.uid}/`));
+  if (hit && url.pathname === `/api/v2/assets/${hit.asset.uid}/`) return send(res, 200, hit.asset, origin);
+  if (hit && url.pathname === `/api/v2/assets/${hit.asset.uid}/data/`) {
+    if (!hit.data) return send(res, 404, { detail: 'Not found.' }, origin);
+    const all = hit.data;
     const limit = Math.min(Number(url.searchParams.get('limit')) || 100, 1000);
     const start = Number(url.searchParams.get('start')) || 0;
     const results = all.slice(start, start + limit);

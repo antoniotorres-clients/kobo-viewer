@@ -1,4 +1,5 @@
 // Page wiring: connect, list projects, sync into the local copy, render the analysis.
+// Interface text is European Portuguese (owner decision, 2026-12-05); code and comments stay English.
 import { RELAY_URL, KOBO_SERVER_LABEL } from './config.js';
 import { KoboClient, KoboError } from './kobo.js';
 import { mergePull, latest } from './merge.js';
@@ -8,7 +9,7 @@ import * as db from './store.js';
 import { $, $$, el, NF, NF1, hbars, columns, tableToggle, toast, initTooltip } from './charts.js';
 
 const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project' };
-const state = { uid: null, form: null, records: [], syncs: [] };
+const state = { uid: null, form: null, records: [], syncs: [], remote: null, busy: false };
 
 /* ---------- settings: token stays in this browser only ---------- */
 function safe(fn, fallback = null) { try { return fn(); } catch { return fallback; } }
@@ -27,18 +28,29 @@ function forgetToken() {
 const client = () => new KoboClient(getRelay(), getToken());
 
 /* ---------- formatting ---------- */
-const fmtDay = (d) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '–');
-const fmtShortDay = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const fmtTime = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const LOCALE = 'pt-PT';
+// pt-PT dates in Intl come out numeric ("6/03"); compose "6 mar." from the month name instead.
+const MONTH_UTC = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' });
+const MONTH_LOCAL = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
+const HHMM = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
+const fmtShortDay = (d) => { const t = new Date(d + 'T00:00:00Z'); return `${t.getUTCDate()} ${MONTH_UTC.format(t)}`; };
+const fmtDay = (d) => (d ? `${fmtShortDay(d)} ${d.slice(0, 4)}` : '–');
+const fmtTime = (iso) => { const t = new Date(iso); return `${t.getDate()} ${MONTH_LOCAL.format(t)}, ${HHMM.format(t)}`; };
 const pct = (x) => (x >= 10 || x === 0 ? Math.round(x) : NF1.format(x)) + '%';
 const plural = (n, one, many) => `${NF.format(n)} ${n === 1 ? one : many}`;
 const num = (x) => (x === null || x === undefined ? '–' : Number.isInteger(x) ? NF.format(x) : NF1.format(x));
+const STATUS = { deployed: 'publicado', archived: 'arquivado', draft: 'rascunho' };
 
 function setStatus(text) { $('#syncText').textContent = text; }
 function showError(where, err) {
   const box = $(where);
   box.textContent = err instanceof KoboError || err instanceof Error ? err.message : String(err);
   box.hidden = false;
+}
+function setBusy(on) {
+  state.busy = on;
+  $('#syncBtn').disabled = on || !state.uid;
+  $('#syncAllBtn').disabled = on || !(getRelay() && getToken());
 }
 
 /* ---------- connect and projects ---------- */
@@ -47,8 +59,8 @@ async function renderLocalProjects() {
   host.textContent = '';
   let rows = [];
   try { rows = await db.localProjects(); } catch (e) { host.append(el('p', 'muted', e.message)); return; }
-  if (!rows.length) { host.append(el('p', 'muted', 'No local copies yet. Connect and sync a project to create one.')); return; }
-  for (const r of rows) host.append(projectButton(r.uid, r.name, `Saved copy · last form saved ${fmtTime(r.savedAt)}`));
+  if (!rows.length) { host.append(el('p', 'muted', 'Ainda não há cópias locais. Ligue-se e sincronize um projeto para criar a primeira.')); return; }
+  for (const r of rows) host.append(projectButton(r.uid, r.name, `Cópia guardada · formulário atualizado a ${fmtTime(r.savedAt)}`));
 }
 
 function projectButton(uid, name, sub) {
@@ -59,6 +71,8 @@ function projectButton(uid, name, sub) {
   return b;
 }
 
+const syncable = (a) => a.has_deployment === true || a.deployment_status === 'deployed' || a.deployment_status === 'archived';
+
 async function connect(e) {
   e?.preventDefault();
   $('#connectError').hidden = true;
@@ -66,18 +80,20 @@ async function connect(e) {
   const token = $('#token').value.trim() || getToken();
   saveSettings(relay, token, $('#remember').checked);
   $('#token').value = '';
-  $('#token').placeholder = token ? 'Token saved in this browser' : '';
+  $('#token').placeholder = token ? 'Token guardado neste navegador' : '';
+  setBusy(state.busy);
   const host = $('#remoteList');
   host.textContent = '';
-  host.append(el('p', 'muted', 'Loading projects…'));
+  host.append(el('p', 'muted', 'A carregar projetos…'));
   try {
     const assets = await client().listAssets();
+    state.remote = assets;
     host.textContent = '';
-    if (!assets.length) host.append(el('p', 'muted', 'This account has no survey projects yet.'));
+    if (!assets.length) host.append(el('p', 'muted', 'Esta conta ainda não tem projetos de inquérito.'));
     for (const a of assets) {
       const n = a.deployment__submission_count ?? 0;
-      const last = a.deployment__last_submission_time ? ` · last ${fmtTime(a.deployment__last_submission_time)}` : '';
-      host.append(projectButton(a.uid, a.name, `${NF.format(n)} submissions · ${a.deployment_status || 'draft'}${last}`));
+      const last = a.deployment__last_submission_time ? ` · última a ${fmtTime(a.deployment__last_submission_time)}` : '';
+      host.append(projectButton(a.uid, a.name, `${plural(n, 'submissão', 'submissões')} · ${STATUS[a.deployment_status] || a.deployment_status || 'rascunho'}${last}`));
     }
   } catch (err) {
     host.textContent = '';
@@ -89,7 +105,7 @@ async function connect(e) {
 async function openProject(uid) {
   state.uid = uid;
   safe(() => localStorage.setItem(KEYS.project, uid));
-  $('#syncBtn').disabled = false;
+  setBusy(state.busy);
   try {
     const saved = await db.latestForm(uid);
     state.form = saved ? parseForm(saved.asset) : null;
@@ -101,33 +117,77 @@ async function openProject(uid) {
   else document.getElementById('overview').scrollIntoView();
 }
 
-async function sync() {
-  if (!state.uid) return;
-  const btn = $('#syncBtn');
-  btn.disabled = true;
+// Pulls one project into the local copy. Only adds and updates; never deletes.
+async function syncProject(kc, uid, label = '') {
   const syncedAt = new Date().toISOString();
+  setStatus(`${label}A ler o formulário…`);
+  const asset = await kc.getAsset(uid);
+  await db.saveForm(asset, syncedAt);
+  setStatus(`${label}A descarregar submissões…`);
+  const pulled = await kc.pullAll(uid, (got, total) => setStatus(`${label}A descarregar submissões… ${NF.format(got)} de ${NF.format(total)}`));
+  const existing = await db.getRecords(uid);
+  const { changed, counts } = mergePull(existing, pulled, uid, syncedAt);
+  await db.putRecords(changed);
+  await db.addSync({ assetUid: uid, syncedAt, counts, kobo: pulled.length });
+  return { asset, counts };
+}
+
+async function reloadCurrent() {
+  if (!state.uid) return;
+  const saved = await db.latestForm(state.uid);
+  state.form = saved ? parseForm(saved.asset) : null;
+  state.records = await db.getRecords(state.uid);
+  state.syncs = await db.getSyncs(state.uid);
+}
+
+async function sync() {
+  if (!state.uid || state.busy) return;
+  setBusy(true);
   try {
-    setStatus('Reading the form…');
-    const kc = client();
-    const asset = await kc.getAsset(state.uid);
-    await db.saveForm(asset, syncedAt);
-    state.form = parseForm(asset);
-    setStatus('Downloading submissions…');
-    const pulled = await kc.pullAll(state.uid, (got, total) => setStatus(`Downloading submissions… ${NF.format(got)} of ${NF.format(total)}`));
-    const existing = await db.getRecords(state.uid);
-    const { changed, counts } = mergePull(existing, pulled, state.uid, syncedAt);
-    await db.putRecords(changed);
-    await db.addSync({ assetUid: state.uid, syncedAt, counts, kobo: pulled.length });
-    state.records = await db.getRecords(state.uid);
-    state.syncs = await db.getSyncs(state.uid);
+    const { counts } = await syncProject(client(), state.uid);
+    await reloadCurrent();
     render();
     renderLocalProjects();
-    toast(`Synced: ${counts.new} new, ${counts.edited} changed, ${counts.missing} newly missing. Nothing was deleted.`);
+    toast(`Sincronizado: ${counts.new} novas, ${counts.edited} alteradas, ${counts.missing} deixaram de estar no KoboToolbox. Nada foi apagado.`);
   } catch (err) {
-    setStatus('Sync failed. The local copy is unchanged.');
+    setStatus('A sincronização falhou. A cópia local ficou como estava.');
     toast(err.message);
   } finally {
-    btn.disabled = false;
+    setBusy(false);
+  }
+}
+
+async function syncAll() {
+  if (state.busy) return;
+  setBusy(true);
+  const kc = client();
+  const failed = [];
+  const total = { new: 0, edited: 0, missing: 0 };
+  let done = 0;
+  try {
+    if (!state.remote) state.remote = await kc.listAssets();
+    const targets = state.remote.filter(syncable);
+    if (!targets.length) { toast('Não há projetos publicados para sincronizar.'); return; }
+    for (const [i, a] of targets.entries()) {
+      try {
+        const { counts } = await syncProject(kc, a.uid, `${i + 1} de ${targets.length} · ${a.name}: `);
+        total.new += counts.new; total.edited += counts.edited; total.missing += counts.missing;
+        done++;
+      } catch (err) {
+        failed.push(`${a.name} (${err.message})`);
+      }
+    }
+    await reloadCurrent();
+    render();
+    if (!state.uid) setStatus(`Tudo sincronizado ${fmtTime(new Date().toISOString())} · ${KOBO_SERVER_LABEL}`);
+    renderLocalProjects();
+    const head = `${plural(done, 'projeto sincronizado', 'projetos sincronizados')}: ${total.new} novas, ${total.edited} alteradas, ${total.missing} deixaram de estar no KoboToolbox. Nada foi apagado.`;
+    toast(failed.length ? `${head} Falharam: ${failed.join('; ')}` : head);
+  } catch (err) {
+    setStatus('A sincronização falhou. As cópias locais ficaram como estavam.');
+    toast(err.message);
+  } finally {
+    setBusy(false);
   }
 }
 
@@ -136,7 +196,7 @@ function render() {
   $$('.needs-data').forEach((s) => { s.hidden = !has; });
   $$('nav.areas a.needs-data').forEach((a) => { a.hidden = !has; });
   const last = state.syncs[state.syncs.length - 1];
-  setStatus(last ? `Last sync ${fmtTime(last.syncedAt)} · ${KOBO_SERVER_LABEL}` : 'Not synced yet');
+  setStatus(last ? `Última sincronização ${fmtTime(last.syncedAt)} · ${KOBO_SERVER_LABEL}` : 'Ainda não sincronizado');
   if (!has) return;
 
   const present = state.records.filter((r) => !r.missingSince).map(latest);
@@ -147,9 +207,9 @@ function render() {
   $('#heroTitle').textContent = state.form.name;
   const meta = $('#heroMeta');
   meta.textContent = '';
-  for (const t of [`Project ${state.uid}`, s.first ? `${fmtDay(s.first)} to ${fmtDay(s.last)}` : 'No submissions yet', KOBO_SERVER_LABEL]) meta.append(el('span', null, t));
+  for (const t of [`Projeto ${state.uid}`, s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}` : 'Ainda sem submissões', KOBO_SERVER_LABEL]) meta.append(el('span', null, t));
   $('#heroNum').textContent = NF.format(state.records.length);
-  $('#heroSub').textContent = missing ? `${NF.format(missing)} no longer in KoboToolbox, kept here` : 'all also present in KoboToolbox';
+  $('#heroSub').textContent = missing ? `${NF.format(missing)} já não estão no KoboToolbox e ficam guardadas aqui` : 'todas também presentes no KoboToolbox';
 
   renderKpis(s, a);
   renderCollection(s);
@@ -161,11 +221,11 @@ function renderKpis(s, a) {
   const host = $('#kpis');
   host.textContent = '';
   const tiles = [
-    ['Submissions', NF.format(s.count), 'currently in KoboToolbox'],
-    ['Collection period', s.first ? NF.format(s.perDay.length) : '–', s.first ? `days, ${fmtShortDay(s.first)} to ${fmtShortDay(s.last)}` : ''],
-    ['Busiest day', s.perDay.length ? NF.format(Math.max(...s.perDay.map((d) => d.n))) : '–', 'submissions in one day'],
-    ['Enumerators', s.perPerson.length ? NF.format(s.perPerson.length) : '–', s.perPerson.length ? 'accounts that submitted' : 'submissions are anonymous'],
-    ['Median duration', s.medianDuration !== null ? NF.format(Math.round(s.medianDuration)) : '–', s.medianDuration !== null ? 'minutes per interview' : 'form has no start and end'],
+    ['Submissões', NF.format(s.count), 'atualmente no KoboToolbox'],
+    ['Período de recolha', s.first ? NF.format(s.perDay.length) : '–', s.first ? `dias, de ${fmtShortDay(s.first)} a ${fmtShortDay(s.last)}` : ''],
+    ['Dia com mais recolha', s.perDay.length ? NF.format(Math.max(...s.perDay.map((d) => d.n))) : '–', 'entrevistas num só dia'],
+    ['Inquiridores', s.perPerson.length ? NF.format(s.perPerson.length) : '–', s.perPerson.length ? 'contas que enviaram dados' : 'submissões anónimas'],
+    ['Duração mediana', s.medianDuration !== null ? NF.format(Math.round(s.medianDuration)) : '–', s.medianDuration !== null ? 'minutos por entrevista' : 'o formulário não regista início e fim'],
   ];
   for (const [l, v, d] of tiles) {
     const k = el('div', 'kpi');
@@ -173,32 +233,32 @@ function renderKpis(s, a) {
     host.append(k);
   }
   const note = $('#analysisNote');
-  note.textContent = `${plural(a.items.length, 'question', 'questions')} analysed automatically.` +
-    (a.skippedRepeats ? ` ${plural(a.skippedRepeats, 'question', 'questions')} inside repeat groups will be added in a later version.` : '');
+  note.textContent = `${plural(a.items.length, 'pergunta analisada', 'perguntas analisadas')} automaticamente.` +
+    (a.skippedRepeats ? ` ${plural(a.skippedRepeats, 'pergunta', 'perguntas')} em grupos repetidos ${a.skippedRepeats === 1 ? 'será acrescentada' : 'serão acrescentadas'} numa versão seguinte.` : '');
 }
 
 function renderCollection(s) {
-  const days = s.perDay.map((d) => ({ label: fmtShortDay(d.day), value: d.n, tip: [{ v: `${NF.format(d.n)} submissions`, l: fmtDay(d.day) }] }));
+  const days = s.perDay.map((d) => ({ label: fmtShortDay(d.day), value: d.n, tip: [{ v: plural(d.n, 'entrevista', 'entrevistas'), l: fmtDay(d.day) }] }));
   columns($('#daily'), days, 200);
-  const basis = s.dayBasis === 'interview' ? 'by interview date' : 'by date received';
-  $('#dailySub').textContent = s.first ? `${fmtDay(s.first)} to ${fmtDay(s.last)}, ${basis}` : 'No submissions yet';
-  tables.daily = () => ({ head: ['Day', 'Submissions'], rows: s.perDay.map((d) => [fmtDay(d.day), NF.format(d.n)]) });
+  const basis = s.dayBasis === 'interview' ? 'pela data da entrevista' : 'pela data de receção';
+  $('#dailySub').textContent = s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}, ${basis}` : 'Ainda sem submissões';
+  tables.daily = () => ({ head: ['Dia', 'Entrevistas'], rows: s.perDay.map((d) => [fmtDay(d.day), NF.format(d.n)]) });
   const people = $('#people');
-  if (!s.perPerson.length) { people.textContent = ''; people.append(el('p', 'muted', 'Submissions were sent without a KoboToolbox account name.')); return; }
-  hbars(people, s.perPerson.map((p) => ({ label: p.who, value: p.n, display: NF.format(p.n), tip: [{ v: `${NF.format(p.n)} submissions`, l: p.who }] })));
+  if (!s.perPerson.length) { people.textContent = ''; people.append(el('p', 'muted', 'As submissões foram enviadas sem nome de conta do KoboToolbox.')); return; }
+  hbars(people, s.perPerson.map((p) => ({ label: p.who, value: p.n, display: NF.format(p.n), tip: [{ v: plural(p.n, 'submissão', 'submissões'), l: p.who }] })));
 }
 
 function renderQuestions(a, n) {
   const host = $('#qgrid');
   host.textContent = '';
-  if (!a.items.length) { host.append(el('p', 'muted', 'No choice or number questions to analyse in this form.')); return; }
+  if (!a.items.length) { host.append(el('p', 'muted', 'Este formulário não tem perguntas de escolha ou numéricas para analisar.')); return; }
   for (const item of a.items) {
     const q = item.question;
     const card = el('div', 'card');
     const head = el('div', 'chead');
     const titles = el('div');
     titles.append(el('h3', null, q.label));
-    const btn = el('button', 'tvbtn', 'Table');
+    const btn = el('button', 'tvbtn', 'Tabela');
     btn.type = 'button';
     btn.setAttribute('aria-expanded', 'false');
     head.append(titles, btn);
@@ -208,15 +268,15 @@ function renderQuestions(a, n) {
     card.append(head, body, tv);
     if (item.kind === 'freq') {
       const r = item.result;
-      titles.append(el('p', null, `${r.multiple ? 'Several answers allowed · % of respondents' : '% of respondents'} · ${NF.format(r.answered)} answered${r.blank ? `, ${NF.format(r.blank)} blank` : ''}`));
+      titles.append(el('p', null, `${r.multiple ? 'Resposta múltipla · % de inquiridos' : '% de inquiridos'} · ${NF.format(r.answered)} responderam${r.blank ? `, ${NF.format(r.blank)} sem resposta` : ''}`));
       const rows = r.rows.slice().sort((x, y) => y.n - x.n);
-      hbars(body, rows.map((x) => ({ label: x.label, value: x.n, display: pct(x.pct), tip: [{ v: `${NF.format(x.n)} respondents`, l: `${x.label} · ${pct(x.pct)}` }] })));
-      tableToggle(btn, tv, () => ({ head: ['Answer', 'Count', '%'], rows: rows.map((x) => [x.label, NF.format(x.n), pct(x.pct)]).concat(r.blank ? [[NO_ANSWER, NF.format(r.blank), '']] : []) }));
+      hbars(body, rows.map((x) => ({ label: x.label, value: x.n, display: pct(x.pct), tip: [{ v: plural(x.n, 'inquirido', 'inquiridos'), l: `${x.label} · ${pct(x.pct)}` }] })));
+      tableToggle(btn, tv, () => ({ head: ['Resposta', 'N.º', '%'], rows: rows.map((x) => [x.label, NF.format(x.n), pct(x.pct)]).concat(r.blank ? [[NO_ANSWER, NF.format(r.blank), '']] : []) }));
     } else {
       const r = item.result;
-      titles.append(el('p', null, `Number · ${NF.format(r.n)} of ${NF.format(n)} answered`));
+      titles.append(el('p', null, `Número · ${NF.format(r.n)} de ${NF.format(n)} responderam`));
       const grid = el('dl', 'stats');
-      for (const [k, v] of [['Mean', r.mean], ['Median', r.median], ['Std. deviation', r.sd], ['Minimum', r.min], ['Lower quartile', r.q1], ['Upper quartile', r.q3], ['Maximum', r.max]]) {
+      for (const [k, v] of [['Média', r.mean], ['Mediana', r.median], ['Desvio-padrão', r.sd], ['Mínimo', r.min], ['1.º quartil', r.q1], ['3.º quartil', r.q3], ['Máximo', r.max]]) {
         const cell = el('div');
         cell.append(el('dt', null, k), el('dd', null, r.n ? num(v) : '–'));
         grid.append(cell);
@@ -233,7 +293,7 @@ function renderCopy(missing) {
   const edited = state.records.filter((r) => r.versions.length > 1).length;
   const facts = $('#copyFacts');
   facts.textContent = '';
-  for (const [l, v] of [['Submissions kept', state.records.length], ['Versions kept', versions], ['Edited in KoboToolbox', edited], ['No longer in KoboToolbox', missing], ['Syncs', state.syncs.length]]) {
+  for (const [l, v] of [['Submissões guardadas', state.records.length], ['Versões guardadas', versions], ['Editadas no KoboToolbox', edited], ['Já não estão no KoboToolbox', missing], ['Sincronizações', state.syncs.length]]) {
     const d = el('div');
     d.append(el('b', null, NF.format(v)), el('span', null, l));
     facts.append(d);
@@ -243,8 +303,8 @@ function renderCopy(missing) {
   for (const s of state.syncs.slice(-5)) {
     const d = el('div', 'tl');
     const c = s.counts;
-    d.append(el('b', null, fmtTime(s.syncedAt)), el('span', null, `${NF.format(s.kobo)} in KoboToolbox`),
-      el('em', null, `+${c.new} new · ${c.edited} changed · ${c.missing} missing`));
+    d.append(el('b', null, fmtTime(s.syncedAt)), el('span', null, `${NF.format(s.kobo)} no KoboToolbox`),
+      el('em', null, `+${c.new} novas · ${c.edited} alteradas · ${c.missing} em falta`));
     tl.append(d);
   }
   tl.lastElementChild?.classList.add('now');
@@ -267,7 +327,7 @@ async function exportCopy() {
     exportedAt: new Date().toISOString(), project: state.uid, form: form?.asset ?? null,
     syncs: state.syncs, submissions: state.records,
   }, null, 2));
-  toast('Local copy exported, with every version of every submission.');
+  toast('Cópia local exportada, com todas as versões de cada submissão.');
 }
 
 /* ---------- start ---------- */
@@ -275,13 +335,15 @@ const tables = {};
 function start() {
   initTooltip();
   $('#relay').value = getRelay();
-  if (getToken()) $('#token').placeholder = 'Token saved in this browser';
+  if (getToken()) $('#token').placeholder = 'Token guardado neste navegador';
   $('#remember').checked = !!safe(() => localStorage.getItem(KEYS.token));
   $('#connectForm').addEventListener('submit', connect);
-  $('#forget').addEventListener('click', () => { forgetToken(); $('#token').placeholder = ''; toast('Token removed from this browser.'); });
+  $('#forget').addEventListener('click', () => { forgetToken(); $('#token').placeholder = ''; setBusy(state.busy); toast('Token removido deste navegador.'); });
   $('#syncBtn').addEventListener('click', sync);
+  $('#syncAllBtn').addEventListener('click', syncAll);
   $('#exportBtn').addEventListener('click', exportCopy);
   tableToggle($('#dailyTv'), $('#dailyTable'), () => tables.daily());
+  setBusy(false);
   render();
   renderLocalProjects();
   const last = safe(() => localStorage.getItem(KEYS.project));

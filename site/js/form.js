@@ -50,7 +50,7 @@ export function parseForm(asset, lang = 0) {
     });
   }
   return {
-    name: asset?.name || 'Untitled form',
+    name: asset?.name || 'Formulário sem nome',
     languages: Array.isArray(content.translations) ? content.translations : [],
     questions, choices, meta,
   };
