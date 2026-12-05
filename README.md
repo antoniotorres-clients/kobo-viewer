@@ -33,8 +33,10 @@ python -m http.server 8000 --directory site       # the page on http://localhost
 ```
 
 On the page (interface in Portuguese), enter `http://localhost:8787` as the relay address
-("Endereço da ponte") and any token made of letters and digits. The mock serves three invented
-projects: two deployed and one draft, which "Sincronizar tudo" (sync all) skips. Editing
+("Endereço da ponte") and any token made of letters and digits. The mock serves four invented
+projects: two deployed, one archived and one draft (skipped by "Sincronizar tudo", sync all).
+Start it with `MOCK_DELETED=aTestForm02` to see how a project deleted in Kobo is shown: its local
+copy stays, in the collapsed group of archived, deleted and draft projects. Editing
 `tests/fixtures/submissions.json` and syncing again shows how edited and missing submissions are
 kept.
 
