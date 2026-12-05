@@ -1,0 +1,182 @@
+{
+  "uid": "aTestForm01",
+  "name": "Household survey (invented test data)",
+  "asset_type": "survey",
+  "deployment_status": "deployed",
+  "deployment__submission_count": 30,
+  "deployment__last_submission_time": "2026-03-06T15:00:00Z",
+  "content": {
+    "translations": [
+      "English (en)"
+    ],
+    "survey": [
+      {
+        "type": "start",
+        "name": "start"
+      },
+      {
+        "type": "end",
+        "name": "end"
+      },
+      {
+        "type": "select_one",
+        "select_from_list_name": "villages",
+        "name": "village",
+        "label": [
+          "Village"
+        ]
+      },
+      {
+        "type": "begin_group",
+        "name": "household",
+        "label": [
+          "Household"
+        ]
+      },
+      {
+        "type": "select_one",
+        "select_from_list_name": "sex",
+        "name": "head_sex",
+        "label": [
+          "Sex of household head"
+        ]
+      },
+      {
+        "type": "select_one",
+        "select_from_list_name": "water",
+        "name": "water_source",
+        "label": [
+          "Main source of water"
+        ]
+      },
+      {
+        "type": "select_multiple",
+        "select_from_list_name": "assets",
+        "name": "assets",
+        "label": [
+          "Assets owned"
+        ]
+      },
+      {
+        "type": "integer",
+        "name": "hh_size",
+        "label": [
+          "Household size"
+        ]
+      },
+      {
+        "type": "note",
+        "name": "thanks",
+        "label": [
+          "Thank the respondent"
+        ]
+      },
+      {
+        "type": "end_group"
+      },
+      {
+        "type": "begin_repeat",
+        "name": "members",
+        "label": [
+          "Members"
+        ]
+      },
+      {
+        "type": "integer",
+        "name": "member_age",
+        "label": [
+          "Age"
+        ]
+      },
+      {
+        "type": "end_repeat"
+      }
+    ],
+    "choices": [
+      {
+        "list_name": "villages",
+        "name": "A",
+        "label": [
+          "Village A"
+        ]
+      },
+      {
+        "list_name": "villages",
+        "name": "B",
+        "label": [
+          "Village B"
+        ]
+      },
+      {
+        "list_name": "villages",
+        "name": "C",
+        "label": [
+          "Village C"
+        ]
+      },
+      {
+        "list_name": "sex",
+        "name": "female",
+        "label": [
+          "Female"
+        ]
+      },
+      {
+        "list_name": "sex",
+        "name": "male",
+        "label": [
+          "Male"
+        ]
+      },
+      {
+        "list_name": "water",
+        "name": "well",
+        "label": [
+          "Hand-dug well"
+        ]
+      },
+      {
+        "list_name": "water",
+        "name": "network",
+        "label": [
+          "Public network"
+        ]
+      },
+      {
+        "list_name": "water",
+        "name": "river",
+        "label": [
+          "River"
+        ]
+      },
+      {
+        "list_name": "water",
+        "name": "other",
+        "label": [
+          "Other"
+        ]
+      },
+      {
+        "list_name": "assets",
+        "name": "phone",
+        "label": [
+          "Mobile phone"
+        ]
+      },
+      {
+        "list_name": "assets",
+        "name": "radio",
+        "label": [
+          "Radio"
+        ]
+      },
+      {
+        "list_name": "assets",
+        "name": "bike",
+        "label": [
+          "Bicycle"
+        ]
+      }
+    ]
+  }
+}
