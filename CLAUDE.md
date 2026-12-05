@@ -86,8 +86,9 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   explicitly approved for one (validation status is the only candidate).
 - Local copies are append-only: a submission missing from Kobo is marked, never removed.
 - Before any AI call, strip names, contact details and exact coordinates.
-- Global rules apply by ID: COM-01 (UI text in this repo is English; owner decision of
-  2026-12-05), SEC-03 to SEC-08, GIT-01 to GIT-11, OUT-01. CLOSE-01 is the only closing block.
+- Global rules apply by ID: COM-01 (the page's interface text is European Portuguese, pt-PT, by
+  owner decision of 2026-12-05; code, comments, docs, commits and PRs stay English), SEC-03 to
+  SEC-08, GIT-01 to GIT-11, OUT-01. CLOSE-01 is the only closing block.
 
 ## What a green build does not prove
 

@@ -32,9 +32,11 @@ node tests/mock-kobo.mjs                          # fake relay + Kobo on http://
 python -m http.server 8000 --directory site       # the page on http://localhost:8000
 ```
 
-On the page, enter `http://localhost:8787` as the relay address and any token made of letters and
-digits. Editing `tests/fixtures/submissions.json` and syncing again shows how edited and missing
-submissions are kept.
+On the page (interface in Portuguese), enter `http://localhost:8787` as the relay address
+("Endereço da ponte") and any token made of letters and digits. The mock serves three invented
+projects: two deployed and one draft, which "Sincronizar tudo" (sync all) skips. Editing
+`tests/fixtures/submissions.json` and syncing again shows how edited and missing submissions are
+kept.
 
 ## Deploy
 
@@ -52,7 +54,7 @@ submissions), only from the published page and localhost, and only with a KoboTo
 3. In the Worker's settings, leave Workers Logs and Logpush off: the relay must not record requests.
 4. Optional: add a variable `ALLOWED_ORIGINS` (comma separated) to allow another page origin.
 5. Copy the Worker URL (`https://kobo-relay.<account>.workers.dev`) into `RELAY_URL` in
-   `site/js/config.js`, or paste it in the page's Relay address field.
+   `site/js/config.js`, or paste it in the page's relay address field ("Endereço da ponte").
 
 The relay URL is not a secret. The KoboToolbox token is: it is pasted in the page and stays in that
 browser.
