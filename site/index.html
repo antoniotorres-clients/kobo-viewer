@@ -38,7 +38,7 @@
 </section>
 
 <nav class="areas" aria-label="Secções">
-  <div class="wrap"><a href="#connect">Ligação</a><a class="needs-data" href="#overview" hidden>Visão Geral</a><a class="needs-data" href="#collection" hidden>Acompanhamento da recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#crosstabs" hidden>Cruzamentos</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
+  <div class="wrap"><a href="#connect">Ligação</a><a class="needs-data" href="#overview" hidden>Visão Geral</a><a class="needs-data" href="#collection" hidden>Acompanhamento da recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#crosstabs" hidden>Cruzamentos</a><a class="needs-data" href="#open" hidden>Respostas abertas</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
 </nav>
 
 <main class="wrap">
@@ -125,6 +125,38 @@
     </div>
   </section>
 
+  <section class="block needs-data" id="open" hidden>
+    <div class="shead"><div><h2>Respostas abertas</h2><p>Agrupe em temas o que as pessoas disseram por palavras suas. Uma IA propõe os temas. As contagens e as citações são feitas por esta página.</p></div><div class="auto">Só a seu pedido</div></div>
+    <div class="card">
+      <p class="muted" id="openBlocked"></p>
+      <div id="openPanel">
+        <div class="mapbar">
+          <label>Pergunta <select id="openQuestion"></select></label>
+          <label class="check"><input id="openNotes" type="checkbox"> Incluir notas do inquiridor</label>
+        </div>
+        <button class="btn" id="openPrepare" type="button"></button>
+        <p class="note">Este passo não envia nada: mostra primeiro as respostas, com os nomes e contactos que a página reconhece já tapados, para as rever.</p>
+        <div id="openReview" hidden>
+          <h3>Rever antes de enviar</h3>
+          <p>Os nomes, locais, contactos, datas, números longos e coordenadas que a página reconheceu estão tapados. <b>Ela não reconhece todos.</b> Leia a lista até ao fim: clique numa palavra para a tapar, ou tire a resposta inteira se a história permitir reconhecer alguém.</p>
+          <p id="openSentQuestion"></p>
+          <p class="muted" id="openStatus" role="status"></p>
+          <div class="review" id="openList" tabindex="0" role="group" aria-label="Respostas a enviar"></div>
+          <details class="more"><summary>Ver o pedido exato</summary><pre id="openRequest"></pre></details>
+          <div class="mapbar"><label>Enviar para <select id="openProvider"></select></label></div>
+          <label class="f" for="openKey">Chave da API</label>
+          <input class="in" id="openKey" type="password" spellcheck="false" autocomplete="off">
+          <p class="help">É sua e paga à parte ao fornecedor. Fica neste navegador e só é enviada ao fornecedor escolhido, que pode guardar o pedido até 30 dias, ou mais se os seus filtros o assinalarem.</p>
+          <label class="check"><input id="openRemember" type="checkbox"> Lembrar a chave neste computador</label>
+          <label class="check"><input id="openConfirm" type="checkbox" disabled> <span id="openConfirmText"></span></label>
+          <div class="row"><button class="btn primary" id="openSend" type="button" disabled></button><button class="btn" id="openCancel" type="button">Cancelar</button></div>
+          <div class="error" id="openError" role="alert" hidden></div>
+        </div>
+        <div id="openResult" hidden></div>
+      </div>
+    </div>
+  </section>
+
   <section class="block needs-data" id="map" hidden>
     <div class="shead"><div><h2>Mapa</h2><p id="mapCount"></p></div></div>
     <div class="card">
@@ -185,7 +217,7 @@
   <div class="wrap">
     <div><h5>Os dados nunca se perdem</h5><p>O KoboToolbox é a fonte de verdade. Esta página guarda cópias datadas que só crescem.</p></div>
     <div><h5>Os dados nunca são alterados</h5><p>A página lê e analisa. As correções fazem-se no KoboToolbox.</p></div>
-    <div><h5>Privado por omissão</h5><p>As submissões ficam entre o KoboToolbox e este navegador. A ponte não guarda nem regista nada.</p></div>
+    <div><h5>Privado por omissão</h5><p>As submissões ficam entre o KoboToolbox e este navegador. A ponte não guarda nem regista nada. Só as respostas abertas que rever e enviar chegam a uma IA.</p></div>
   </div>
 </footer>
 

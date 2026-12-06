@@ -78,6 +78,10 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   later.
 - **Kobo Community plan.** The researcher qualifies as a volunteer of a nonprofit association. Any use
   for for-profit work requires a paid Kobo plan.
+- **Open answers: masked, reviewed, then sent.** Owner decisions of 2026-12-06: real data may go to
+  Anthropic or OpenAI once anonymised, and focus groups stay out. No rule catches every name in free
+  text, so the review cannot be skipped: it opens the confirmation only after the whole list was on
+  screen. A question needs 20 answers. Results and API keys stay in that browser's storage.
 - **Numbers are deterministic.** All counts and statistics are computed by page code. The AI receives
   computed tables and anonymised text, and only interprets.
 
@@ -94,7 +98,9 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   decision of 2026-12-06, replacing the "Mostrar mapa" click and its notice), and no source may
   request tiles beyond zoom 14 (about 2 km wide): the household form promises that the exact location
   is not sent to third parties.
-- Before any AI call, strip names, contact details and exact coordinates.
+- Before any AI call, strip names, contact details and exact coordinates, and have the user review
+  and confirm the exact text. A request holds the question and the answers, nothing else from a
+  submission; `tests/open-answers.test.mjs` checks it.
 - Global rules apply by ID: COM-01 (the page's interface text is European Portuguese, pt-PT, by
   owner decision of 2026-12-05; code, comments, docs, commits and PRs stay English), SEC-03 to
   SEC-08, GIT-01 to GIT-11, OUT-01. CLOSE-01 is the only closing block.
