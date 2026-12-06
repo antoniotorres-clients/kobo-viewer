@@ -28,6 +28,7 @@ This repository is **public**. It holds code only.
 | Runtime and tests | Node 22 | `atorresferreira/allroutes` |
 | Kobo relay | Cloudflare Worker `worker/relay.js`, pasted in the dashboard (steps in README) | |
 | Map | MapLibre GL JS 6.21.0, unmodified npm files in `site/vendor/maplibre-gl/` | npm registry |
+| Font | Lato v25, unmodified Google Fonts files in `site/vendor/lato/`, so the page never contacts Google | Google Fonts |
 | E2E tests | `@playwright/test` (first feature, not installed yet) | `atorresferreira/allroutes` |
 
 ## Commands

@@ -7,10 +7,17 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 const site = new URL('../site/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, site), 'utf8');
 
-test('index.html loads only the two local files that the deploy step renames', () => {
-  const addresses = [...read('index.html').matchAll(/\b(?:href|src)\s*=\s*["']([^"']*)["']/g)].map((m) => m[1]);
-  const local = addresses.filter((a) => !/^(#|https?:)/.test(a));
-  assert.deepEqual(local.sort(), ['css/app.css', 'js/main.js']);
+test('index.html loads only the two local files that the deploy step renames, and vendor files', () => {
+  const addresses = [...read('index.html').matchAll(/\b(?:href|src)\s*=\s*["']([^"']*)["']/g)].map((m) => m[1]).filter((a) => !a.startsWith('#'));
+  const vendor = addresses.filter((a) => a.startsWith('vendor/'));
+  for (const path of vendor) assert.ok(existsSync(new URL(path, site)), `${path} does not exist`);
+  assert.deepEqual(addresses.filter((a) => !vendor.includes(a)).sort(), ['css/app.css', 'js/main.js']);
+});
+
+test('the font comes from this site', () => {
+  const files = [...read('vendor/lato/lato.css').matchAll(/url\(([^)]*)\)/g)].map((m) => m[1]);
+  assert.equal(files.length, 8);
+  for (const file of files) assert.ok(/^[\w-]+\.woff2$/.test(file) && existsSync(new URL(`vendor/lato/${file}`, site)), file);
 });
 
 test('modules reach each other with ./ and the map library with ../vendor/', () => {
