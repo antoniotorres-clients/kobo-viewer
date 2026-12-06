@@ -17,6 +17,9 @@ function splitType(row) {
   return { type, list: row.select_from_list_name || list || null };
 }
 
+// The closest enclosing repeat group, or null. Repeats can be nested.
+const innerRepeat = (stack) => stack.findLast((g) => g.repeat)?.node ?? null;
+
 export function parseForm(asset, lang = 0) {
   const content = asset?.content || {};
   const survey = Array.isArray(content.survey) ? content.survey : [];
@@ -30,12 +33,23 @@ export function parseForm(asset, lang = 0) {
 
   const stack = [];
   const questions = [];
+  const repeats = [];
   const meta = {};
   for (const row of survey) {
     const { type, list } = splitType(row);
     const name = row.name ?? row.$autoname;
     if (GROUP_OPEN.has(type) || GROUP_OPEN.has(String(row.type))) {
-      stack.push({ name, repeat: /repeat/.test(String(row.type)) });
+      const group = { name, repeat: /repeat/.test(String(row.type)) };
+      if (group.repeat) {
+        group.node = {
+          path: row.$xpath || [...stack.map((g) => g.name), name].filter(Boolean).join('/'),
+          label: labelOf(row.label, name, lang),
+          parent: innerRepeat(stack),
+          questions: [],
+        };
+        repeats.push(group.node);
+      }
+      stack.push(group);
       continue;
     }
     if (GROUP_CLOSE.has(type) || GROUP_CLOSE.has(String(row.type))) { stack.pop(); continue; }
@@ -43,15 +57,14 @@ export function parseForm(asset, lang = 0) {
     const path = row.$xpath || [...stack.map((g) => g.name), name].filter(Boolean).join('/');
     if (type === 'start' || type === 'end') { meta[type] = path; continue; }
     if (META.has(type)) continue;
-    questions.push({
-      path, name, type, list,
-      label: labelOf(row.label, name, lang),
-      inRepeat: stack.some((g) => g.repeat),
-    });
+    const repeat = innerRepeat(stack);
+    const question = { path, name, type, list, label: labelOf(row.label, name, lang), inRepeat: !!repeat };
+    questions.push(question);
+    repeat?.questions.push(question);
   }
   return {
     name: asset?.name || 'Formulário sem nome',
     languages: Array.isArray(content.translations) ? content.translations : [],
-    questions, choices, meta,
+    questions, repeats, choices, meta,
   };
 }

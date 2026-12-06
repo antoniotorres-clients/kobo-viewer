@@ -4,10 +4,12 @@ import { RELAY_URL, KOBO_SERVER_LABEL } from './config.js';
 import { KoboClient, KoboError } from './kobo.js';
 import { mergePull, latest } from './merge.js';
 import { parseForm } from './form.js';
-import { analyse, NO_ANSWER } from './analysis.js';
+import { analyse, analyseRepeats, NO_ANSWER } from './analysis.js';
+import { mapPoints, colourQuestions, colourPoints } from './geo.js';
+import { createMap } from './map.js';
 import * as db from './store.js';
 import { classifyProjects, knownStates, shownCount } from './projects.js';
-import { $, $$, el, NF, NF1, hbars, columns, tableToggle, toast, initTooltip } from './charts.js';
+import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
 
 const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project', known: 'kc.known' };
 const state = { uid: null, form: null, records: [], syncs: [], remote: null, busy: false };
@@ -233,7 +235,7 @@ function render() {
   $$('nav.areas a.needs-data').forEach((a) => { a.hidden = !has; });
   const last = state.syncs[state.syncs.length - 1];
   setStatus(last ? `Última sincronização ${fmtTime(last.syncedAt)} · ${KOBO_SERVER_LABEL}` : 'Ainda não sincronizado');
-  if (!has) return;
+  if (!has) { closeMap(); return; }
 
   const present = state.records.filter((r) => !r.missingSince).map(latest);
   const missing = state.records.filter((r) => r.missingSince).length;
@@ -256,6 +258,8 @@ function render() {
   renderKpis(s, a);
   renderCollection(s);
   renderQuestions(a, present.length);
+  renderRepeats(analyseRepeats(present, state.form));
+  renderMap(mapPoints(present, state.form));
   renderCopy(missing);
 }
 
@@ -276,7 +280,7 @@ function renderKpis(s, a) {
   }
   const note = $('#analysisNote');
   note.textContent = `${plural(a.items.length, 'pergunta analisada', 'perguntas analisadas')} automaticamente.` +
-    (a.skippedRepeats ? ` ${plural(a.skippedRepeats, 'pergunta', 'perguntas')} em grupos repetidos ${a.skippedRepeats === 1 ? 'será acrescentada' : 'serão acrescentadas'} numa versão seguinte.` : '');
+    (a.skippedRepeats ? ` As perguntas em grupos repetidos (${NF.format(a.skippedRepeats)}) têm secção própria.` : '');
 }
 
 function renderCollection(s) {
@@ -294,7 +298,17 @@ function renderQuestions(a, n) {
   const host = $('#qgrid');
   host.textContent = '';
   if (!a.items.length) { host.append(el('p', 'muted', 'Este formulário não tem perguntas de escolha ou numéricas para analisar.')); return; }
-  for (const item of a.items) {
+  questionCards(host, a.items, n, RESPONDENTS);
+}
+
+// Who the percentages are about. In a repeat group a blank is often a skipped question (an age limit,
+// for example), so it is not reported as a missing answer.
+const RESPONDENTS = { one: 'inquirido', many: 'inquiridos', base: '% de inquiridos', blank: 'sem resposta', blankRow: NO_ANSWER };
+const PEOPLE = { one: 'pessoa', many: 'pessoas', base: '% das pessoas com resposta', blank: 'não abrangidas ou sem resposta', blankRow: '(não abrangidas ou sem resposta)' };
+const ENTRIES = { one: 'registo', many: 'registos', base: '% dos registos com resposta', blank: 'não abrangidos ou sem resposta', blankRow: '(não abrangidos ou sem resposta)' };
+
+function questionCards(host, items, n, unit) {
+  for (const item of items) {
     const q = item.question;
     const card = el('div', 'card');
     const head = el('div', 'chead');
@@ -310,13 +324,13 @@ function renderQuestions(a, n) {
     card.append(head, body, tv);
     if (item.kind === 'freq') {
       const r = item.result;
-      titles.append(el('p', null, `${r.multiple ? 'Resposta múltipla · % de inquiridos' : '% de inquiridos'} · ${NF.format(r.answered)} responderam${r.blank ? `, ${NF.format(r.blank)} sem resposta` : ''}`));
+      titles.append(el('p', null, `${r.multiple ? 'Resposta múltipla · ' : ''}${unit.base} · ${NF.format(r.answered)} ${unit === RESPONDENTS ? 'responderam' : 'com resposta'}${r.blank ? `, ${NF.format(r.blank)} ${unit.blank}` : ''}`));
       const rows = r.rows.slice().sort((x, y) => y.n - x.n);
-      hbars(body, rows.map((x) => ({ label: x.label, value: x.n, display: pct(x.pct), tip: [{ v: plural(x.n, 'inquirido', 'inquiridos'), l: `${x.label} · ${pct(x.pct)}` }] })));
-      tableToggle(btn, tv, () => ({ head: ['Resposta', 'N.º', '%'], rows: rows.map((x) => [x.label, NF.format(x.n), pct(x.pct)]).concat(r.blank ? [[NO_ANSWER, NF.format(r.blank), '']] : []) }));
+      hbars(body, rows.map((x) => ({ label: x.label, value: x.n, display: pct(x.pct), tip: [{ v: plural(x.n, unit.one, unit.many), l: `${x.label} · ${pct(x.pct)}` }] })));
+      tableToggle(btn, tv, () => ({ head: ['Resposta', 'N.º', '%'], rows: rows.map((x) => [x.label, NF.format(x.n), pct(x.pct)]).concat(r.blank ? [[unit.blankRow, NF.format(r.blank), '']] : []) }));
     } else {
       const r = item.result;
-      titles.append(el('p', null, `Número · ${NF.format(r.n)} de ${NF.format(n)} responderam`));
+      titles.append(el('p', null, `Número · ${NF.format(r.n)} de ${NF.format(n)} ${unit === RESPONDENTS ? 'responderam' : 'com resposta'}`));
       const grid = el('dl', 'stats');
       for (const [k, v] of [['Média', r.mean], ['Mediana', r.median], ['Desvio-padrão', r.sd], ['Mínimo', r.min], ['1.º quartil', r.q1], ['3.º quartil', r.q3], ['Máximo', r.max]]) {
         const cell = el('div');
@@ -327,6 +341,144 @@ function renderQuestions(a, n) {
       btn.remove();
     }
     host.append(card);
+  }
+}
+
+function cardHead(card, title, sub) {
+  const head = el('div', 'chead');
+  const titles = el('div');
+  titles.append(el('h3', null, title), el('p', null, sub));
+  const btn = el('button', 'tvbtn', 'Tabela');
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  head.append(titles, btn);
+  card.append(head);
+  return btn;
+}
+
+/* ---------- repeat groups: household members and the like ---------- */
+function showSection(id, on) {
+  $(`#${id}`).hidden = !on;
+  $(`nav.areas a[href="#${id}"]`).hidden = !on;
+}
+
+function renderRepeats(groups) {
+  showSection('members', groups.length > 0);
+  const host = $('#repeats');
+  host.textContent = '';
+  if (!groups.length) return;
+  const anyPeople = groups.some((g) => g.pyramid);
+  $('#membersNav').textContent = anyPeople ? 'Pessoas' : 'Grupos';
+  $('#membersTitle').textContent = groups.length === 1 ? groups[0].repeat.label : anyPeople ? 'Pessoas e grupos repetidos' : 'Grupos repetidos';
+  for (const g of groups) {
+    const unit = g.pyramid ? PEOPLE : ENTRIES;
+    if (groups.length > 1) host.append(el('h3', 'rtitle', g.repeat.label));
+    const kpis = el('div', 'kpis');
+    for (const [l, v, d] of [
+      [g.pyramid ? 'Pessoas' : 'Registos', NF.format(g.count), `em ${plural(g.withRows, 'submissão', 'submissões')}`],
+      ['Média por submissão', g.mean === null ? '–' : NF1.format(g.mean), `${unit.many}, nas submissões com ${unit.many}`],
+    ]) {
+      const k = el('div', 'kpi');
+      k.append(el('div', 'l', l), el('div', 'v', v), el('div', 'd', d));
+      kpis.append(k);
+    }
+    host.append(kpis);
+    if (!g.count) continue;
+    if (g.pyramid?.counted) host.append(pyramidCard(g.pyramid));
+    const grid = el('div', 'qgrid');
+    questionCards(grid, g.items, g.count, unit);
+    host.append(grid);
+  }
+}
+
+function pyramidCard({ bands, counted, excluded }) {
+  const card = el('div', 'card');
+  const btn = cardHead(card, 'Pirâmide etária', `${plural(counted, 'pessoa', 'pessoas')} com idade e sexo${excluded ? `, ${NF.format(excluded)} sem um dos dois` : ''}`);
+  const body = el('div');
+  const tv = el('div', 'tv');
+  tv.hidden = true;
+  card.append(body, tv);
+  const share = (n) => pct((100 * n) / counted);
+  pyramid(body, bands, counted, (b) => [
+    { v: plural(b.female, 'pessoa', 'pessoas'), l: `Feminino, ${b.label} anos · ${share(b.female)}` },
+    { v: plural(b.male, 'pessoa', 'pessoas'), l: `Masculino, ${b.label} anos · ${share(b.male)}` },
+  ]);
+  tableToggle(btn, tv, () => ({ head: ['Idade', 'Feminino', '%', 'Masculino', '%'],
+    rows: bands.map((b) => [b.label, NF.format(b.female), share(b.female), NF.format(b.male), share(b.male)]) }));
+  return card;
+}
+
+/* ---------- map: nothing is requested from outside before "Mostrar mapa" ---------- */
+const mapState = { uid: null, view: null, data: null, opening: 0 };
+
+function closeMap() {
+  mapState.opening++;
+  mapState.view?.remove();
+  mapState.view = null;
+  mapState.uid = null;
+  $('#mapPanel').hidden = true;
+  $('#mapIntro').hidden = false;
+  $('#mapBtn').disabled = false;
+  $('#mapNotice').textContent = '';
+}
+
+function renderMap(data) {
+  showSection('map', data.relevant);
+  if (mapState.uid !== state.uid || !data.points.length) closeMap();
+  mapState.data = data;
+  $('#mapCount').textContent = `${plural(data.points.length, 'submissão', 'submissões')} com coordenadas` +
+    (data.without ? ` · ${NF.format(data.without)} sem coordenadas, fora do mapa` : '');
+  $('#mapBtn').hidden = !data.points.length;
+  const select = $('#mapColour');
+  const before = mapState.uid ? select.value : null;
+  select.textContent = '';
+  for (const q of colourQuestions(data.points, state.form)) {
+    const o = el('option', null, q.label);
+    o.value = q.path;
+    select.append(o);
+  }
+  const none = el('option', null, 'Sem cores');
+  none.value = '';
+  select.append(none);
+  select.value = [...select.options].some((o) => o.value === before) ? before : select.options[0].value;
+  mapState.view?.setPoints(colouredPoints());
+}
+
+function colouredPoints() {
+  const q = state.form.questions.find((x) => x.path === $('#mapColour').value);
+  const { legend, points } = colourPoints(mapState.data.points, q, q ? state.form.choices[q.list] : []);
+  const host = $('#mapLegend');
+  host.textContent = '';
+  for (const g of legend) {
+    const item = el('span');
+    const dot = el('i');
+    dot.style.background = g.color;
+    item.append(dot, `${g.label} (${NF.format(g.n)})`);
+    host.append(item);
+  }
+  return points;
+}
+
+async function openMap() {
+  const mine = ++mapState.opening;
+  mapState.uid = state.uid;
+  $('#mapBtn').disabled = true;
+  $('#mapIntro').hidden = true;
+  $('#mapPanel').hidden = false;
+  try {
+    const view = await createMap($('#mapCanvas'), {
+      points: colouredPoints(),
+      base: $('#mapBase').value,
+      describe: (p) => [p.day ? `Entrevista de ${fmtDay(p.day)}` : 'Entrevista sem data', p.answer].filter(Boolean),
+      onNotice: (text) => { if (mine === mapState.opening) $('#mapNotice').textContent = text; },
+    });
+    if (mine !== mapState.opening) { view.remove(); return; }
+    mapState.view = view;
+    view.setPoints(colouredPoints());
+  } catch {
+    if (mine !== mapState.opening) return;
+    closeMap();
+    $('#mapNotice').textContent = 'Não foi possível abrir o mapa neste navegador.';
   }
 }
 
@@ -384,6 +536,9 @@ function start() {
   $('#syncBtn').addEventListener('click', sync);
   $('#syncAllBtn').addEventListener('click', syncAll);
   $('#exportBtn').addEventListener('click', exportCopy);
+  $('#mapBtn').addEventListener('click', openMap);
+  $('#mapColour').addEventListener('change', () => mapState.view?.setPoints(colouredPoints()));
+  $('#mapBase').addEventListener('change', () => mapState.view?.setBase($('#mapBase').value));
   tableToggle($('#dailyTv'), $('#dailyTable'), () => tables.daily());
   setBusy(false);
   render();

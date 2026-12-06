@@ -97,15 +97,78 @@ export function numericValues(subs, question) {
   return subs.map((s) => s[question.path]).filter((v) => !isBlank(v)).map(Number).filter(Number.isFinite);
 }
 
-export function analyse(subs, form) {
+function analyseQuestions(rows, questions, choices) {
   const items = [];
-  for (const q of form.questions) {
-    if (q.inRepeat) continue;
+  for (const q of questions) {
     if (q.type === 'select_one' || q.type === 'select_multiple') {
-      items.push({ kind: 'freq', question: q, result: frequencies(subs, q, form.choices[q.list] || []) });
+      items.push({ kind: 'freq', question: q, result: frequencies(rows, q, choices[q.list] || []) });
     } else if (q.type === 'integer' || q.type === 'decimal' || q.type === 'range') {
-      items.push({ kind: 'num', question: q, result: numericStats(numericValues(subs, q)) });
+      items.push({ kind: 'num', question: q, result: numericStats(numericValues(rows, q)) });
     }
   }
-  return { summary: summary(subs, form), items, skippedRepeats: form.questions.filter((q) => q.inRepeat).length };
+  return items;
+}
+
+export function analyse(subs, form) {
+  return {
+    summary: summary(subs, form),
+    items: analyseQuestions(subs, form.questions.filter((q) => !q.inRepeat), form.choices),
+    skippedRepeats: form.questions.filter((q) => q.inRepeat).length,
+  };
+}
+
+/* ---------- repeat groups (for example, household members) ---------- */
+
+// Kobo returns a repeat as an array under the group path; each entry keeps full paths as keys:
+// { "c": [{ "c/c_age": "34" }] }. A nested repeat sits inside its parent's entries.
+export function repeatRows(subs, repeat) {
+  const parents = repeat.parent ? repeatRows(subs, repeat.parent) : subs;
+  return parents.flatMap((p) => (Array.isArray(p[repeat.path]) ? p[repeat.path] : []));
+}
+
+const words = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/);
+const mentions = (q, list) => [...words(q.name), ...words(q.label)].some((w) => list.includes(w));
+const FEMALE = ['f', 'female', 'feminino', 'mulher', 'woman'];
+const MALE = ['m', 'male', 'masculino', 'homem', 'man'];
+
+// A repeat lists people when it asks age in years and sex with recognisable answers.
+export function peopleQuestions(repeat, choices) {
+  const age = repeat.questions.find((q) => q.type === 'integer' && mentions(q, ['age', 'idade'])
+    && !mentions(q, ['months', 'month', 'meses', 'mes']));
+  const sex = repeat.questions.find((q) => q.type === 'select_one' && mentions(q, ['sex', 'sexo', 'gender', 'genero']));
+  if (!age || !sex) return null;
+  const code = (list) => (choices[sex.list] || []).find((c) => [c.name, c.label].some((t) => list.includes(words(t).join(' ').trim())))?.name;
+  const female = code(FEMALE);
+  const male = code(MALE);
+  return female && male ? { age, sex, female, male } : null;
+}
+
+// Five-year age bands by sex, up to the oldest band present. 80 and over share one band.
+export function agePyramid(rows, { age, sex, female, male }) {
+  const bands = Array.from({ length: 17 }, (_, i) => ({ label: i === 16 ? '80+' : `${i * 5}-${i * 5 + 4}`, female: 0, male: 0 }));
+  let counted = 0;
+  for (const r of rows) {
+    const years = isBlank(r[age.path]) ? NaN : Number(r[age.path]);
+    const side = r[sex.path] === female ? 'female' : r[sex.path] === male ? 'male' : null;
+    if (!side || !(years >= 0 && years <= 120)) continue;
+    bands[Math.min(16, Math.floor(years / 5))][side]++;
+    counted++;
+  }
+  const last = bands.findLastIndex((b) => b.female + b.male > 0);
+  return { bands: bands.slice(0, last + 1), counted, excluded: rows.length - counted };
+}
+
+export function analyseRepeats(subs, form) {
+  return form.repeats.filter((r) => r.questions.length).map((repeat) => {
+    const rows = repeatRows(subs, repeat);
+    const withRows = subs.filter((s) => repeatRows([s], repeat).length).length;
+    const people = peopleQuestions(repeat, form.choices);
+    return {
+      repeat, count: rows.length, withRows,
+      // Submissions without entries (a refused interview, for example) do not pull the mean down.
+      mean: withRows ? rows.length / withRows : null,
+      pyramid: people ? agePyramid(rows, people) : null,
+      items: analyseQuestions(rows, repeat.questions, form.choices),
+    };
+  });
 }

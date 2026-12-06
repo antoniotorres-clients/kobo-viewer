@@ -1,0 +1,143 @@
+{
+  "uid": "aTestRoster05",
+  "name": "Household roster (invented)",
+  "asset_type": "survey",
+  "deployment_status": "deployed",
+  "has_deployment": true,
+  "deployment__submission_count": 8,
+  "content": {
+    "survey": [
+      {
+        "type": "start",
+        "name": "start"
+      },
+      {
+        "type": "end",
+        "name": "end"
+      },
+      {
+        "type": "geopoint",
+        "name": "gps",
+        "label": [
+          "Location"
+        ]
+      },
+      {
+        "type": "select_one",
+        "select_from_list_name": "water",
+        "name": "water",
+        "label": [
+          "Main source of water"
+        ]
+      },
+      {
+        "type": "begin_group",
+        "name": "people",
+        "label": [
+          "People"
+        ]
+      },
+      {
+        "type": "begin_repeat",
+        "name": "m",
+        "label": [
+          "Household members"
+        ]
+      },
+      {
+        "type": "select_one",
+        "select_from_list_name": "sex",
+        "name": "m_sex",
+        "label": [
+          "Sexo"
+        ]
+      },
+      {
+        "type": "integer",
+        "name": "m_age",
+        "label": [
+          "Idade (anos completos)"
+        ]
+      },
+      {
+        "type": "select_one",
+        "select_from_list_name": "yn",
+        "name": "m_school",
+        "label": [
+          "Attends school?"
+        ]
+      },
+      {
+        "type": "end_repeat"
+      },
+      {
+        "type": "end_group"
+      }
+    ],
+    "choices": [
+      {
+        "list_name": "water",
+        "name": "tap",
+        "label": [
+          "Tap"
+        ]
+      },
+      {
+        "list_name": "water",
+        "name": "well",
+        "label": [
+          "Well"
+        ]
+      },
+      {
+        "list_name": "water",
+        "name": "river",
+        "label": [
+          "River"
+        ]
+      },
+      {
+        "list_name": "water",
+        "name": "spring",
+        "label": [
+          "Spring"
+        ]
+      },
+      {
+        "list_name": "water",
+        "name": "tanker",
+        "label": [
+          "Tanker"
+        ]
+      },
+      {
+        "list_name": "sex",
+        "name": "f",
+        "label": [
+          "Feminino"
+        ]
+      },
+      {
+        "list_name": "sex",
+        "name": "m",
+        "label": [
+          "Masculino"
+        ]
+      },
+      {
+        "list_name": "yn",
+        "name": "yes",
+        "label": [
+          "Yes"
+        ]
+      },
+      {
+        "list_name": "yn",
+        "name": "no",
+        "label": [
+          "No"
+        ]
+      }
+    ]
+  }
+}
