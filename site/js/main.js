@@ -3,8 +3,9 @@
 import { RELAY_URL, KOBO_SERVER_LABEL } from './config.js';
 import { KoboClient, KoboError } from './kobo.js';
 import { mergePull, latest } from './merge.js';
-import { parseForm } from './form.js';
-import { analyse, analyseRepeats, dayOf, NO_ANSWER } from './analysis.js';
+import { parseForm, sectionTitle } from './form.js';
+import { analyse, analyseRepeats, dayOf, words, NO_ANSWER } from './analysis.js';
+import { keyFindings, FINDINGS } from './findings.js';
 import { mapPoints, colourQuestions, colourPoints, pointsGeoJSON } from './geo.js';
 import { qualityChecks, LIMITS } from './quality.js';
 import { crossQuestions, crosstab, CROSS } from './crosstab.js';
@@ -257,13 +258,15 @@ function render() {
   $('#heroSub').textContent = gone ? 'o projeto já não existe no KoboToolbox'
     : `à data da última sincronização${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')} só neste computador` : ''}`;
 
+  const quality = checkQuality(present);
   renderKpis(s, a);
+  renderFindings(keyFindings(present, state.form, a.items), quality.flagged, present.length);
   renderCollection(s);
   renderQuestions(a, present.length);
   renderRepeats(analyseRepeats(present, state.form));
   renderCross(present);
   renderMap(mapPoints(present, state.form));
-  renderQuality(present);
+  renderQuality(present, quality);
   renderCopy(missing);
 }
 
@@ -287,6 +290,78 @@ function renderKpis(s, a) {
     (a.skippedRepeats ? ` As perguntas em grupos repetidos (${NF.format(a.skippedRepeats)}) têm secção própria.` : '');
 }
 
+/* ---------- key results: sentences first, then the clearest answers of each section ---------- */
+// A part wrapped in an array is shown in bold. Everything is inserted as text, never as markup.
+function sentence(parts, small) {
+  const li = el('li');
+  const body = el('div');
+  for (const p of parts) body.append(Array.isArray(p) ? el('b', null, p[0]) : p);
+  if (small) body.append(el('small', null, small));
+  li.append(body);
+  return li;
+}
+
+function renderFindings(f, flagged, total) {
+  const host = $('#findings');
+  host.textContent = '';
+  if (!total) { host.append(el('p', 'muted', 'Os resultados aparecem aqui depois da primeira submissão.')); return; }
+  const list = el('ul', 'flist');
+  if (f.people) {
+    const p = f.people;
+    const parts = [[plural(p.count, 'pessoa registada', 'pessoas registadas')], ` em ${plural(p.withRows, 'entrevista', 'entrevistas')}, em média `, [NF1.format(p.count / p.withRows)], ' por entrevista.'];
+    if (p.sexed) parts.push(' ', [pct((100 * p.female) / p.sexed)], ' são do sexo feminino.');
+    if (p.aged) parts.push(' ', [pct((100 * p.minors) / p.aged)], ' têm menos de 18 anos.');
+    list.append(sentence(parts));
+  }
+  for (const d of f.differences.list) {
+    list.append(sentence([`${d.question.label.replace(/:$/, '')} `, [`«${d.answer}»`], ': ', [`${pct(d.high.pct)} em ${d.high.label}`], ', contra ', [`${pct(d.low.pct)} em ${d.low.label}`], '.'],
+      `Comparação por «${d.group.label}»${d.groups > 2 ? ', grupos com a maior e a menor percentagem' : ''} · ${NF.format(d.high.n)} e ${NF.format(d.low.n)} respostas`));
+  }
+  const alerts = sentence(flagged ? [[plural(flagged, 'submissão tem', 'submissões têm')], ' alertas de qualidade para rever antes da análise final. '] : ['Nenhuma submissão tem alertas de qualidade. ']);
+  const link = el('a', null, 'Ver qualidade dos dados');
+  link.href = '#quality';
+  alerts.firstChild.append(link);
+  list.append(alerts);
+  host.append(list);
+
+  const themes = el('div', 'themes');
+  for (const t of f.themes) {
+    const box = el('div', 'theme');
+    box.append(el('h4', null, t.section?.label ?? (f.themes.length > 1 ? 'Outras perguntas' : 'Respostas')), ...t.results.map(resultRow));
+    themes.append(box);
+  }
+  host.append(themes);
+  const notes = [];
+  if (f.themes.length) notes.push('Em cada tema aparecem as respostas mais claras às perguntas feitas a quase toda a gente, e não necessariamente as mais importantes para o estudo.');
+  if (f.differences.list.length) notes.push('As diferenças entre grupos dificilmente se devem só ao acaso (qui-quadrado, com correção por se testarem muitas).');
+  if (f.moreThemes) notes.push(`Há mais ${plural(f.moreThemes, 'tema', 'temas')} na secção Perguntas.`);
+  if (notes.length) host.append(el('p', 'note', notes.join(' ')));
+}
+
+function resultRow(r) {
+  const row = el('div', 'res');
+  const ask = el('button', 'ask', r.question.label);
+  ask.type = 'button';
+  ask.title = 'Ver a pergunta completa';
+  ask.addEventListener('click', () => showQuestion(r.question.path));
+  const ans = el('div', 'ans');
+  row.append(ask, ans);
+  if (r.kind === 'number') {
+    ans.append(el('b', null, num(r.stats.median)), el('span', null, 'valor do meio (mediana)'));
+    row.append(el('small', null, `Metade das respostas está entre ${num(r.stats.q1)} e ${num(r.stats.q3)}`));
+    return row;
+  }
+  const share = (x) => (r.base < FINDINGS.smallBase ? `${NF.format(x.n)} de ${NF.format(r.base)}` : pct(x.pct));
+  ans.append(el('b', null, share(r.top)), el('span', null, r.top.label));
+  const track = el('div', 'track');
+  const bar = el('i');
+  bar.style.width = `${r.top.pct}%`;
+  track.append(bar);
+  const next = !r.next ? 'Resposta única' : r.next.n === r.top.n ? `Empatada com: ${r.next.label}` : `A seguir: ${r.next.label} (${share(r.next)})`;
+  row.append(track, el('small', null, `${next}${r.multiple ? ' · resposta múltipla' : ''}`));
+  return row;
+}
+
 function renderCollection(s) {
   const days = s.perDay.map((d) => ({ label: fmtShortDay(d.day), value: d.n, tip: [{ v: plural(d.n, 'entrevista', 'entrevistas'), l: fmtDay(d.day) }] }));
   columns($('#daily'), days, 200);
@@ -298,11 +373,102 @@ function renderCollection(s) {
   hbars(people, s.perPerson.map((p) => ({ label: p.who, value: p.n, display: NF.format(p.n), tip: [{ v: plural(p.n, 'submissão', 'submissões'), l: p.who }] })));
 }
 
+/* ---------- questions: closed by section, because a form can have a hundred ---------- */
+const questionList = { uid: null, groups: [], searching: false };
+
 function renderQuestions(a, n) {
-  const host = $('#qgrid');
+  const host = $('#qgroups');
+  const same = questionList.uid === state.uid;
+  const open = new Set(same ? questionList.groups.filter((g) => (questionList.searching ? g.wasOpen : g.box.open)).map((g) => g.title) : []);
+  if (!same) $('#qsearch').value = '';
   host.textContent = '';
-  if (!a.items.length) { host.append(el('p', 'muted', 'Este formulário não tem perguntas de escolha ou numéricas para analisar.')); return; }
-  questionCards(host, a.items, n, RESPONDENTS);
+  const sections = new Map();
+  for (const item of a.items) {
+    const section = state.form.sections.get(item.question.path);
+    if (!sections.has(section)) sections.set(section, []);
+    sections.get(section).push(item);
+  }
+  questionList.uid = state.uid;
+  questionList.searching = false;
+  questionList.groups = [...sections].map(([section, items]) => {
+    const title = section?.label ?? (sections.size > 1 ? 'Outras perguntas' : 'Todas as perguntas');
+    const box = el('details', 'qgroup');
+    box.open = open.has(title);
+    const count = el('span');
+    const head = el('summary');
+    head.append(el('b', null, title), count);
+    const grid = el('div', 'qgrid');
+    questionCards(grid, items, n, RESPONDENTS);
+    box.append(head, grid);
+    box.addEventListener('toggle', labelToggle);
+    host.append(box);
+    return { title, box, count, wasOpen: box.open, cards: items.map((item, i) => ({ question: item.question, node: grid.children[i] })) };
+  });
+  $('#qbar').hidden = !a.items.length;
+  $('#questionsNote').textContent = a.items.length
+    ? `${plural(a.items.length, 'pergunta', 'perguntas')} de escolha ou numéricas${sections.size > 1 ? `, em ${NF.format(sections.size)} temas` : ''}. Estão fechadas para poupar espaço: abra um tema, mostre todas ou pesquise.`
+    : 'Este formulário não tem perguntas de escolha ou numéricas para analisar.';
+  searchQuestions();
+}
+
+function labelToggle() {
+  const shown = questionList.groups.filter((g) => !g.box.hidden);
+  const total = shown.reduce((t, g) => t + g.cards.filter((c) => !c.node.hidden).length, 0);
+  const allOpen = shown.length > 0 && shown.every((g) => g.box.open);
+  $('#qtoggle').textContent = allOpen ? 'Fechar todas' : `Mostrar todas (${NF.format(total)})`;
+  $('#qtoggle').disabled = !shown.length;
+}
+
+function toggleQuestions() {
+  const shown = questionList.groups.filter((g) => !g.box.hidden);
+  const open = !shown.every((g) => g.box.open);
+  for (const g of shown) g.box.open = open;
+  labelToggle();
+}
+
+// Every word typed must appear in the question, ignoring case and accents.
+function searchQuestions() {
+  const typed = words($('#qsearch').value).filter(Boolean);
+  const matches = (q) => { const text = words(q.label).join(' '); return typed.every((w) => text.includes(w)); };
+  const searching = typed.length > 0;
+  let found = 0;
+  for (const g of questionList.groups) {
+    if (searching && !questionList.searching) g.wasOpen = g.box.open;
+    let hits = 0;
+    for (const c of g.cards) { c.node.hidden = !matches(c.question); if (!c.node.hidden) hits++; }
+    found += hits;
+    g.box.hidden = !hits;
+    if (searching) g.box.open = hits > 0;
+    else if (questionList.searching) g.box.open = g.wasOpen;
+    g.count.textContent = searching ? `${NF.format(hits)} de ${plural(g.cards.length, 'pergunta', 'perguntas')}` : plural(g.cards.length, 'pergunta', 'perguntas');
+  }
+  questionList.searching = searching;
+  const status = $('#qfound');
+  status.textContent = !searching ? '' : found ? plural(found, 'pergunta encontrada.', 'perguntas encontradas.') : 'Nenhuma pergunta encontrada nesta secção.';
+  // Questions asked about each person live in their own section.
+  const elsewhere = searching ? state.form.repeats.flatMap((r) => r.questions).filter((q) => /^(select_|integer|decimal|range)/.test(q.type) && matches(q)).length : 0;
+  if (elsewhere) {
+    const link = el('a', null, `Mais ${NF.format(elsewhere)} na secção ${$('#membersNav').textContent}`);
+    link.href = '#members';
+    status.append(' ', link);
+  }
+  labelToggle();
+}
+
+// Opens the question behind a key result.
+function showQuestion(path) {
+  $('#qsearch').value = '';
+  searchQuestions();
+  for (const g of questionList.groups) {
+    const card = g.cards.find((c) => c.question.path === path);
+    if (!card) continue;
+    g.box.open = true;
+    card.node.tabIndex = -1;
+    card.node.focus({ preventScroll: true });
+    card.node.scrollIntoView({ block: 'center' });
+    card.node.classList.add('hit');
+    setTimeout(() => card.node.classList.remove('hit'), 2500);
+  }
 }
 
 // Who the percentages are about. In a repeat group a blank is often a skipped question (an age limit,
@@ -366,6 +532,17 @@ function showSection(id, on) {
   $(`nav.areas a[href="#${id}"]`).hidden = !on;
 }
 
+// "C. Membros do agregado" is the form's own heading and says little outside it.
+const isHousehold = (g) => !!g.pyramid && words(g.repeat.label).some((w) => ['agregado', 'agregados', 'household', 'familia', 'family'].includes(w));
+const membersTitle = (g) => (isHousehold(g) ? 'Pessoas que vivem nos agregados familiares' : sectionTitle(g.repeat.label));
+
+function describeMembers(groups) {
+  const names = groups.map((g) => `«${g.repeat.label}»`).join(', ');
+  const household = groups.some(isHousehold) ? 'Um agregado familiar é o conjunto das pessoas que vivem e comem habitualmente na mesma casa. ' : '';
+  const unit = groups.every((g) => g.pyramid) ? 'pessoas' : 'registos';
+  $('#membersNote').textContent = `${household}Em cada entrevista podem ser registadas várias ${unit === 'pessoas' ? 'pessoas' : 'entradas'}, uma a uma (no formulário: ${names}). Por isso, aqui contam-se ${unit} e não entrevistas. As percentagens contam só quem tem resposta à pergunta.`;
+}
+
 function renderRepeats(groups) {
   showSection('members', groups.length > 0);
   const host = $('#repeats');
@@ -373,10 +550,11 @@ function renderRepeats(groups) {
   if (!groups.length) return;
   const anyPeople = groups.some((g) => g.pyramid);
   $('#membersNav').textContent = anyPeople ? 'Pessoas' : 'Grupos';
-  $('#membersTitle').textContent = groups.length === 1 ? groups[0].repeat.label : anyPeople ? 'Pessoas e grupos repetidos' : 'Grupos repetidos';
+  describeMembers(groups);
+  $('#membersTitle').textContent = groups.length === 1 ? membersTitle(groups[0]) : anyPeople ? 'Pessoas e grupos repetidos' : 'Grupos repetidos';
   for (const g of groups) {
     const unit = g.pyramid ? PEOPLE : ENTRIES;
-    if (groups.length > 1) host.append(el('h3', 'rtitle', g.repeat.label));
+    if (groups.length > 1) host.append(el('h3', 'rtitle', membersTitle(g)));
     const kpis = el('div', 'kpis');
     for (const [l, v, d] of [
       [g.pyramid ? 'Pessoas' : 'Registos', NF.format(g.count), `em ${plural(g.withRows, 'submissão', 'submissões')}`],
@@ -601,10 +779,13 @@ const CHECKS = {
     text: () => 'A nova versão foi guardada ao lado da anterior.', why: () => 'Alterada' },
 };
 
-function renderQuality(present) {
+function checkQuality(present) {
   const last = state.syncs[state.syncs.length - 1]?.syncedAt;
   const edited = state.records.filter((r) => !r.missingSince && r.versions.length > 1 && r.versions[r.versions.length - 1].syncedAt === last);
-  const { checks, total, flagged } = qualityChecks(present, state.form, edited.map((r) => r.id));
+  return qualityChecks(present, state.form, edited.map((r) => r.id));
+}
+
+function renderQuality(present, { checks, total, flagged }) {
   const clean = total - flagged;
   // Rounded down, so that 100% always means no alerts at all.
   const share = total ? Math.floor((100 * clean) / total) : 0;
@@ -720,6 +901,8 @@ function start() {
   $('#syncBtn').addEventListener('click', sync);
   $('#syncAllBtn').addEventListener('click', syncAll);
   $('#exportBtn').addEventListener('click', exportCopy);
+  $('#qsearch').addEventListener('input', searchQuestions);
+  $('#qtoggle').addEventListener('click', toggleQuestions);
   $('#mapExport').addEventListener('click', exportPoints);
   for (const id of ['#crossAnswer', '#crossGroup']) $(id).addEventListener('change', drawCross);
   $('#mapColour').addEventListener('change', () => mapState.view?.setPoints(colouredPoints()));

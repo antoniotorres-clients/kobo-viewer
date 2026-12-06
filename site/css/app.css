@@ -46,7 +46,7 @@ header.top { background: #fff; border-bottom: 1px solid var(--beige); }
 /* section bar */
 nav.areas { background: var(--beige); position: sticky; top: 0; z-index: 10; }
 nav.areas .wrap { display: flex; overflow-x: auto; scrollbar-width: none; }
-nav.areas a { flex: none; padding: 13px 15px; font-size: 12.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #4c4c4c; text-decoration: none; }
+nav.areas a { flex: none; padding: 13px 11px; font-size: 12.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #4c4c4c; text-decoration: none; }
 nav.areas a:hover, nav.areas a.on { background: var(--gold); color: #2b2724; }
 
 /* sections and cards */
@@ -104,6 +104,44 @@ details.more .help { margin: 6px 0 10px; }
 .kpi .l { font-size: 13px; color: var(--ink-2); }
 .kpi .v { font-size: 38px; font-weight: 700; line-height: 1.1; margin-top: 6px; }
 .kpi .d { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+
+/* key results */
+.findings { margin-top: 20px; }
+.findings > .chead h3 { font-size: 20px; font-weight: 400; color: var(--orange-dk); }
+.flist { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 10px; }
+.flist li { display: grid; grid-template-columns: 8px 1fr; gap: 12px; font-size: 15.5px; line-height: 1.45; }
+.flist li::before { content: ""; width: 8px; height: 8px; background: var(--orange); margin-top: 7px; }
+.flist small { display: block; font-size: 12.5px; color: var(--ink-2); }
+.flist a { color: var(--orange-dk); }
+.themes { columns: 3 300px; column-gap: 28px; }
+.theme { break-inside: avoid; border-top: 3px solid var(--beige); padding: 12px 0 6px; }
+.theme h4 { margin: 0 0 12px; font-size: 15px; line-height: 1.3; }
+.res { margin-bottom: 16px; }
+.res .ask { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; font-size: 13px; line-height: 1.35; color: var(--ink-2); cursor: pointer; }
+.res .ask:hover { color: var(--orange-dk); text-decoration: underline; }
+.res .ans { display: flex; align-items: baseline; gap: 10px; margin: 3px 0 5px; line-height: 1.25; }
+.res .ans b { flex: none; font-size: 24px; font-variant-numeric: tabular-nums; }
+.res .ans span { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.res .track { height: 6px; background: var(--beige-2); margin-bottom: 4px; }
+.res .track i { display: block; height: 100%; background: var(--orange); }
+.res small { font-size: 12.5px; color: var(--ink-2); }
+
+/* questions: closed by section, with search */
+.qbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
+.qbar label { font-size: 13px; font-weight: 700; }
+.qbar .in { flex: 1 1 240px; width: auto; margin: 0; }
+#qfound { margin: 0 0 12px; }
+#qfound:empty { display: none; }
+#qgroups { display: grid; gap: 8px; }
+.qgroup > summary { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 10px 18px; background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--orange); cursor: pointer; list-style: none; }
+.qgroup > summary::-webkit-details-marker { display: none; }
+.qgroup > summary:hover { background: #fff8ef; border-color: var(--orange); }
+.qgroup > summary b { flex: 1; font-size: 16px; }
+.qgroup > summary span { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.qgroup > summary::after { content: "Mostrar +"; flex: none; width: 76px; text-align: right; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--orange-dk); white-space: nowrap; }
+.qgroup[open] > summary::after { content: "Fechar −"; }
+.qgroup > .qgrid { padding: 16px 0 20px; }
+.card.hit { outline: 2px solid var(--gold); }
 
 /* horizontal bars */
 .hb { display: grid; grid-template-columns: minmax(110px, 36%) 1fr 64px; align-items: center; gap: 12px; padding: 5px 2px; }
@@ -242,5 +280,8 @@ footer p { margin: 0; color: var(--ink-2); }
   .sync .btn { padding: 8px 10px; font-size: 11.5px; letter-spacing: .04em; white-space: nowrap; }
   .hb { grid-template-columns: minmax(90px, 40%) 1fr 52px; }
   #mapCanvas { height: 400px; }
+  .qgroup > summary { flex-wrap: wrap; gap: 2px 14px; }
+  .qgroup > summary b { flex-basis: 100%; }
+  .qgroup > summary span { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }

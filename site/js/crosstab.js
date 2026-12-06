@@ -50,6 +50,12 @@ function categories(subs, q, choices) {
     .sort((a, b) => a.label.localeCompare(b.label, 'pt', { numeric: true }));
 }
 
+// For each submission, the label of the group it falls in, or null without an answer.
+export function groupLabels(subs, q, choices = {}) {
+  const labels = new Map(categories(subs.filter((s) => keyOf(s, q) !== null), q, choices[q.list] || []).map((c) => [c.key, c.label]));
+  return subs.map((s) => labels.get(keyOf(s, q)) ?? null);
+}
+
 // Rows are the groups, columns the answers compared. Only submissions that answered both count.
 export function crosstab(subs, group, answer, choices = {}) {
   const both = subs.filter((s) => keyOf(s, group) !== null && keyOf(s, answer) !== null);
@@ -68,7 +74,8 @@ export function crosstab(subs, group, answer, choices = {}) {
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 // counts must have no empty row or column. The result says which test ran, or why none did.
-export function association(counts) {
+// shuffle = false skips the slow permutation test, for callers that try many pairs.
+export function association(counts, shuffle = true) {
   const rowSums = counts.map(sum);
   const n = sum(rowSums);
   if (n < CROSS.minTest) return { method: null, reason: 'few' };
@@ -81,6 +88,7 @@ export function association(counts) {
   const df = (R - 1) * (C - 1);
   // Cochran's conditions: no expected count under 1, and at most a fifth of them under 5.
   const sound = expected.every((e) => e >= 1) && expected.filter((e) => e < 5).length <= expected.length / 5;
+  if (!sound && !shuffle) return { method: null, reason: 'sparse' };
   const p = sound ? chiSquareP(chi2, df) : shuffleP(rowSums, colSums, chi2);
   const v = cramersV(chi2, n, R, C);
   return { method: sound ? 'chi2' : 'shuffle', chi2, df, p, v, significant: p < CROSS.alpha, strength: strengthOf(v, Math.min(R, C) - 1) };
