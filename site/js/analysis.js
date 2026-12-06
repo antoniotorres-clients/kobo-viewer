@@ -129,8 +129,8 @@ export function repeatRows(subs, repeat) {
   return parents.flatMap((p) => (Array.isArray(p[repeat.path]) ? p[repeat.path] : []));
 }
 
-const words = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/);
-const mentions = (q, list) => [...words(q.name), ...words(q.label)].some((w) => list.includes(w));
+export const words = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/);
+export const mentions = (q, list) => [...words(q.name), ...words(q.label)].some((w) => list.includes(w));
 const FEMALE = ['f', 'female', 'feminino', 'mulher', 'woman'];
 const MALE = ['m', 'male', 'masculino', 'homem', 'man'];
 
