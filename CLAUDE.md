@@ -1,6 +1,6 @@
-# CLAUDE.md - Kobo Companion
+# CLAUDE.md - Kobo Viewer
 
-Companion web app for KoboToolbox, built as a personal proof of concept for one field researcher
+Kobo Viewer, a companion web app for KoboToolbox, built as a personal proof of concept for one field researcher
 (anthropology). KoboToolbox does form design and offline collection; this repository adds what it
 lacks: a redundant copy, automatic quality checks, ready-made analysis and an optional AI layer.
 
@@ -89,7 +89,8 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
 - The page and the relay never call a Kobo endpoint that writes or deletes, unless a later feature is
   explicitly approved for one (validation status is the only candidate).
 - Local copies are append-only: a submission missing from Kobo is marked, never removed.
-- Coordinates never leave the browser. Map backgrounds load only on "Mostrar mapa", and no source may
+- Coordinates never leave the browser. The map opens by itself when a project has points (owner
+  decision of 2026-12-06, replacing the "Mostrar mapa" click and its notice), and no source may
   request tiles beyond zoom 14 (about 2 km wide): the household form promises that the exact location
   is not sent to third parties.
 - Before any AI call, strip names, contact details and exact coordinates.

@@ -1,6 +1,6 @@
-// Map of submissions. Nothing here loads until the user asks for the map: the library comes from
-// this site, the background from OpenFreeMap or EOX. Points are drawn in the browser and are
-// never part of a request.
+// Map of submissions. The library comes from this site, the background from OpenFreeMap or EOX
+// (never beyond zoom 14, see geo.js). Points are drawn in the browser and are never part of a
+// request.
 import { el } from './charts.js';
 import { limitStyle, MAX_TILE_ZOOM } from './geo.js';
 

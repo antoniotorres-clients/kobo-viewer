@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Kobo Companion</title>
+<title>Kobo Viewer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
@@ -14,10 +14,10 @@
 
 <header class="top">
   <div class="wrap">
-    <div class="brand"><i aria-hidden="true"></i><div><b>Kobo Companion</b><span>Análise automática de inquéritos do KoboToolbox</span></div></div>
+    <div class="brand"><i aria-hidden="true"></i><div><b>Kobo Viewer</b><span>Análise automática de inquéritos do KoboToolbox</span></div></div>
     <div class="sync">
       <span id="syncText" aria-live="polite">Ainda não sincronizado</span>
-      <button class="btn" id="syncBtn" type="button" disabled title="Sincroniza o projeto aberto">Sincronizar</button>
+      <button class="btn" id="syncBtn" type="button" disabled title="Sincroniza o projeto aberto">Sincronizar Inquérito</button>
       <button class="btn" id="syncAllBtn" type="button" disabled title="Sincroniza todos os projetos publicados da conta">Sincronizar tudo</button>
     </div>
   </div>
@@ -103,14 +103,11 @@
   <section class="block needs-data" id="map" hidden>
     <div class="shead"><div><h2>Mapa</h2><p id="mapCount"></p></div></div>
     <div class="card">
-      <div id="mapIntro">
-        <p>O fundo do mapa vem do OpenFreeMap ou da EOX. Esses serviços ficam a saber a zona que está a ver, em quadrados de cerca de 2 km. As coordenadas e as respostas não saem deste navegador.</p>
-        <button class="btn primary" id="mapBtn" type="button">Mostrar mapa</button>
-      </div>
       <div id="mapPanel" hidden>
         <div class="mapbar">
           <label>Cor dos pontos <select id="mapColour"></select></label>
           <label>Fundo <select id="mapBase"><option value="streets">Mapa</option><option value="satellite">Satélite (2016)</option></select></label>
+          <button class="btn" id="mapExport" type="button" title="Descarrega os pontos com coordenadas em GeoJSON, que o ArcGIS aceita">Exportar pontos para ArcGIS</button>
         </div>
         <div id="mapCanvas"></div>
         <div class="maplegend" id="mapLegend"></div>
