@@ -151,6 +151,9 @@ async function syncProject(kc, uid, label = '') {
   await db.saveForm(asset, syncedAt);
   setStatus(`${label}A descarregar submissões…`);
   const pulled = await kc.pullAll(uid, (got, total) => setStatus(`${label}A descarregar submissões… ${NF.format(got)} de ${NF.format(total)}`));
+  // Keep the project card in step with what was just read, without another request.
+  const listed = state.remote?.find((a) => a.uid === uid);
+  if (listed) listed.deployment__submission_count = pulled.length;
   const existing = await db.getRecords(uid);
   const { changed, counts } = mergePull(existing, pulled, uid, syncedAt);
   await db.putRecords(changed);
@@ -243,8 +246,12 @@ function render() {
   const kstate = getKnown()[state.uid];
   const stateNote = kstate === 'deleted' ? 'Apagado do KoboToolbox · só existe nesta cópia' : kstate === 'archived' ? 'Arquivado no KoboToolbox' : KOBO_SERVER_LABEL;
   for (const t of [`Projeto ${state.uid}`, s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}` : 'Ainda sem submissões', stateNote]) meta.append(el('span', null, t));
-  $('#heroNum').textContent = NF.format(state.records.length);
-  $('#heroSub').textContent = missing ? `${NF.format(missing)} já não estão no KoboToolbox e ficam guardadas aqui` : 'todas também presentes no KoboToolbox';
+  // Headline: what Kobo held at the last sync. Submissions kept only here are a side note.
+  const gone = kstate === 'deleted';
+  $('#heroNum').textContent = NF.format(gone ? state.records.length : present.length);
+  $('#heroLbl').textContent = gone ? 'submissões na sua cópia local' : `${present.length === 1 ? 'submissão' : 'submissões'} no KoboToolbox`;
+  $('#heroSub').textContent = gone ? 'o projeto já não existe no KoboToolbox'
+    : `à data da última sincronização${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')} só neste computador` : ''}`;
 
   renderKpis(s, a);
   renderCollection(s);
@@ -256,7 +263,7 @@ function renderKpis(s, a) {
   const host = $('#kpis');
   host.textContent = '';
   const tiles = [
-    ['Submissões', NF.format(s.count), 'atualmente no KoboToolbox'],
+    ['Submissões', NF.format(s.count), getKnown()[state.uid] === 'deleted' ? 'na cópia local' : 'no KoboToolbox, à última sincronização'],
     ['Período de recolha', s.first ? NF.format(s.perDay.length) : '–', s.first ? `dias, de ${fmtShortDay(s.first)} a ${fmtShortDay(s.last)}` : ''],
     ['Dia com mais recolha', s.perDay.length ? NF.format(Math.max(...s.perDay.map((d) => d.n))) : '–', 'entrevistas num só dia'],
     ['Inquiridores', s.perPerson.length ? NF.format(s.perPerson.length) : '–', s.perPerson.length ? 'contas que enviaram dados' : 'submissões anónimas'],
