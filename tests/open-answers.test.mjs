@@ -1,125 +1,121 @@
-// What is masked, what leaves the browser, and how the themes are counted. All people are invented.
+// What leaves the browser for an AI provider, and how its reply is turned into figures and quotes.
+// All people are invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseForm } from '../site/js/form.js';
-import { createMask, knownValues } from '../site/js/anonymise.js';
-import { countThemes, mergeThemes, moveAnswer, openQuestions, prepareAnswers, PROVIDERS, readThemes, renameTheme, OPEN } from '../site/js/themes.js';
+import { hideContacts } from '../site/js/anonymise.js';
+import { PROVIDERS } from '../site/js/ai.js';
+import { projectContext, readReport, REPORT_SCHEMA, surveyData, withFigures } from '../site/js/report.js';
+import { groupedAnswers, isGroupSession, openQuestions, readThemes, themesInput, THEMES_SCHEMA, OPEN } from '../site/js/themes.js';
 
 const survey = [
+  { type: 'note', name: 'intro', label: 'Estudo do projecto de água. Dúvidas: 923 456 789.' },
   { type: 'begin_group', name: 'a', label: 'A. Identificação' },
+  { type: 'select_one', select_from_list_name: 'staff', name: 'staff', label: 'Nome do inquiridor' },
+  { type: 'integer', name: 'code', label: 'Código do agregado' },
   { type: 'text', name: 'who', label: 'Nome do inquirido' },
-  { type: 'text', name: 'loc', label: 'Bairro / aldeia' },
+  { type: 'text', name: 'loc', label: 'Rua' },
   { type: 'geopoint', name: 'gps', label: 'Localização da casa' },
   { type: 'end_group' },
-  { type: 'begin_repeat', name: 'm', label: 'Membros' }, { type: 'text', name: 'member', label: 'Nome' }, { type: 'end_repeat' },
-  { type: 'text', name: 'why', label: 'O que pensa do projecto em Vale Encoberto e da vida no bairro?' },
+  { type: 'begin_repeat', name: 'm', label: 'Membros' }, { type: 'text', name: 'member', label: 'Nome' }, { type: 'integer', name: 'age', label: 'Idade' }, { type: 'end_repeat' },
+  { type: 'select_one', select_from_list_name: 'src', name: 'src', label: 'Qual é a principal fonte de água?' },
+  { type: 'integer', name: 'cans', label: 'Quantos bidões por dia?' },
+  { type: 'text', name: 'why', label: 'O que pensa do projecto e da vida no bairro?' },
   { type: 'text', name: 'other', label: "Especifique 'outro':" },
   { type: 'text', name: 'notes', label: 'Observações do entrevistador' },
 ];
-const form = parseForm({ name: 'Inquérito', content: { survey } });
+const choices = [['staff', 's1', 'Kieza Zua'], ['src', 'river', 'Rio'], ['src', 'tap', 'Torneira']].map(([list_name, name, label]) => ({ list_name, name, label }));
+const form = parseForm({ name: 'Inquérito', content: { survey, choices } });
 const subs = Array.from({ length: 24 }, (_, i) => ({
   _id: 7000 + i, _uuid: `uuid-${i}`, _submitted_by: 'conta_campo', _submission_time: '2026-03-02T10:00:00', start: '2026-03-02T09:00:00',
-  'a/who': 'Quitumba Zua', 'a/loc': 'Aldeia Mbwela', 'a/gps': '-14.6585 17.6910 0 0', m: [{ 'm/member': 'Kieza' }],
-  why: i < 20 ? 'A água fica longe de casa.' : `O quitumba e a kieza de mbwela pedem o furo número ${i}`,
+  'a/staff': 's1', 'a/code': '88123', 'a/who': 'Quitumba', 'a/loc': 'Rua Mbwela', 'a/gps': '-14.6585 17.6910 0 0', m: [{ 'm/member': 'Tchipa', 'm/age': '30' }],
+  src: i < 18 ? 'river' : 'tap', cans: '4',
+  why: i < 20 ? 'A água fica longe de casa.' : `Pedimos o furo ${i}, ligar 923 456 789`,
   other: 'Uma coisa qualquer escrita aqui', notes: 'A casa fica ao lado da escola',
 }));
 const why = form.questions.find((q) => q.name === 'why');
+const PRIVATE = /kieza|quitumba|tchipa|mbwela|conta_campo|uuid|700\d|88123|14\.65|17\.69|2026-03|escola|coisa qualquer|923/i;
 
-test('masks contacts, numbers, coordinates, dates and codes, and keeps amounts', () => {
-  const mask = createMask();
-  for (const [raw, masked] of [
-    ['ligar 923 456 789 ou +244 923-456-789', 'ligar [número] ou [número]'],
-    ['escrever para x.y@exemplo.org ou www.exemplo.org/eu', 'escrever para [contacto] ou [contacto]'],
-    ['estou em -14.6585, 17.6910', 'estou em [coordenadas], [coordenadas]'],
-    ['nasci a 12/03/1980', 'nasci a [data]'],
-    ['o bilhete 004512LA041', 'o bilhete [código]'],
-    ['pago 10.000 kwanzas por mês, antes 1500', 'pago 10.000 kwanzas por mês, antes 1500'],
-  ]) assert.equal(mask(raw), masked);
+test('hides contacts and coordinates, and keeps amounts', () => {
+  for (const [raw, shown] of [
+    ['ligar 923 456 789 ou +244 923-456-789', 'ligar […] ou […]'],
+    ['x.y@exemplo.org', '[…]'],
+    ['estou em -14.6585, 17.6910', 'estou em […], […]'],
+    ['pago 10.000 kwanzas, antes 1500', 'pago 10.000 kwanzas, antes 1500'],
+  ]) assert.equal(hideContacts(raw), shown);
 });
 
-test('masks likely names and leaves ordinary sentences alone', () => {
-  const mask = createMask();
-  for (const [raw, masked] of [
-    ['João disse que falta água', '[nome] disse que falta água'],
-    ['a maria e o joao foram', 'a [nome] e o [nome] foram'],
-    ['Falar com o Sr. Kalunga Neto', 'Falar com o Sr. [nome]'],
-    ['A dona Rosa da Conceição ajuda', 'A dona [nome] ajuda'],
-    ['Chamo-me kalei e vivo aqui', 'Chamo-me [nome] e vivo aqui'],
-    ['foi o Tchipa', 'foi o [nome ou local]'],
-    ['Kalunga Zua tirou a terra', '[nome ou local] tirou a terra'],
-    ['O FURO DO JOÃO AVARIOU DE NOVO', 'O FURO DO [nome] AVARIOU DE NOVO'],
-    ['Não são chamados para as reuniões. Pedir ao soba em Novembro.', 'Não são chamados para as reuniões. Pedir ao soba em Novembro.'],
-  ]) assert.equal(mask(raw), masked);
-  // Known limit, and the reason for the review: an unusual name that opens a sentence looks like any other word.
-  assert.equal(mask('Tchipa roubou o gado'), 'Tchipa roubou o gado');
-});
-
-test('names and places typed in other fields are masked in any case, repeat groups included', () => {
-  const known = knownValues(subs, form);
-  for (const value of ['quitumba', 'zua', 'mbwela', 'kieza', 'conta_campo']) assert.ok(known.includes(value), value);
-  assert.ok(!known.includes('aldeia'));
-});
-
-test('offers open questions only: no identification, no "specify", interviewer notes apart', () => {
-  const { blocked, list } = openQuestions(subs, form);
-  assert.equal(blocked, null);
-  assert.deepEqual(list.map((o) => [o.question.name, o.answers, o.notes]), [['why', 24, false], ['notes', 24, true]]);
-});
-
-test('few answers and focus groups are left out', () => {
-  assert.deepEqual(openQuestions(subs.slice(0, OPEN.minAnswers - 1), form), { blocked: 'few', list: [] });
-  const group = parseForm({ name: 'Sessões', content: { survey: [{ type: 'begin_group', name: 'p', label: 'Participantes' }, { type: 'integer', name: 'n', label: 'Quantos?' }, { type: 'end_group' }, ...survey] } });
-  assert.deepEqual(openQuestions(subs, group), { blocked: 'group', list: [] });
-});
-
-test('the request holds the masked question and answers, and nothing else from the submission', () => {
-  const prepared = prepareAnswers(subs, form, why);
-  assert.equal(prepared.question, 'O que pensa do projecto em [nome ou local] e da vida no bairro?');
-  assert.equal(prepared.answers.length, 5); // 20 equal answers travel once
-  for (const [name, p] of Object.entries(PROVIDERS)) {
-    const body = p.body(prepared.question, prepared.answers.map((a) => a.text));
-    const payload = JSON.parse(name === 'anthropic' ? body.messages[0].content : body.input);
-    assert.deepEqual(Object.keys(payload), ['question', 'answers']);
-    for (const a of payload.answers) assert.deepEqual(Object.keys(a), ['number', 'text']);
-    assert.deepEqual(payload.answers.map((a) => a.number), [1, 2, 3, 4, 5]);
-    assert.doesNotMatch(JSON.stringify(body), /quitumba|zua|kieza|mbwela|encoberto|conta_campo|uuid|700\d|14\.65|17\.69|2026-03|escola|coisa qualquer/i, name);
+test('both requests leave out identification, GPS, accounts, dates and interviewer notes', () => {
+  const general = `${projectContext(form, 'quem fica sem água')}\n${surveyData(subs, form).text}`;
+  const open = themesInput(why, groupedAnswers(subs, why).answers, projectContext(form));
+  for (const text of [general, open]) {
+    assert.doesNotMatch(text, PRIVATE);
+    assert.match(text, /A água fica longe de casa\. \(20 people\)/);
+    assert.match(text, /Estudo do projecto de água/);
   }
-  assert.equal(PROVIDERS.openai.body('q', []).store, false);
+  assert.match(general, /quem fica sem água/);
+  assert.match(general, /Rio: 75% \(18\)/);
 });
 
-test('only open-answers.js contacts a provider', () => {
+test('only opinion questions with enough answers are offered, and focus groups are recognised', () => {
+  assert.deepEqual(openQuestions(subs, form).map((o) => [o.question.name, o.answers]), [['why', 24]]);
+  assert.deepEqual(openQuestions(subs.slice(0, OPEN.minAnswers - 1), form), []);
+  assert.equal(isGroupSession(form), false);
+  assert.equal(isGroupSession({ name: 'Grupo focal', sections: new Map() }), true);
+});
+
+test('figures come from the data, and the ones that do not are marked', () => {
+  const { facts } = surveyData(subs, form);
+  const ref = [...facts].find(([, f]) => f.tip.endsWith('Rio: 18 de 24'))[0];
+  assert.deepEqual(withFigures(`Em [${ref}] dos casos [T1.1].`, facts), ['Em ', facts.get(ref), ' dos casos.']);
+  assert.equal(facts.get(ref).text, '75%');
+  assert.deepEqual(withFigures('[Q99.1] e 80%', facts).map((p) => p.unchecked ?? p), [true, ' e ', true]);
+});
+
+test('the report keeps only quotes that exist, and needs findings', () => {
+  const data = surveyData(subs, form);
+  const r = readReport({ headline: 'h', summary: 's', findings: [{ title: 't', text: 'x', meaning: 'm', quotes: ['T1.1', '[T9.9]'] }], actions: [{ action: 'a', reason: 'b' }], limits: ['l'] }, data);
+  assert.deepEqual(r.findings[0].quotes, [{ text: 'A água fica longe de casa.', n: 20 }]);
+  assert.deepEqual(r.actions, [{ action: ['a'], reason: ['b'] }]);
+  for (const bad of [null, {}, { findings: [] }, { findings: [null] }]) assert.equal(readReport(bad, data), null);
+});
+
+test('themes count people and drop answer numbers that were never sent', () => {
+  const answers = [{ text: 'a', n: 5 }, { text: 'b', n: 2 }];
+  const r = readThemes({ summary: 's', meaning: 'm', themes: [{ name: 'X', description: '', answers: [2, 2, 9, 0] }, { name: 'Y', description: 'd', answers: [2, 1] }, { name: 'Z', answers: [7] }] }, answers);
+  assert.deepEqual([r.total, ...r.themes.map((t) => [t.name, t.n, t.answers.length])], [7, ['Y', 7, 2], ['X', 2, 1]]);
+  for (const bad of [null, {}, { themes: [null] }]) assert.equal(readThemes(bad, answers), null);
+});
+
+test('reads both kinds of streamed reply, refusals and cut replies included', () => {
+  const sse = (...events) => events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+  const end = (stop_reason) => ({ type: 'message_delta', delta: { stop_reason } });
+  const delta = (text) => ({ type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text } });
+  const a = PROVIDERS.anthropic.read;
+  assert.deepEqual(a(sse({ type: 'content_block_start', index: 0, content_block: { type: 'thinking' } }, { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } }, delta('{"a"'), delta(':1}'), end('end_turn'))), { text: '{"a":1}' });
+  assert.deepEqual(a(sse(end('refusal'))), { problem: 'refused' });
+  assert.deepEqual(a(sse(delta('{'))), { problem: 'cut' });
+  assert.deepEqual(a(sse({ type: 'error' })), { problem: 'failed' });
+  const o = (type, response) => PROVIDERS.openai.read(sse({ type: 'response.created', response: {} }, { type, response }));
+  assert.deepEqual(o('response.completed', { status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: 'x' }] }] }), { text: 'x' });
+  assert.deepEqual(o('response.completed', { status: 'completed', output: [{ type: 'message', content: [{ type: 'refusal' }] }] }), { problem: 'refused' });
+  assert.deepEqual(o('response.incomplete', { status: 'incomplete' }), { problem: 'cut' });
+});
+
+test('only ai.js contacts a provider, OpenAI keeps no copy, and the schemas suit both', () => {
   const dir = new URL('../site/js/', import.meta.url);
-  const using = readdirSync(dir).filter((f) => /\bPROVIDERS\b/.test(readFileSync(new URL(f, dir), 'utf8')));
-  assert.deepEqual(using.sort(), ['open-answers.js', 'themes.js']);
-  assert.equal(readFileSync(new URL('open-answers.js', dir), 'utf8').match(/\bfetch\(/g).length, 1);
-  assert.doesNotMatch(readFileSync(new URL('themes.js', dir), 'utf8'), /\bfetch\(/);
-});
-
-test('reads both kinds of reply, refusals and cut replies included', () => {
-  assert.deepEqual(PROVIDERS.anthropic.read({ stop_reason: 'end_turn', content: [{ type: 'thinking' }, { type: 'text', text: 'x' }] }), { text: 'x' });
-  assert.deepEqual(PROVIDERS.anthropic.read({ stop_reason: 'refusal', content: [] }), { problem: 'refused' });
-  assert.deepEqual(PROVIDERS.anthropic.read({ stop_reason: 'max_tokens', content: [] }), { problem: 'cut' });
-  assert.deepEqual(PROVIDERS.openai.read({ status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: 'x' }] }] }), { text: 'x' });
-  assert.deepEqual(PROVIDERS.openai.read({ status: 'completed', output: [{ type: 'message', content: [{ type: 'refusal' }] }] }), { problem: 'refused' });
-  assert.deepEqual(PROVIDERS.openai.read({ status: 'incomplete' }), { problem: 'cut' });
-});
-
-test('answer numbers that were never sent are dropped', () => {
-  assert.deepEqual(readThemes('{"themes":[{"name":" Água ","description":"d","answers":[1,1,3,9,0,"2"]},{"name":"Vazio","description":"","answers":[8]}]}', 3),
-    [{ name: 'Água', description: 'd', answers: [0, 2] }]);
-  for (const bad of ['', undefined, 'null', '{"themes":[]}', '{"themes":[null]}']) assert.equal(readThemes(bad, 3), null);
-});
-
-test('themes count submissions, follow changes in Kobo, and can be corrected', () => {
-  const rows = [{ _id: 1, why: 'a' }, { _id: 2, why: 'a' }, { _id: 3, why: 'b' }, { _id: 4, why: 'edited' }, { _id: 5, why: 'new' }];
-  const source = (id, raw) => ({ id, raw });
-  const result = { answers: [{ text: 'a', sources: [source(1, 'a'), source(2, 'a')] }, { text: 'b', sources: [source(3, 'b')] }, { text: 'c', sources: [source(4, 'c')] }],
-    themes: [{ name: 'X', answers: [1, 2] }, { name: 'Y', answers: [0, 1] }] };
-  const count = (r) => { const c = countThemes(r, rows, why); return [c.base, c.uncoded, c.rest.n, ...c.themes.map((t) => [t.name, t.n])]; };
-  assert.deepEqual(count(result), [3, 2, 0, ['Y', 3], ['X', 1]]);
-  assert.deepEqual(count(moveAnswer(result, 0, 1, null)), [3, 2, 2, ['X', 1], ['Y', 1]]);
-  assert.deepEqual(count(moveAnswer(result, 0, 1, 0)), [3, 2, 0, ['X', 3], ['Y', 1]]);
-  assert.deepEqual(count(mergeThemes(result, 0, 1)), [3, 2, 0, ['Y', 3]]);
-  assert.equal(renameTheme(result, 0, 'Z').themes[0].name, 'Z');
+  const source = (f) => readFileSync(new URL(f, dir), 'utf8');
+  assert.deepEqual(readdirSync(dir).filter((f) => /\bask\(/.test(source(f))).sort(), ['ai.js', 'insights.js']);
+  for (const f of ['insights.js', 'open-answers.js', 'report.js', 'themes.js', 'anonymise.js']) assert.doesNotMatch(source(f), /\bfetch\(/);
+  assert.equal(PROVIDERS.openai.body({ task: '', input: '', schema: {} }).store, false);
+  const strict = (s) => {
+    if (s.type === 'array') strict(s.items);
+    if (s.type !== 'object') return;
+    assert.equal(s.additionalProperties, false);
+    assert.deepEqual(s.required, Object.keys(s.properties));
+    Object.values(s.properties).forEach(strict);
+  };
+  strict(REPORT_SCHEMA);
+  strict(THEMES_SCHEMA);
 });

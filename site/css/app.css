@@ -240,34 +240,30 @@ dl.stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-n
 .crosstest dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .crosstest .note { margin-top: 12px; }
 
-/* open answers */
-#openReview, #openResult { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
-#openReview h3, #openResult h3 { margin: 0 0 6px; font-size: 20px; font-weight: 400; color: var(--orange-dk); }
-.mapbar .check { margin: 0; font-weight: 400; }
-#openReview .mapbar { margin-top: 18px; }
-.review { max-height: 420px; overflow-y: auto; border: 1px solid var(--beige); background: var(--bg); margin-bottom: 14px; }
-.review .ans { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; padding: 9px 12px; border-bottom: 1px solid var(--line); background: #fff; }
-.review .ans.out .text { text-decoration: line-through; opacity: .5; pointer-events: none; }
-.review .tvbtn { align-self: start; }
-.review .text { line-height: 1.7; overflow-wrap: anywhere; }
-.review .text button { border: 0; background: none; padding: 1px 0; cursor: pointer; }
-.review .text button:hover { background: #fbe9d7; }
-.review .text button.hid, .review .text mark { background: var(--ink); color: #fff; padding: 1px 6px; font-size: 12.5px; }
-#openRequest { max-height: 320px; overflow: auto; padding: 12px; background: var(--beige-3); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.coded { border-top: 1px solid var(--line); padding: 14px 0; }
-.coded .top { display: flex; align-items: baseline; gap: 12px; }
-.coded .top b { flex: none; width: 58px; font-size: 22px; font-variant-numeric: tabular-nums; }
-.coded .top input, .coded .top strong { flex: 1; font-size: 16px; font-weight: 700; }
-.coded .top input { padding: 4px 6px; margin-left: -6px; border: 1px solid transparent; background: none; }
-.coded .top input:hover, .coded .top input:focus { border-color: var(--beige); background: #fff; }
-.coded .track { height: 6px; background: var(--beige-2); margin: 6px 0 8px; }
-.coded .track i { display: block; height: 100%; background: var(--orange); }
-.coded p { margin: 0 0 8px; color: var(--ink-2); }
-.coded blockquote { margin: 0 0 6px; padding-left: 12px; border-left: 3px solid var(--gold); }
-.coded blockquote small { color: var(--ink-2); }
-.coded select { max-width: 220px; min-height: 32px; border: 1px solid var(--beige); background: #fff; font-size: 13px; }
-.coded .line { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
-.coded .line select { flex: none; }
+/* AI analysis */
+.aipart { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+.aipart > h3 { margin: 0 0 12px; font-size: 20px; font-weight: 400; color: var(--orange-dk); }
+#aiFocus { display: block; width: 100%; padding: 10px 12px; border: 1px solid var(--beige); background: #fff; resize: vertical; font: inherit; margin-bottom: 12px; }
+#aiSettings { margin-top: 0; padding-top: 0; border-top: 0; }
+#aiSettings .mapbar { margin-top: 12px; }
+#aiSent { margin-top: 22px; }
+#aiSentText { max-height: 360px; overflow: auto; padding: 12px; background: var(--beige-3); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.report { max-width: 820px; margin-top: 24px; line-height: 1.6; }
+.report p { margin: 0 0 10px; }
+.report .headline { font-size: 23px; line-height: 1.35; margin-bottom: 12px; }
+.report .lead { font-size: 17px; }
+.report h4 { margin: 28px 0 10px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--orange-dk); }
+.report h5 { margin: 0 0 6px; font-size: 17px; line-height: 1.4; }
+.report ol, .report ul { margin: 0; padding-left: 22px; }
+.report li { margin-bottom: 10px; }
+.report .finding { padding: 16px 0 8px; border-top: 1px solid var(--line); }
+.report .meaning { padding: 8px 12px; background: var(--beige-3); border-left: 3px solid var(--orange); }
+.report .fig { font-weight: 700; cursor: help; }
+.report .fig.unchecked { color: var(--crit); text-decoration: underline dotted; }
+.report blockquote { margin: 0 0 8px; padding-left: 12px; border-left: 3px solid var(--gold); }
+.report blockquote small { color: var(--ink-2); }
+.report .track { height: 6px; background: var(--beige-2); margin: 6px 0 10px; }
+.report .track i { display: block; height: 100%; background: var(--orange); }
 
 /* local copy */
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px; }
