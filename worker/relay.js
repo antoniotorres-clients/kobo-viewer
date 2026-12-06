@@ -1,4 +1,4 @@
-// Kobo Companion relay: a stateless, read-only Cloudflare Worker.
+// Kobo Viewer relay: a stateless, read-only Cloudflare Worker.
 //
 // The KoboToolbox API sends no CORS headers, so a page on another origin cannot read it.
 // This Worker forwards a small allowlist of GET requests to the EU server and adds CORS

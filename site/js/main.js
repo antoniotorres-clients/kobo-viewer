@@ -5,7 +5,7 @@ import { KoboClient, KoboError } from './kobo.js';
 import { mergePull, latest } from './merge.js';
 import { parseForm } from './form.js';
 import { analyse, analyseRepeats, NO_ANSWER } from './analysis.js';
-import { mapPoints, colourQuestions, colourPoints } from './geo.js';
+import { mapPoints, colourQuestions, colourPoints, pointsGeoJSON } from './geo.js';
 import { createMap } from './map.js';
 import * as db from './store.js';
 import { classifyProjects, knownStates, shownCount } from './projects.js';
@@ -408,7 +408,7 @@ function pyramidCard({ bands, counted, excluded }) {
   return card;
 }
 
-/* ---------- map: nothing is requested from outside before "Mostrar mapa" ---------- */
+/* ---------- map: opens by itself when the project has points; backgrounds never go beyond zoom 14 ---------- */
 const mapState = { uid: null, view: null, data: null, opening: 0 };
 
 function closeMap() {
@@ -417,8 +417,6 @@ function closeMap() {
   mapState.view = null;
   mapState.uid = null;
   $('#mapPanel').hidden = true;
-  $('#mapIntro').hidden = false;
-  $('#mapBtn').disabled = false;
   $('#mapNotice').textContent = '';
 }
 
@@ -428,7 +426,6 @@ function renderMap(data) {
   mapState.data = data;
   $('#mapCount').textContent = `${plural(data.points.length, 'submissão', 'submissões')} com coordenadas` +
     (data.without ? ` · ${NF.format(data.without)} sem coordenadas, fora do mapa` : '');
-  $('#mapBtn').hidden = !data.points.length;
   const select = $('#mapColour');
   const before = mapState.uid ? select.value : null;
   select.textContent = '';
@@ -442,6 +439,7 @@ function renderMap(data) {
   select.append(none);
   select.value = [...select.options].some((o) => o.value === before) ? before : select.options[0].value;
   mapState.view?.setPoints(colouredPoints());
+  if (data.points.length && mapState.uid !== state.uid) openMap();
 }
 
 function colouredPoints() {
@@ -462,8 +460,6 @@ function colouredPoints() {
 async function openMap() {
   const mine = ++mapState.opening;
   mapState.uid = state.uid;
-  $('#mapBtn').disabled = true;
-  $('#mapIntro').hidden = true;
   $('#mapPanel').hidden = false;
   try {
     const view = await createMap($('#mapCanvas'), {
@@ -505,9 +501,9 @@ function renderCopy(missing) {
 }
 
 /* ---------- export ---------- */
-function download(name, text) {
+function download(name, text, type = 'application/json') {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([text], { type }));
   a.download = name;
   document.body.append(a);
   a.click();
@@ -517,11 +513,20 @@ async function exportCopy() {
   if (!state.uid) return;
   const form = await db.latestForm(state.uid);
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-  download(`kobo-companion_${state.uid}_${stamp}.json`, JSON.stringify({
+  download(`kobo-viewer_${state.uid}_${stamp}.json`, JSON.stringify({
     exportedAt: new Date().toISOString(), project: state.uid, form: form?.asset ?? null,
     syncs: state.syncs, submissions: state.records,
   }, null, 2));
   toast('Cópia local exportada, com todas as versões de cada submissão.');
+}
+
+function exportPoints() {
+  if (!state.uid || !mapState.data?.points.length) return;
+  const q = state.form.questions.find((x) => x.path === $('#mapColour').value);
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  download(`kobo-viewer_${state.uid}_pontos_${stamp}.geojson`,
+    JSON.stringify(pointsGeoJSON(mapState.data.points, q, q ? state.form.choices[q.list] : []), null, 2), 'application/geo+json');
+  toast(`${plural(mapState.data.points.length, 'ponto exportado', 'pontos exportados')} em GeoJSON, para abrir no ArcGIS.`);
 }
 
 /* ---------- start ---------- */
@@ -536,7 +541,7 @@ function start() {
   $('#syncBtn').addEventListener('click', sync);
   $('#syncAllBtn').addEventListener('click', syncAll);
   $('#exportBtn').addEventListener('click', exportCopy);
-  $('#mapBtn').addEventListener('click', openMap);
+  $('#mapExport').addEventListener('click', exportPoints);
   $('#mapColour').addEventListener('change', () => mapState.view?.setPoints(colouredPoints()));
   $('#mapBase').addEventListener('change', () => mapState.view?.setBase($('#mapBase').value));
   tableToggle($('#dailyTv'), $('#dailyTable'), () => tables.daily());

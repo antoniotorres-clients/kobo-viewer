@@ -1,6 +1,7 @@
 // IndexedDB wrapper for the local copy. It only adds and updates records; it never deletes.
 // The merge rules live in merge.js.
 
+// Keeps its old name: renaming it would hide every local copy already stored in the browser.
 const DB_NAME = 'kobo-companion';
 const DB_VERSION = 1;
 let dbPromise = null;

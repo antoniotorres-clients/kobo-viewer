@@ -72,6 +72,25 @@ export function colourPoints(points, question, choices = []) {
   };
 }
 
+// GeoJSON (RFC 7946, WGS 84) of the points on the map, for ArcGIS ("JSON To Features" in Pro, or
+// added directly to a map in ArcGIS Online). Coordinates are [longitude, latitude]. Each feature
+// carries the submission id, the day and, when a question colours the map, its answer under the
+// question name. Built and downloaded in the browser only.
+export function pointsGeoJSON(points, question, choices = []) {
+  const labels = new Map(choices.map((c) => [c.name, c.label]));
+  return {
+    type: 'FeatureCollection',
+    features: points.map((p) => {
+      const properties = { id: p.sub._id ?? null, date: p.day || null };
+      if (question) {
+        const a = p.sub[question.path];
+        properties[question.name] = isBlank(a) ? null : labels.get(String(a)) ?? String(a);
+      }
+      return { type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties };
+    }),
+  };
+}
+
 // Applies the zoom limit to every source of a third-party style and prefers Portuguese names.
 export function limitStyle(style) {
   const sources = Object.fromEntries(Object.entries(style.sources).map(([id, s]) =>

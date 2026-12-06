@@ -1,6 +1,6 @@
 # nemus-kobotoolbox
 
-Companion web app for KoboToolbox: it pulls field survey submissions from a KoboToolbox account,
+Kobo Viewer, a web app for KoboToolbox: it pulls field survey submissions from a KoboToolbox account,
 keeps a redundant local copy, runs quality checks and presents ready-made analysis (tables, charts,
 maps), with an optional AI interpretation layer. Personal proof of concept.
 
@@ -10,8 +10,8 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
 - `site/` is a static page published on GitHub Pages. It runs entirely in the browser.
 - A small stateless Cloudflare Worker relays read-only requests from the page to the KoboToolbox
   API, because the KoboToolbox API does not allow cross-origin browser requests.
-- The map loads only when the user clicks "Mostrar mapa". Its library (MapLibre GL JS, BSD-3-Clause)
-  is served from `site/vendor/`; the background comes from OpenFreeMap (OpenStreetMap data) or the
+- The map opens by itself when a project has points, and its points can be exported as GeoJSON for
+  ArcGIS. Its library (MapLibre GL JS, BSD-3-Clause) is served from `site/vendor/`; the background comes from OpenFreeMap (OpenStreetMap data) or the
   EOX Sentinel-2 cloudless 2016 mosaic (CC BY 4.0). Both allow commercial use with attribution.
 - API tokens and keys are pasted into the page by the user and stay in that browser. They are never
   committed. This repository is public and holds code only: no survey data, no secrets.

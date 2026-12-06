@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseForm } from '../site/js/form.js';
 import { analyseRepeats, peopleQuestions, repeatRows } from '../site/js/analysis.js';
-import { colourPoints, colourQuestions, coordinates, limitStyle, mapPoints, BLANK_COLOR, OTHER_COLOR, POINT_COLORS } from '../site/js/geo.js';
+import { colourPoints, colourQuestions, coordinates, limitStyle, mapPoints, pointsGeoJSON, BLANK_COLOR, OTHER_COLOR, POINT_COLORS } from '../site/js/geo.js';
 
 const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
 const form = parseForm(load('roster-form.json'));
@@ -84,4 +84,15 @@ test('no background source may request tiles beyond zoom 14', () => {
     layers: [{ layout: { 'text-field': ['coalesce', ['get', 'name_en'], ['get', 'name']] } }] });
   assert.deepEqual(Object.values(s.sources).map((x) => x.maxzoom), [6, 14, 14]);
   assert.deepEqual(s.layers[0].layout['text-field'][1], ['get', 'name:pt']);
+});
+
+test('GeoJSON export: [lon, lat] order, id, day and the colour answer as a label', () => {
+  const { points } = mapPoints(subs, form);
+  const [q] = colourQuestions(points, form);
+  const fc = pointsGeoJSON(points, q, form.choices.water);
+  assert.equal(fc.type, 'FeatureCollection');
+  assert.equal(fc.features.length, points.length);
+  assert.deepEqual(fc.features[0].geometry.coordinates, [-7.904, 38.574]);
+  assert.deepEqual(fc.features[0].properties, { id: 501, date: '2026-04-01', water: 'Well' });
+  assert.deepEqual(Object.keys(pointsGeoJSON(points, null).features[0].properties), ['id', 'date']);
 });
