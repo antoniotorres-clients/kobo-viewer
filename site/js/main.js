@@ -7,6 +7,7 @@ import { parseForm } from './form.js';
 import { analyse, analyseRepeats, dayOf, NO_ANSWER } from './analysis.js';
 import { mapPoints, colourQuestions, colourPoints, pointsGeoJSON } from './geo.js';
 import { qualityChecks, LIMITS } from './quality.js';
+import { crossQuestions, crosstab, CROSS } from './crosstab.js';
 import { createMap } from './map.js';
 import * as db from './store.js';
 import { classifyProjects, knownStates, shownCount } from './projects.js';
@@ -260,6 +261,7 @@ function render() {
   renderCollection(s);
   renderQuestions(a, present.length);
   renderRepeats(analyseRepeats(present, state.form));
+  renderCross(present);
   renderMap(mapPoints(present, state.form));
   renderQuality(present);
   renderCopy(missing);
@@ -408,6 +410,102 @@ function pyramidCard({ bands, counted, excluded }) {
   tableToggle(btn, tv, () => ({ head: ['Idade', 'Feminino', '%', 'Masculino', '%'],
     rows: bands.map((b) => [b.label, NF.format(b.female), share(b.female), NF.format(b.male), share(b.male)]) }));
   return card;
+}
+
+/* ---------- crosstabs: nothing is crossed until two questions are chosen ---------- */
+const cross = { uid: null, subs: [] };
+const STRENGTH = { strong: 'forte', moderate: 'moderada', weak: 'fraca', negligible: 'muito fraca' };
+const NFP = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 4 });
+const NF2 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function renderCross(present) {
+  const { answers, groups } = crossQuestions(present, state.form);
+  showSection('crosstabs', answers.length > 0 && groups.length > 1);
+  for (const [id, list] of [['#crossAnswer', answers], ['#crossGroup', groups]]) {
+    const select = $(id);
+    const before = cross.uid === state.uid ? select.value : '';
+    select.textContent = '';
+    for (const q of [{ path: '', label: 'Escolher pergunta' }, ...list]) {
+      const o = el('option', null, q.label);
+      o.value = q.path;
+      select.append(o);
+    }
+    select.value = list.some((q) => q.path === before) ? before : '';
+  }
+  cross.uid = state.uid;
+  cross.subs = present;
+  drawCross();
+}
+
+function drawCross() {
+  const [answer, group] = ['#crossAnswer', '#crossGroup'].map((id) => state.form.questions.find((q) => q.path === $(id).value));
+  const ready = answer && group && answer !== group;
+  $('#crossResult').hidden = !ready;
+  $('#crossHint').hidden = !!ready;
+  $('#crossHint').textContent = answer && answer === group ? 'Escolha duas perguntas diferentes.' : 'Escolha as duas perguntas a cruzar.';
+  if (!ready) return;
+  const r = crosstab(cross.subs, group, answer, state.form.choices);
+  $('#crossBase').textContent = `${plural(r.n, 'submissão', 'submissões')} com resposta às duas perguntas` +
+    (r.excluded ? ` · ${NF.format(r.excluded)} de fora, porque uma delas não foi feita ou ficou sem resposta` : '') + ' · percentagens por linha';
+  crossTable($('#crossTable'), r, group.label);
+  crossTest($('#crossTest'), r);
+}
+
+function crossTable(host, r, corner) {
+  host.textContent = '';
+  if (!r.n) return;
+  const table = el('table', 'cross');
+  const head = el('tr');
+  for (const h of [corner, ...r.cols, 'Total']) {
+    const th = el('th', null, h);
+    th.scope = 'col';
+    head.append(th);
+  }
+  const line = (label, counts, cls) => {
+    const tr = el('tr', cls);
+    const th = el('th', null, label);
+    th.scope = 'row';
+    tr.append(th);
+    const total = counts.reduce((a, b) => a + b, 0);
+    for (const n of counts) {
+      const td = el('td');
+      td.append(el('b', null, pct((100 * n) / total)), el('span', null, NF.format(n)));
+      if (!cls) td.style.backgroundColor = `rgba(222, 121, 28, ${(0.6 * n) / total})`;
+      tr.append(td);
+    }
+    tr.append(el('td', null, NF.format(total)));
+    return tr;
+  };
+  const thead = el('thead');
+  thead.append(head);
+  const body = el('tbody');
+  body.append(...r.rows.map((label, i) => line(label, r.counts[i])), line('Total', r.cols.map((_, j) => r.counts.reduce((t, row) => t + row[j], 0)), 'total'));
+  table.append(thead, body);
+  host.append(table);
+}
+
+function crossTest(host, r) {
+  const t = r.test;
+  host.textContent = '';
+  if (!t.method) {
+    host.append(el('p', 'verdict', 'Sem teste estatístico'), el('p', null, t.reason === 'few'
+      ? `São precisas pelo menos ${CROSS.minTest} submissões com resposta às duas perguntas. O quadro serve só como descrição.`
+      : 'Entre quem respondeu às duas perguntas, uma delas tem sempre a mesma resposta.'));
+    return;
+  }
+  host.append(el('p', 'verdict', t.significant ? 'A diferença dificilmente se deve só ao acaso.' : 'A diferença pode ser só acaso.'),
+    el('p', null, t.significant ? `As respostas variam de grupo para grupo. A associação é ${STRENGTH[t.strength]}.`
+      : 'O teste não encontrou uma diferença clara entre os grupos. Isso não prova que sejam iguais.'));
+  const list = el('dl');
+  for (const [k, v] of [
+    ['Teste', t.method === 'chi2' ? 'Qui-quadrado' : `Permutação, ${CROSS.shuffles} vezes`],
+    ['Valor p', t.p < 0.001 ? '< 0,001' : NFP.format(t.p)],
+    ['V de Cramér (corrigido)', NF2.format(t.v)],
+    ['Qui-quadrado', NF2.format(t.chi2)],
+    ['Graus de liberdade', NF.format(t.df)],
+  ]) list.append(el('dt', null, k), el('dd', null, v));
+  host.append(list);
+  if (t.method === 'shuffle') host.append(el('p', 'note', 'Há poucas respostas em algumas células para o qui-quadrado habitual. A página baralha as respostas e conta quantas vezes o acaso dá uma diferença igual ou maior.'));
 }
 
 /* ---------- map: opens by itself when the project has points; backgrounds never go beyond zoom 14 ---------- */
@@ -623,6 +721,7 @@ function start() {
   $('#syncAllBtn').addEventListener('click', syncAll);
   $('#exportBtn').addEventListener('click', exportCopy);
   $('#mapExport').addEventListener('click', exportPoints);
+  for (const id of ['#crossAnswer', '#crossGroup']) $(id).addEventListener('change', drawCross);
   $('#mapColour').addEventListener('change', () => mapState.view?.setPoints(colouredPoints()));
   $('#mapBase').addEventListener('change', () => mapState.view?.setBase($('#mapBase').value));
   tableToggle($('#dailyTv'), $('#dailyTable'), () => tables.daily());
