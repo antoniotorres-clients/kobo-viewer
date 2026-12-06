@@ -15,7 +15,7 @@ const CREDITS = {
     ['Data from OpenStreetMap', 'https://www.openstreetmap.org/copyright']],
   satellite: [['EOxCloudless', 'https://cloudless.eox.at'],
     ['by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017)', 'https://eox.at'],
-    ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/']],
+    ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'], ['EOX::Maps', 'https://maps.eox.at']],
 };
 
 const LOCALE = {
