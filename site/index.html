@@ -40,7 +40,7 @@
 </section>
 
 <nav class="areas" aria-label="Secções">
-  <div class="wrap"><a href="#connect">Ligação</a><a class="needs-data" href="#overview" hidden>Resumo</a><a class="needs-data" href="#collection" hidden>Recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
+  <div class="wrap"><a href="#connect">Ligação</a><a class="needs-data" href="#overview" hidden>Resumo</a><a class="needs-data" href="#collection" hidden>Recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
 </nav>
 
 <main class="wrap">
@@ -113,6 +113,31 @@
         <div class="maplegend" id="mapLegend"></div>
       </div>
       <p class="note" id="mapNotice" role="status"></p>
+    </div>
+  </section>
+
+  <section class="block needs-data" id="quality" hidden>
+    <div class="shead"><div><h2>Qualidade dos dados</h2><p>A página aponta o que rever, mas nunca altera nem apaga uma submissão: as correções fazem-se no KoboToolbox.</p></div><div class="auto">Verificado automaticamente</div></div>
+    <div class="g">
+      <div class="card s4">
+        <div class="chead"><div><h3>Submissões sem alertas</h3><p>Das que estão no KoboToolbox</p></div></div>
+        <div class="score">
+          <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="50"/><circle class="ring-fg" id="qualityRing" cx="60" cy="60" r="50" pathLength="100" transform="rotate(-90 60 60)" stroke-dasharray="0 100"/></svg>
+          <div><div class="big" id="qualityPct">–</div><div class="muted" id="qualityText"></div></div>
+        </div>
+        <ul class="sevkey">
+          <li><span class="ico crit" aria-hidden="true">✕</span>Crítico: rever antes de analisar</li>
+          <li><span class="ico warn" aria-hidden="true">!</span>Atenção: confirmar com o inquiridor</li>
+          <li><span class="ico info" aria-hidden="true">i</span>Informação: completar se possível</li>
+          <li><span class="ico log" aria-hidden="true">✓</span>Registo: nada a fazer</li>
+        </ul>
+      </div>
+      <div class="card s8">
+        <div class="chead"><div><h3>Alertas encontrados</h3><p>Cada código é o valor da coluna _id no KoboToolbox</p></div></div>
+        <div id="qualityChecks"></div>
+        <div class="okline" id="qualityPassed"></div>
+        <p class="note" id="qualitySkipped"></p>
+      </div>
     </div>
   </section>
 

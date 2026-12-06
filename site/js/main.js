@@ -4,8 +4,9 @@ import { RELAY_URL, KOBO_SERVER_LABEL } from './config.js';
 import { KoboClient, KoboError } from './kobo.js';
 import { mergePull, latest } from './merge.js';
 import { parseForm } from './form.js';
-import { analyse, analyseRepeats, NO_ANSWER } from './analysis.js';
+import { analyse, analyseRepeats, dayOf, NO_ANSWER } from './analysis.js';
 import { mapPoints, colourQuestions, colourPoints, pointsGeoJSON } from './geo.js';
+import { qualityChecks, LIMITS } from './quality.js';
 import { createMap } from './map.js';
 import * as db from './store.js';
 import { classifyProjects, knownStates, shownCount } from './projects.js';
@@ -260,6 +261,7 @@ function render() {
   renderQuestions(a, present.length);
   renderRepeats(analyseRepeats(present, state.form));
   renderMap(mapPoints(present, state.form));
+  renderQuality(present);
   renderCopy(missing);
 }
 
@@ -476,6 +478,85 @@ async function openMap() {
     closeMap();
     $('#mapNotice').textContent = 'Não foi possível abrir o mapa neste navegador.';
   }
+}
+
+/* ---------- quality checks: the page points, corrections are made in KoboToolbox ---------- */
+const SEVERITY = { crit: ['✕', 'Crítico'], warn: ['!', 'Atenção'], info: ['i', 'Informação'], log: ['✓', 'Registo'] };
+// title and text of an alert, the reason for each submission, and the line shown when nothing was found.
+const CHECKS = {
+  duplicates: { title: 'Possíveis duplicados', passed: 'Sem duplicados aparentes',
+    text: () => `Mesma localização GPS e menos de ${LIMITS.duplicateMinutes} minutos entre uma e outra.`,
+    why: (h) => `Parecida com ${h.twins.join(', ')}` },
+  short: { title: 'Entrevistas muito curtas', passed: 'Durações normais',
+    text: (c) => `Menos de um quarto da duração mediana, que é de ${num(c.median)} minutos. As entrevistas recusadas ou quase vazias não contam.`,
+    why: (h) => `${NF1.format(h.minutes)} minutos` },
+  required: { title: 'Perguntas obrigatórias sem resposta', passed: 'Perguntas obrigatórias respondidas',
+    text: () => 'Só conta as perguntas feitas a toda a gente. Também pode ser uma resposta recolhida antes de a pergunta existir.',
+    why: (h) => h.questions.join('; ') },
+  outliers: { title: 'Valores fora do habitual', passed: 'Números dentro do habitual',
+    text: () => 'Muito acima ou abaixo das outras respostas. Pode estar certo: confirmar se não houve erro de digitação.',
+    why: (h) => h.values.map((v) => `${v.label}: ${num(v.value)} (mediana ${num(v.median)})`).join('; ') },
+  gps: { title: 'Sem coordenadas GPS', passed: 'Todas com coordenadas', text: () => 'Não aparecem no mapa.', why: () => 'Sem coordenadas' },
+  other: { title: '«Outro» sem especificação', passed: '«Outro» sempre especificado',
+    text: () => 'Foi escolhida a opção «Outro», mas falta dizer qual.', why: (h) => h.questions.join('; ') },
+  edited: { title: 'Alteradas no KoboToolbox desde a cópia anterior', passed: null,
+    text: () => 'A nova versão foi guardada ao lado da anterior.', why: () => 'Alterada' },
+};
+
+function renderQuality(present) {
+  const last = state.syncs[state.syncs.length - 1]?.syncedAt;
+  const edited = state.records.filter((r) => !r.missingSince && r.versions.length > 1 && r.versions[r.versions.length - 1].syncedAt === last);
+  const { checks, total, flagged } = qualityChecks(present, state.form, edited.map((r) => r.id));
+  const clean = total - flagged;
+  // Rounded down, so that 100% always means no alerts at all.
+  const share = total ? Math.floor((100 * clean) / total) : 0;
+  $('#qualityRing').setAttribute('stroke-dasharray', `${share} 100`);
+  $('#qualityPct').textContent = total ? `${share}%` : '–';
+  $('#qualityText').textContent = total ? `${NF.format(clean)} de ${plural(total, 'submissão', 'submissões')}` : 'Ainda sem submissões';
+
+  const host = $('#qualityChecks');
+  host.textContent = '';
+  const found = checks.filter((c) => c.hits.length);
+  if (!found.length) host.append(el('p', 'muted', total ? 'Nenhum alerta.' : 'Ainda sem submissões para verificar.'));
+  const byId = new Map(present.map((s) => [s._id, s]));
+  for (const c of found) host.append(alertRow(c, byId));
+
+  const passed = $('#qualityPassed');
+  passed.textContent = '';
+  const skipped = [];
+  for (const c of checks) {
+    if (!total || c.hits.length || !CHECKS[c.key].passed) continue;
+    if (c.ran) passed.append(el('span', null, CHECKS[c.key].passed));
+    else skipped.push(CHECKS[c.key].title.toLowerCase().replace('gps', 'GPS'));
+  }
+  $('#qualitySkipped').textContent = skipped.length ? `Não verificado, por o formulário ou os dados não o permitirem: ${skipped.join(', ')}.` : '';
+}
+
+function alertRow(c, byId) {
+  const { title, text, why } = CHECKS[c.key];
+  const [icon, name] = SEVERITY[c.severity];
+  const row = el('div', 'alert');
+  const ico = el('span', `ico ${c.severity}`, icon);
+  ico.setAttribute('role', 'img');
+  ico.setAttribute('aria-label', name);
+  const ids = el('div', 'ids');
+  for (const h of c.hits.slice(0, 8)) ids.append(el('span', null, String(h.id)));
+  if (c.hits.length > 8) ids.append(el('span', null, `+${NF.format(c.hits.length - 8)}`));
+  const mid = el('div');
+  mid.append(el('h4', null, title), el('p', null, text(c)), ids);
+  const btn = el('button', 'tvbtn', 'Tabela');
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  const side = el('div', 'side');
+  side.append(el('div', 'cnt', NF.format(c.hits.length)), btn);
+  const tv = el('div', 'tv');
+  tv.hidden = true;
+  row.append(ico, mid, side, tv);
+  tableToggle(btn, tv, () => ({ head: ['Código', 'Dia', 'Conta', 'Motivo'], rows: c.hits.map((h) => {
+    const s = byId.get(h.id);
+    return [String(h.id), fmtDay(dayOf(s[state.form.meta.start]) || dayOf(s._submission_time)), s._submitted_by || '–', why(h)];
+  }) }));
+  return row;
 }
 
 function renderCopy(missing) {

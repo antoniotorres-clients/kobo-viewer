@@ -33,6 +33,13 @@ export function dayOf(iso) {
   return typeof iso === 'string' && iso.length >= 10 ? iso.slice(0, 10) : null;
 }
 
+// Minutes between the form's start and end, or null when unknown or implausible.
+export function durationOf(sub, form) {
+  if (!form?.meta?.start || !form.meta.end) return null;
+  const min = (Date.parse(sub[form.meta.end]) - Date.parse(sub[form.meta.start])) / 60000;
+  return Number.isFinite(min) && min >= 0 && min <= 24 * 60 ? min : null;
+}
+
 export function summary(subs, form) {
   const days = new Map();
   const people = new Map();
@@ -44,12 +51,8 @@ export function summary(subs, form) {
     const d = (byStart && dayOf(s[form.meta.start])) || dayOf(s._submission_time);
     if (d) days.set(d, (days.get(d) || 0) + 1);
     if (!isBlank(s._submitted_by)) people.set(s._submitted_by, (people.get(s._submitted_by) || 0) + 1);
-    if (form?.meta?.start && form?.meta?.end) {
-      const a = Date.parse(s[form.meta.start]);
-      const b = Date.parse(s[form.meta.end]);
-      const min = (b - a) / 60000;
-      if (Number.isFinite(min) && min >= 0 && min <= 24 * 60) durations.push(min);
-    }
+    const min = durationOf(s, form);
+    if (min !== null) durations.push(min);
   }
   const dayKeys = [...days.keys()].sort();
   return {
