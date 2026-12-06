@@ -15,6 +15,9 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
   EOX Sentinel-2 cloudless 2016 mosaic (CC BY 4.0). Both allow commercial use with attribution.
 - The quality checks (`site/js/quality.js`, thresholds in `LIMITS`) point at submissions to review and
   work with any form. They never change a submission.
+- The crosstabs (`site/js/crosstab.js`, limits in `CROSS`) compare a single-choice question between
+  groups: another one, or a short text that repeats, such as a locality. The test is chi-square when
+  the expected counts allow it, otherwise a permutation test with a fixed seed.
 - API tokens and keys are pasted into the page by the user and stay in that browser. They are never
   committed. This repository is public and holds code only: no survey data, no secrets.
 
@@ -28,7 +31,7 @@ npm test
 
 Runs `tests/smoke.mjs` (the page exists, has a title, every JavaScript file parses) and the unit
 tests in `tests/*.test.mjs` (relay allowlist, append-only merge, form parsing, analysis, repeat
-groups, map data). Tests use invented data only.
+groups, map data, crosstabs). Tests use invented data only.
 
 ### Try the page locally without a Kobo account
 

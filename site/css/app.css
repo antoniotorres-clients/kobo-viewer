@@ -187,6 +187,21 @@ dl.stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-n
 .tv td { border-bottom: 1px solid var(--line); padding: 6px 8px; font-variant-numeric: tabular-nums; }
 .tv .num { text-align: right; }
 
+/* crosstabs */
+.cross th, .cross td { text-align: right; vertical-align: bottom; }
+.cross th:first-child { text-align: left; min-width: 130px; }
+.cross tbody th { font-weight: 400; background: none; border-bottom: 1px solid var(--line); }
+.cross td b { display: block; }
+.cross td span { font-size: 12px; }
+.cross .total > * { font-weight: 700; border-top: 1px solid var(--beige); }
+.crosstest { margin-top: 20px; padding: 14px 18px; background: var(--beige-3); border-left: 3px solid var(--gold); font-size: 14px; }
+.crosstest p { margin: 0; }
+.crosstest .verdict { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.crosstest dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 16px; margin: 12px 0 0; font-size: 13.5px; }
+.crosstest dt { color: var(--ink-2); }
+.crosstest dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.crosstest .note { margin-top: 12px; }
+
 /* local copy */
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px; }
 .facts div { border-left: 3px solid var(--gold); background: var(--beige-3); padding: 8px 12px; }
