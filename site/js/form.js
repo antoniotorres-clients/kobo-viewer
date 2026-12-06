@@ -20,6 +20,8 @@ function splitType(row) {
 // The closest enclosing repeat group, or null. Repeats can be nested.
 const innerRepeat = (stack) => stack.findLast((g) => g.repeat)?.node ?? null;
 
+const isRequired = (v) => v === true || /^(true|yes|true\(\))$/i.test(String(v ?? '').trim());
+
 export function parseForm(asset, lang = 0) {
   const content = asset?.content || {};
   const survey = Array.isArray(content.survey) ? content.survey : [];
@@ -35,11 +37,17 @@ export function parseForm(asset, lang = 0) {
   const questions = [];
   const repeats = [];
   const meta = {};
+  // By question path: is an answer required, when is it asked, and can it be skipped (a condition on
+  // the question or on any group around it)? Matrix answers have paths of their own, so the
+  // questions inside one count as skippable.
+  const logic = new Map();
+  let inMatrix = false;
   for (const row of survey) {
     const { type, list } = splitType(row);
+    if (/^(begin|end)_kobomatrix$/.test(type)) { inMatrix = type.startsWith('begin'); continue; }
     const name = row.name ?? row.$autoname;
     if (GROUP_OPEN.has(type) || GROUP_OPEN.has(String(row.type))) {
-      const group = { name, repeat: /repeat/.test(String(row.type)) };
+      const group = { name, repeat: /repeat/.test(String(row.type)), conditional: !!row.relevant };
       if (group.repeat) {
         group.node = {
           path: row.$xpath || [...stack.map((g) => g.name), name].filter(Boolean).join('/'),
@@ -60,11 +68,13 @@ export function parseForm(asset, lang = 0) {
     const repeat = innerRepeat(stack);
     const question = { path, name, type, list, label: labelOf(row.label, name, lang), inRepeat: !!repeat };
     questions.push(question);
+    logic.set(path, { required: isRequired(row.required), relevant: String(row.relevant || ''),
+      conditional: inMatrix || !!row.relevant || stack.some((g) => g.conditional) });
     repeat?.questions.push(question);
   }
   return {
     name: asset?.name || 'Formulário sem nome',
     languages: Array.isArray(content.translations) ? content.translations : [],
-    questions, repeats, choices, meta,
+    questions, repeats, choices, meta, logic,
   };
 }

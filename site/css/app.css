@@ -156,6 +156,30 @@ dl.stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-n
 .maplegend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--ink-2); margin-right: 7px; vertical-align: -1px; }
 #mapNotice:empty { display: none; }
 
+/* quality checks */
+.score { display: flex; gap: 20px; align-items: center; }
+.score svg { flex: none; }
+.score .big { font-size: 44px; font-weight: 700; line-height: 1; }
+.ring-bg { fill: none; stroke: var(--beige-2); stroke-width: 12; }
+.ring-fg { fill: none; stroke: var(--ok); stroke-width: 12; transition: stroke-dasharray 1s cubic-bezier(.2, .7, .2, 1); }
+.sevkey { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 7px; font-size: 13px; }
+.sevkey li { display: flex; gap: 8px; align-items: center; }
+.ico { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 12px; line-height: 1; }
+.ico.crit { background: var(--crit); } .ico.warn { background: var(--warn); } .ico.info { background: #2a6fb0; } .ico.log { background: var(--ok); }
+.alert { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.alert:first-child { border-top: 0; padding-top: 0; }
+.alert h4 { margin: 0; font-size: 15px; }
+.alert p { margin: 2px 0 8px; font-size: 13px; color: var(--ink-2); }
+.alert .side { text-align: right; }
+.alert .cnt { font-size: 22px; font-weight: 700; line-height: 1; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.alert .tv { grid-column: 2 / -1; margin-top: 0; }
+.alert .tv .num { text-align: left; }
+.ids { display: flex; flex-wrap: wrap; gap: 5px; }
+.ids span { font-size: 11.5px; font-family: Consolas, "Courier New", monospace; background: var(--beige-3); border: 1px solid var(--line); padding: 1px 6px; }
+.okline { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+.okline span::before { content: "✓"; color: var(--ok); font-weight: 900; margin-right: 6px; }
+.okline:empty, #qualitySkipped:empty { display: none; }
+
 /* table view */
 .tv { margin-top: 14px; overflow-x: auto; }
 .tv table { width: 100%; border-collapse: collapse; font-size: 13px; }

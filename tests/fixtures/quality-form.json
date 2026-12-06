@@ -1,0 +1,26 @@
+{"uid": "aTestQuality06", "name": "Quality checks (invented)", "asset_type": "survey", "has_deployment": true, "deployment_status": "deployed", "deployment__submission_count": 14,
+  "content": {
+    "survey": [
+      {"type": "start", "name": "start"},
+      {"type": "end", "name": "end"},
+      {"type": "geopoint", "name": "gps", "label": ["Location"]},
+      {"type": "text", "name": "village", "label": ["Village"], "required": true},
+      {"type": "select_one", "select_from_list_name": "yn", "name": "consent", "label": ["Agreed to take part?"], "required": true},
+      {"type": "text", "name": "new_question", "label": ["Added after the fieldwork"], "required": true},
+      {"type": "begin_group", "name": "main", "label": ["Interview"], "relevant": "${consent} = 'yes'"},
+      {"type": "integer", "name": "hh_size", "label": ["Household size"], "required": true},
+      {"type": "integer", "name": "resp_age", "label": ["Idade"], "required": true},
+      {"type": "integer", "name": "rooms", "label": ["Rooms"], "required": true},
+      {"type": "select_one", "select_from_list_name": "water", "name": "water", "label": ["Main source of water"], "required": true},
+      {"type": "text", "name": "water_oth", "label": ["Which?"], "required": true, "relevant": "selected(${water}, 'other')"},
+      {"type": "end_group"}
+    ],
+    "choices": [
+      {"list_name": "yn", "name": "yes", "label": ["Yes"]},
+      {"list_name": "yn", "name": "no", "label": ["No"]},
+      {"list_name": "water", "name": "well", "label": ["Well"]},
+      {"list_name": "water", "name": "tap", "label": ["Tap"]},
+      {"list_name": "water", "name": "other", "label": ["Other"]}
+    ]
+  }
+}
