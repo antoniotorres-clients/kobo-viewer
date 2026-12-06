@@ -35,7 +35,7 @@ createServer((req, res) => {
 
   const url = new URL(req.url, `http://localhost:${port}`);
   // Invented projects: the fixture, a second deployed one with the first 12 submissions, an
-  // archived one, and a draft (no data) that "sync all" must skip. MOCK_DELETED=<uid> makes a
+  // archived one, a roster with household members and coordinates, and a draft (no data) that "sync all" must skip. MOCK_DELETED=<uid> makes a
   // project vanish (absent from the list, 404 on read), as if deleted in Kobo.
   const form = fixture('form.json');
   const subs = fixture('submissions.json');
@@ -43,6 +43,7 @@ createServer((req, res) => {
     { asset: { ...form, has_deployment: true }, data: subs },
     { asset: { ...form, uid: 'aTestForm02', name: 'Second test project (invented)', has_deployment: true, deployment__submission_count: 12 }, data: subs.slice(0, 12) },
     { asset: { ...form, uid: 'aTestArch04', name: 'Archived test project (invented)', has_deployment: true, deployment_status: 'archived', deployment__submission_count: 8 }, data: subs.slice(0, 8) },
+    { asset: fixture('roster-form.json'), data: fixture('roster-submissions.json') },
     { asset: { ...form, uid: 'aTestDraft03', name: 'Draft project (invented)', has_deployment: false, deployment_status: 'draft', deployment__submission_count: 0 }, data: null },
   ];
   const deleted = new Set(String(process.env.MOCK_DELETED || '').split(',').filter(Boolean));

@@ -40,7 +40,7 @@
 </section>
 
 <nav class="areas" aria-label="Secções">
-  <div class="wrap"><a href="#connect">Ligação</a><a class="needs-data" href="#overview" hidden>Resumo</a><a class="needs-data" href="#collection" hidden>Recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
+  <div class="wrap"><a href="#connect">Ligação</a><a class="needs-data" href="#overview" hidden>Resumo</a><a class="needs-data" href="#collection" hidden>Recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
 </nav>
 
 <main class="wrap">
@@ -93,6 +93,30 @@
   <section class="block needs-data" id="questions" hidden>
     <div class="shead"><div><h2>Perguntas</h2><p>Um cartão por pergunta de escolha ou numérica, pela ordem do formulário.</p></div><div class="auto">Calculado automaticamente</div></div>
     <div class="qgrid" id="qgrid"></div>
+  </section>
+
+  <section class="block needs-data" id="members" hidden>
+    <div class="shead"><div><h2 id="membersTitle">Pessoas</h2><p>Respostas do grupo repetido do formulário. As percentagens contam só quem tem resposta à pergunta.</p></div><div class="auto">Calculado automaticamente</div></div>
+    <div id="repeats"></div>
+  </section>
+
+  <section class="block needs-data" id="map" hidden>
+    <div class="shead"><div><h2>Mapa</h2><p id="mapCount"></p></div></div>
+    <div class="card">
+      <div id="mapIntro">
+        <p>O fundo do mapa vem do OpenFreeMap ou da EOX. Esses serviços ficam a saber a zona que está a ver, em quadrados de cerca de 2 km. As coordenadas e as respostas não saem deste navegador.</p>
+        <button class="btn primary" id="mapBtn" type="button">Mostrar mapa</button>
+      </div>
+      <div id="mapPanel" hidden>
+        <div class="mapbar">
+          <label>Cor dos pontos <select id="mapColour"></select></label>
+          <label>Fundo <select id="mapBase"><option value="streets">Mapa</option><option value="satellite">Satélite (2016)</option></select></label>
+        </div>
+        <div id="mapCanvas"></div>
+        <div class="maplegend" id="mapLegend"></div>
+      </div>
+      <p class="note" id="mapNotice" role="status"></p>
+    </div>
   </section>
 
   <section class="block needs-data" id="copy" hidden>

@@ -27,6 +27,7 @@ This repository is **public**. It holds code only.
 | Hosting | GitHub Pages from `site/` via Actions | `atorresferreira/allroutes` (action versions) |
 | Runtime and tests | Node 22 | `atorresferreira/allroutes` |
 | Kobo relay | Cloudflare Worker `worker/relay.js`, pasted in the dashboard (steps in README) | |
+| Map | MapLibre GL JS 6.21.0, unmodified npm files in `site/vendor/maplibre-gl/` | npm registry |
 | E2E tests | `@playwright/test` (first feature, not installed yet) | `atorresferreira/allroutes` |
 
 ## Commands
@@ -69,6 +70,9 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   publishes only from public repositories, and no essential feature may depend on a paid plan. The
   owner accepted public visibility (an exception to the private default in the kit) because the
   repository never holds data or secrets.
+- **Open map backgrounds, no Esri.** The owner may use this commercially later (2026-12-06).
+  OpenFreeMap allows it; of the EOX Sentinel-2 cloudless mosaics only 2016 is CC BY 4.0, the 2018 and
+  later ones are non-commercial. Neither has an SLA: without a background the points still show.
 - **EU server.** Data stays in the EU (Ireland, Germany). Accounts cannot move between Kobo servers
   later.
 - **Kobo Community plan.** The researcher qualifies as a volunteer of a nonprofit association. Any use
@@ -85,6 +89,9 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
 - The page and the relay never call a Kobo endpoint that writes or deletes, unless a later feature is
   explicitly approved for one (validation status is the only candidate).
 - Local copies are append-only: a submission missing from Kobo is marked, never removed.
+- Coordinates never leave the browser. Map backgrounds load only on "Mostrar mapa", and no source may
+  request tiles beyond zoom 14 (about 2 km wide): the household form promises that the exact location
+  is not sent to third parties.
 - Before any AI call, strip names, contact details and exact coordinates.
 - Global rules apply by ID: COM-01 (the page's interface text is European Portuguese, pt-PT, by
   owner decision of 2026-12-05; code, comments, docs, commits and PRs stay English), SEC-03 to
@@ -99,7 +106,6 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
 
 ## Open items
 
-- Deploy the relay Worker and set `RELAY_URL` in `site/js/config.js`, then a first real sync.
 - KoboCollect server URL for the EU server (`https://kc-eu.kobotoolbox.org`) comes from the community
   forum; confirm on the project's form page.
 - Validation status: the Kobo API allows it (`PATCH .../data/{id}/validation_status/`). Not used; it

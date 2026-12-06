@@ -10,6 +10,9 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
 - `site/` is a static page published on GitHub Pages. It runs entirely in the browser.
 - A small stateless Cloudflare Worker relays read-only requests from the page to the KoboToolbox
   API, because the KoboToolbox API does not allow cross-origin browser requests.
+- The map loads only when the user clicks "Mostrar mapa". Its library (MapLibre GL JS, BSD-3-Clause)
+  is served from `site/vendor/`; the background comes from OpenFreeMap (OpenStreetMap data) or the
+  EOX Sentinel-2 cloudless 2016 mosaic (CC BY 4.0). Both allow commercial use with attribution.
 - API tokens and keys are pasted into the page by the user and stay in that browser. They are never
   committed. This repository is public and holds code only: no survey data, no secrets.
 
@@ -22,8 +25,8 @@ npm test
 ```
 
 Runs `tests/smoke.mjs` (the page exists, has a title, every JavaScript file parses) and the unit
-tests in `tests/*.test.mjs` (relay allowlist, append-only merge, form parsing, analysis). Tests use
-invented data only.
+tests in `tests/*.test.mjs` (relay allowlist, append-only merge, form parsing, analysis, repeat
+groups, map data). Tests use invented data only.
 
 ### Try the page locally without a Kobo account
 
@@ -33,8 +36,9 @@ python -m http.server 8000 --directory site       # the page on http://localhost
 ```
 
 On the page (interface in Portuguese), enter `http://localhost:8787` as the relay address
-("Endereço da ponte") and any token made of letters and digits. The mock serves four invented
-projects: two deployed, one archived and one draft (skipped by "Sincronizar tudo", sync all).
+("Endereço da ponte") and any token made of letters and digits. The mock serves five invented
+projects: three deployed (one with household members and coordinates), one archived and one draft
+(skipped by "Sincronizar tudo", sync all).
 Start it with `MOCK_DELETED=aTestForm02` to see how a project deleted in Kobo is shown: its local
 copy stays, in the collapsed group of archived, deleted and draft projects. Editing
 `tests/fixtures/submissions.json` and syncing again shows how edited and missing submissions are

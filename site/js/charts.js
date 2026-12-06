@@ -105,6 +105,28 @@ export function columns(host, items, height = 190) {
   host.append(bars);
 }
 
+/* population pyramid: oldest band on top. bands [{label, female, male}], total = people counted */
+export function pyramid(host, bands, total, tipFor) {
+  host.textContent = '';
+  const max = Math.max(1, ...bands.flatMap((b) => [b.female, b.male]));
+  const head = el('div', 'pyr head');
+  head.append(el('span', 'side f', 'Feminino'), el('span', 'age', 'Idade'), el('span', 'side m', 'Masculino'));
+  host.append(head);
+  for (const b of bands.toReversed()) {
+    const row = el('div', 'pyr');
+    for (const side of ['female', 'male']) {
+      const track = el('div', `side ${side[0]}`);
+      const bar = el('i');
+      bar.style.width = (100 * b[side]) / max + '%';
+      track.append(bar);
+      row.append(track);
+    }
+    row.insertBefore(el('span', 'age', b.label), row.lastChild);
+    setTip(row, tipFor(b, total));
+    host.append(row);
+  }
+}
+
 /* table view twin for a chart */
 export function tableToggle(button, host, getTable) {
   button.addEventListener('click', () => {
