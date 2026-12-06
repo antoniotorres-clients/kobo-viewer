@@ -49,6 +49,8 @@ kept.
 ## Deploy
 
 Every push to `main` publishes `site/` to GitHub Pages through `.github/workflows/deploy.yml`.
+The workflow adds the commit to the names of the `js` and `css` folders, so a browser never mixes two
+versions. After a publish, the previous page may still show for up to 10 minutes.
 
 ### Relay Worker (once, by hand)
 

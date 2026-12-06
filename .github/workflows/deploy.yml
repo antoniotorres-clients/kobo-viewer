@@ -41,6 +41,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # New folder names for each commit, so a browser never mixes two versions of the page.
+      # A "?v=" suffix is not enough: the Pages CDN ignores the query string.
+      - name: Version the JS and CSS folders
+        working-directory: site
+        run: |
+          v="${GITHUB_SHA::12}"
+          grep -q 'href="css/app.css"' index.html
+          grep -q 'src="js/main.js"' index.html
+          mv css "css-$v"
+          mv js "js-$v"
+          sed -i -e "s|href=\"css/app.css\"|href=\"css-$v/app.css\"|" -e "s|src=\"js/main.js\"|src=\"js-$v/main.js\"|" index.html
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
