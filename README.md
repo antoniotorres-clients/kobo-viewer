@@ -21,10 +21,11 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
 - The key results (`site/js/findings.js`, limits in `FINDINGS`) are picked by fixed rules, without AI:
   the clearest answers of each form section and the differences between groups that pass a corrected
   chi-square test.
-- The open answers (`site/js/open-answers.js`) are grouped into themes by Anthropic or OpenAI, on
-  request and with the user's own API key. `anonymise.js` masks names, places, contacts and
-  coordinates, the user reviews the exact text and confirms, and only then is it sent. The provider
-  returns theme names and answer numbers; `themes.js` counts and quotes from the local data.
+- The AI analysis (`site/js/insights.js`) runs on request, with the user's own Anthropic or OpenAI key.
+  The general analysis (`report.js`) sends the computed results, the open answers and the form's own
+  texts, and returns findings, actions and limits. The AI cites results by reference and the page puts
+  the figures in. The open answers (`open-answers.js`, `themes.js`) are grouped into themes, which the
+  page counts and quotes.
 - API tokens and keys are pasted into the page by the user and stay in that browser. They are never
   committed. This repository is public and holds code only: no survey data, no secrets.
 
@@ -38,7 +39,7 @@ npm test
 
 Runs `tests/smoke.mjs` (the page exists, has a title, every JavaScript file parses) and the unit
 tests in `tests/*.test.mjs` (relay allowlist, append-only merge, form parsing, analysis, repeat
-groups, map data, crosstabs, key results, masking and themes). Tests use invented data only.
+groups, map data, crosstabs, key results and AI analysis). Tests use invented data only.
 
 ### Try the page locally without a Kobo account
 

@@ -51,6 +51,7 @@ export function parseForm(asset, lang = 0) {
   const stack = [];
   const questions = [];
   const repeats = [];
+  const notes = []; // texts shown to the interviewer, such as the consent statement
   const meta = {};
   // By question path: is an answer required, when is it asked, and can it be skipped (a condition on
   // the question or on any group around it)? Matrix answers have paths of their own, so the
@@ -83,6 +84,7 @@ export function parseForm(asset, lang = 0) {
     if (!name) continue;
     const path = row.$xpath || [...stack.map((g) => g.name), name].filter(Boolean).join('/');
     if (type === 'start' || type === 'end') { meta[type] = path; continue; }
+    if (type === 'note' && row.label) notes.push(fill(labelOf(row.label, '', lang)));
     if (META.has(type)) continue;
     const repeat = innerRepeat(stack);
     const question = { path, name, type, list, label: fill(labelOf(row.label, name, lang)), inRepeat: !!repeat };
@@ -95,6 +97,6 @@ export function parseForm(asset, lang = 0) {
   return {
     name: asset?.name || 'Formulário sem nome',
     languages: Array.isArray(content.translations) ? content.translations : [],
-    questions, repeats, choices, meta, logic, sections,
+    questions, repeats, choices, meta, logic, sections, notes,
   };
 }

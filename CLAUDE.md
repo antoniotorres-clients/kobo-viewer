@@ -14,8 +14,9 @@ This repository is **public**. It holds code only.
 - The researcher designs forms on KoboToolbox (EU server) and collects offline with KoboCollect.
 - The page (`site/`) pulls her submissions, stores a dated copy in the browser, flags quality issues,
   and shows tables, charts and maps without any configuration.
-- On request, an AI provider (OpenAI or Anthropic, with her own API key) interprets results that the
-  page has already computed and codes open-ended answers into themes, with supporting quotes.
+- On request, an AI provider (OpenAI or Anthropic, with her own API key) writes a general analysis of
+  the survey for the project, from results that the page has already computed, and groups open-ended
+  answers into themes, with supporting quotes.
 - The user-facing flow and its rationale were agreed on 2026-12-05 in a flow document kept outside
   this repository.
 
@@ -41,7 +42,7 @@ This repository is **public**. It holds code only.
 ## Architecture
 
 ```
-KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GET-- page in browser --anonymised--> AI API
+KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GET-- page in browser --on request--> AI API
                                                                                      |
                                                      GitHub Pages serves the code    +--> IndexedDB copy, JSON/Excel exports
 ```
@@ -78,12 +79,14 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   later.
 - **Kobo Community plan.** The researcher qualifies as a volunteer of a nonprofit association. Any use
   for for-profit work requires a paid Kobo plan.
-- **Open answers: masked, reviewed, then sent.** Owner decisions of 2026-12-06: real data may go to
-  Anthropic or OpenAI once anonymised, and focus groups stay out. No rule catches every name in free
-  text, so the review cannot be skipped: it opens the confirmation only after the whole list was on
-  screen. A question needs 20 answers. Results and API keys stay in that browser's storage.
+- **AI analysis: one click, no name masking.** Owner decisions of 2026-12-06, replacing the masking and
+  the word-by-word review: interviewers do not write names in answers, only institutional or anonymised
+  information, so the page does not look for them. Real data may go to Anthropic or OpenAI. Focus
+  groups stay out, and 20 interviews or answers are the minimum. Results and API keys stay in that
+  browser's storage.
 - **Numbers are deterministic.** All counts and statistics are computed by page code. The AI receives
-  computed tables and anonymised text, and only interprets.
+  computed tables and open answers, and only interprets. In the general analysis it cites results by
+  reference, the page puts the figures in, and a percentage typed by the AI is shown in red.
 
 ## Hard rules
 
@@ -98,9 +101,10 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   decision of 2026-12-06, replacing the "Mostrar mapa" click and its notice), and no source may
   request tiles beyond zoom 14 (about 2 km wide): the household form promises that the exact location
   is not sent to third parties.
-- Before any AI call, strip names, contact details and exact coordinates, and have the user review
-  and confirm the exact text. A request holds the question and the answers, nothing else from a
-  submission; `tests/open-answers.test.mjs` checks it.
+- An AI call happens only when the user presses an analysis button. It never carries GPS points,
+  submission ids, accounts, interviewer notes or the answers to name, code and contact questions, and
+  contacts and coordinates typed inside answers are hidden. "Ver o que é enviado" shows the survey
+  content sent. `tests/open-answers.test.mjs` checks the content.
 - Global rules apply by ID: COM-01 (the page's interface text is European Portuguese, pt-PT, by
   owner decision of 2026-12-05; code, comments, docs, commits and PRs stay English), SEC-03 to
   SEC-08, GIT-01 to GIT-11, OUT-01. CLOSE-01 is the only closing block.

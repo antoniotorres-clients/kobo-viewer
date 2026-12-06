@@ -76,7 +76,7 @@ function groupQuestions(subs, form) {
 
 // Compares the share of the most common answer between groups. Many pairs are tried, so each one must
 // pass the usual threshold divided by the number of tests (Bonferroni).
-function groupDifferences(subs, form, results) {
+function groupDifferences(subs, form, results, limit) {
   const groups = groupQuestions(subs, form);
   let tests = 0;
   const found = [];
@@ -105,7 +105,7 @@ function groupDifferences(subs, form, results) {
   const spread = (d) => d.high.pct - d.low.pct;
   const list = found.filter((d) => d.p < CROSS.alpha / tests).sort((a, b) => spread(b) - spread(a))
     .filter((d, i, all) => all.findIndex((x) => x.question === d.question) === i);
-  return { tests, list: list.slice(0, FINDINGS.differences) };
+  return { tests, list: list.slice(0, limit) };
 }
 
 function peopleSummary(subs, form) {
@@ -122,12 +122,12 @@ function peopleSummary(subs, form) {
   return null;
 }
 
-export function keyFindings(subs, form, items = analyse(subs, form).items) {
+export function keyFindings(subs, form, items = analyse(subs, form).items, limit = FINDINGS.differences) {
   const all = themesOf(items, form, subs.length);
   const size = Math.max(FINDINGS.perTheme, Math.ceil(FINDINGS.total / Math.max(1, all.length)) - 1);
   return {
     people: peopleSummary(subs, form),
-    differences: groupDifferences(subs, form, all.flatMap((t) => t.results).filter((r) => r.kind === 'choice')),
+    differences: groupDifferences(subs, form, all.flatMap((t) => t.results).filter((r) => r.kind === 'choice'), limit),
     themes: all.slice(0, FINDINGS.maxThemes).map((t) => ({ section: t.section, results: pickResults(t.results, size) })),
     moreThemes: Math.max(0, all.length - FINDINGS.maxThemes),
   };

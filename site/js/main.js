@@ -10,7 +10,7 @@ import { mapPoints, colourQuestions, colourPoints, pointsGeoJSON } from './geo.j
 import { qualityChecks, LIMITS } from './quality.js';
 import { crossQuestions, crosstab, CROSS } from './crosstab.js';
 import { createMap } from './map.js';
-import { initOpenAnswers, renderOpenAnswers } from './open-answers.js';
+import { initInsights, renderInsights } from './insights.js';
 import * as db from './store.js';
 import { classifyProjects, knownStates, shownCount } from './projects.js';
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
@@ -266,7 +266,7 @@ function render() {
   renderQuestions(a, present.length);
   renderRepeats(analyseRepeats(present, state.form));
   renderCross(present);
-  showSection('open', renderOpenAnswers(state.uid, state.form, present));
+  showSection('ai', renderInsights(state.uid, state.form, present));
   renderMap(mapPoints(present, state.form));
   renderQuality(present, quality);
   renderCopy(missing);
@@ -895,7 +895,7 @@ function exportPoints() {
 const tables = {};
 function start() {
   initTooltip();
-  initOpenAnswers();
+  initInsights();
   $('#relay').value = getRelay();
   if (getToken()) $('#token').placeholder = 'Token guardado neste navegador';
   $('#remember').checked = !!safe(() => localStorage.getItem(KEYS.token));
