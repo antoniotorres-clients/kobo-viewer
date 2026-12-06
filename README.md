@@ -18,6 +18,13 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
 - The crosstabs (`site/js/crosstab.js`, limits in `CROSS`) compare a single-choice question between
   groups: another one, or a short text that repeats, such as a locality. The test is chi-square when
   the expected counts allow it, otherwise a permutation test with a fixed seed.
+- The key results (`site/js/findings.js`, limits in `FINDINGS`) are picked by fixed rules, without AI:
+  the clearest answers of each form section and the differences between groups that pass a corrected
+  chi-square test.
+- The open answers (`site/js/open-answers.js`) are grouped into themes by Anthropic or OpenAI, on
+  request and with the user's own API key. `anonymise.js` masks names, places, contacts and
+  coordinates, the user reviews the exact text and confirms, and only then is it sent. The provider
+  returns theme names and answer numbers; `themes.js` counts and quotes from the local data.
 - API tokens and keys are pasted into the page by the user and stay in that browser. They are never
   committed. This repository is public and holds code only: no survey data, no secrets.
 
@@ -31,7 +38,7 @@ npm test
 
 Runs `tests/smoke.mjs` (the page exists, has a title, every JavaScript file parses) and the unit
 tests in `tests/*.test.mjs` (relay allowlist, append-only merge, form parsing, analysis, repeat
-groups, map data, crosstabs). Tests use invented data only.
+groups, map data, crosstabs, key results, masking and themes). Tests use invented data only.
 
 ### Try the page locally without a Kobo account
 
