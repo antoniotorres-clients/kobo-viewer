@@ -26,14 +26,15 @@ This repository is **public**. It holds code only.
 | Page | Static HTML, CSS and JavaScript, no build step | |
 | Hosting | GitHub Pages from `site/` via Actions | `atorresferreira/allroutes` (action versions) |
 | Runtime and tests | Node 22 | `atorresferreira/allroutes` |
-| Kobo relay | Cloudflare Worker in `worker/` (first feature) | |
+| Kobo relay | Cloudflare Worker `worker/relay.js`, pasted in the dashboard (steps in README) | |
 | E2E tests | `@playwright/test` (first feature, not installed yet) | `atorresferreira/allroutes` |
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm test` | `tests/smoke.mjs`: page exists, has a title, every JS file in `site/` and `worker/` parses |
+| `npm test` | `tests/smoke.mjs` (page exists, has a title, every JS file in `site/` and `worker/` parses), then the unit tests `tests/*.test.mjs` |
+| `node tests/mock-kobo.mjs` | Fake relay and Kobo API on port 8787, serving the invented fixtures, for local end-to-end checks |
 
 ## Architecture
 
@@ -47,6 +48,13 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
 - The relay forwards read-only requests to `https://eu.kobotoolbox.org/api/v2/` and adds CORS headers
   for the published origin and localhost. It stores and logs nothing.
 - The AI APIs are called directly from the browser.
+- Kobo API facts the code relies on (checked against the EU server schema on 2026-12-05): token
+  header `Authorization: Token <key>`; `data/` returns at most 1000 submissions per request; on an
+  edit `_uuid` changes while `_id` stays, so `_id` keys the local copy and each change is kept as a
+  new version.
+- The relay allows exactly `/api/v2/assets/`, `/api/v2/assets/{uid}/` and
+  `/api/v2/assets/{uid}/data/`. Write endpoints share that tree, and some GETs return edit links, so
+  the list is an allowlist, never a denylist.
 
 ## Decisions, argued
 
@@ -78,8 +86,9 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   explicitly approved for one (validation status is the only candidate).
 - Local copies are append-only: a submission missing from Kobo is marked, never removed.
 - Before any AI call, strip names, contact details and exact coordinates.
-- Global rules apply by ID: COM-01 (UI text in this repo is English unless the owner decides
-  otherwise), SEC-03 to SEC-08, GIT-01 to GIT-11, OUT-01. CLOSE-01 is the only closing block.
+- Global rules apply by ID: COM-01 (the page's interface text is European Portuguese, pt-PT, by
+  owner decision of 2026-12-05; code, comments, docs, commits and PRs stay English), SEC-03 to
+  SEC-08, GIT-01 to GIT-11, OUT-01. CLOSE-01 is the only closing block.
 
 ## What a green build does not prove
 
@@ -90,10 +99,8 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
 
 ## Open items
 
-- First feature: relay, token entry, project list, full pull, IndexedDB copy, summary and frequency
-  tables (plan pending approval).
-- Worker deployment method: paste in the Cloudflare dashboard, or `wrangler`.
-- UI language for the researcher (Portuguese) versus the English default in COM-01: owner decision.
+- Deploy the relay Worker and set `RELAY_URL` in `site/js/config.js`, then a first real sync.
 - KoboCollect server URL for the EU server (`https://kc-eu.kobotoolbox.org`) comes from the community
   forum; confirm on the project's form page.
-- Whether the Kobo API allows setting validation status (needed to mark issues from the page).
+- Validation status: the Kobo API allows it (`PATCH .../data/{id}/validation_status/`). Not used; it
+  would need explicit approval and a change to the relay allowlist.

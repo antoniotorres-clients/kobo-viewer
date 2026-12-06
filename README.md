@@ -21,8 +21,42 @@ Requires Node 22.
 npm test
 ```
 
-Runs `tests/smoke.mjs`: the page exists, has a title, and every JavaScript file parses.
+Runs `tests/smoke.mjs` (the page exists, has a title, every JavaScript file parses) and the unit
+tests in `tests/*.test.mjs` (relay allowlist, append-only merge, form parsing, analysis). Tests use
+invented data only.
+
+### Try the page locally without a Kobo account
+
+```sh
+node tests/mock-kobo.mjs                          # fake relay + Kobo on http://localhost:8787
+python -m http.server 8000 --directory site       # the page on http://localhost:8000
+```
+
+On the page (interface in Portuguese), enter `http://localhost:8787` as the relay address
+("Endereço da ponte") and any token made of letters and digits. The mock serves four invented
+projects: two deployed, one archived and one draft (skipped by "Sincronizar tudo", sync all).
+Start it with `MOCK_DELETED=aTestForm02` to see how a project deleted in Kobo is shown: its local
+copy stays, in the collapsed group of archived, deleted and draft projects. Editing
+`tests/fixtures/submissions.json` and syncing again shows how edited and missing submissions are
+kept.
 
 ## Deploy
 
 Every push to `main` publishes `site/` to GitHub Pages through `.github/workflows/deploy.yml`.
+
+### Relay Worker (once, by hand)
+
+The relay is `worker/relay.js`, a single file with no dependencies. It accepts only GET requests to
+three read endpoints of `https://eu.kobotoolbox.org/api/v2/` (project list, one project, its
+submissions), only from the published page and localhost, and only with a KoboToolbox token.
+
+1. In the Cloudflare dashboard: Workers & Pages, Create, Create Worker. Name it, for example,
+   `kobo-relay`, and deploy the starter.
+2. Edit code, replace everything with the contents of `worker/relay.js`, Deploy.
+3. In the Worker's settings, leave Workers Logs and Logpush off: the relay must not record requests.
+4. Optional: add a variable `ALLOWED_ORIGINS` (comma separated) to allow another page origin.
+5. Copy the Worker URL (`https://kobo-relay.<account>.workers.dev`) into `RELAY_URL` in
+   `site/js/config.js`, or paste it in the page's relay address field ("Endereço da ponte").
+
+The relay URL is not a secret. The KoboToolbox token is: it is pasted in the page and stays in that
+browser.

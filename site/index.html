@@ -1,23 +1,138 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-PT">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Kobo Companion</title>
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e7ecec);--accent:light-dark(#0b5d63,#4fc0c6)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:720px;margin:0 auto;padding:48px 16px}
-h1{font-size:32px;line-height:1.1;margin:0 0 12px;color:var(--accent)}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<main>
-<h1>Kobo Companion</h1>
-<p>Under construction. This page will read survey submissions from a KoboToolbox account, keep a local copy and present ready-made analysis.</p>
-<p>No data is stored on this site. Access tokens stay in your browser.</p>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><i aria-hidden="true"></i><div><b>Kobo Companion</b><span>Análise automática de inquéritos do KoboToolbox</span></div></div>
+    <div class="sync">
+      <span id="syncText" aria-live="polite">Ainda não sincronizado</span>
+      <button class="btn" id="syncBtn" type="button" disabled title="Sincroniza o projeto aberto">Sincronizar</button>
+      <button class="btn" id="syncAllBtn" type="button" disabled title="Sincroniza todos os projetos publicados da conta">Sincronizar tudo</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <svg class="contours" id="contours" viewBox="0 0 760 620" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Projeto de inquérito</div>
+      <h1 id="heroTitle">Ligue a sua conta do KoboToolbox</h1>
+      <div class="meta" id="heroMeta"><span>Só leitura: esta página nunca altera nem apaga nada no KoboToolbox</span><span>O seu token fica neste navegador</span></div>
+    </div>
+    <div class="herofig">
+      <div class="num" id="heroNum">0</div>
+      <div class="lbl" id="heroLbl">submissões na sua cópia local</div>
+      <small id="heroSub">Sincronize um projeto para criar uma cópia neste computador</small>
+    </div>
+  </div>
+</section>
+
+<nav class="areas" aria-label="Secções">
+  <div class="wrap"><a href="#connect">Ligação</a><a class="needs-data" href="#overview" hidden>Resumo</a><a class="needs-data" href="#collection" hidden>Recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
+</nav>
+
+<main class="wrap">
+  <section class="block" id="connect">
+    <div class="shead"><div><h2>Ligação</h2><p>Cole uma vez o seu token da API do KoboToolbox. A página mostra os seus projetos e guarda neste computador uma cópia datada de cada submissão.</p></div></div>
+    <div class="g">
+      <form class="card s6" id="connectForm" autocomplete="off">
+        <label class="f" for="relay">Endereço da ponte</label>
+        <input class="in" id="relay" type="url" inputmode="url" placeholder="https://kobo-relay.example.workers.dev" required>
+        <p class="help">A pequena ponte entre esta página e o KoboToolbox. Não guarda nada.</p>
+        <label class="f" for="token">Token da API do KoboToolbox</label>
+        <input class="in" id="token" type="password" spellcheck="false">
+        <p class="help">No KoboToolbox: o seu perfil, Account Settings, Security, API Key. Nunca o partilhe por email ou mensagem.</p>
+        <label class="check"><input id="remember" type="checkbox"> Lembrar o token neste computador</label>
+        <div class="row"><button class="btn primary" type="submit">Ligar</button><button class="btn" id="forget" type="button">Esquecer token</button></div>
+        <div class="error" id="connectError" role="alert" hidden></div>
+      </form>
+      <div class="card s6">
+        <div class="qhead">Projetos ativos</div>
+        <div class="plist" id="activeList"><p class="muted">Ligue-se para ver os seus projetos.</p></div>
+        <details class="more" id="moreProjects" hidden>
+          <summary>Arquivados, apagados e rascunhos <span id="moreCount"></span></summary>
+          <p class="help">As cópias locais destes projetos continuam guardadas neste computador e podem ser abertas e exportadas.</p>
+          <div class="plist" id="otherList"></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="block needs-data" id="overview" hidden>
+    <div class="shead"><div><h2>Resumo</h2><p id="analysisNote"></p></div><div class="auto">Calculado automaticamente</div></div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="block needs-data" id="collection" hidden>
+    <div class="shead"><div><h2>Recolha</h2><p>Ritmo diário do trabalho de campo e submissões por conta do KoboToolbox.</p></div><div class="auto">Atualizado em cada sincronização</div></div>
+    <div class="g">
+      <div class="card s8">
+        <div class="chead"><div><h3>Entrevistas por dia</h3><p id="dailySub"></p></div><button class="tvbtn" id="dailyTv" type="button" aria-expanded="false">Tabela</button></div>
+        <div id="daily"></div>
+        <div class="tv" id="dailyTable" hidden></div>
+      </div>
+      <div class="card s4">
+        <div class="chead"><div><h3>Por inquiridor</h3><p>Submissões por conta</p></div></div>
+        <div id="people"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block needs-data" id="questions" hidden>
+    <div class="shead"><div><h2>Perguntas</h2><p>Um cartão por pergunta de escolha ou numérica, pela ordem do formulário.</p></div><div class="auto">Calculado automaticamente</div></div>
+    <div class="qgrid" id="qgrid"></div>
+  </section>
+
+  <section class="block needs-data" id="copy" hidden>
+    <div class="shead"><div><h2>Cópia local</h2><p>Cada sincronização acrescenta à cópia neste computador. As submissões editadas mantêm as versões anteriores. Uma submissão que desapareça do KoboToolbox fica marcada aqui, nunca é apagada.</p></div><div class="auto">Só acrescenta</div></div>
+    <div class="card">
+      <div class="facts" id="copyFacts"></div>
+      <div class="qhead">Sincronizações recentes</div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </section>
+
+  <section class="block needs-data" id="export" hidden>
+    <div class="shead"><div><h2>Exportar</h2><p>Guarde a cópia local completa, com todas as versões de cada submissão, num ficheiro datado.</p></div></div>
+    <div class="card"><button class="btn primary" id="exportBtn" type="button">Descarregar cópia local (JSON)</button></div>
+  </section>
 </main>
+
+<footer>
+  <div class="wrap">
+    <div><h5>Os dados nunca se perdem</h5><p>O KoboToolbox é a fonte de verdade. Esta página guarda cópias datadas que só crescem.</p></div>
+    <div><h5>Os dados nunca são alterados</h5><p>A página lê e analisa. As correções fazem-se no KoboToolbox.</p></div>
+    <div><h5>Privado por omissão</h5><p>As submissões ficam entre o KoboToolbox e este navegador. A ponte não guarda nem regista nada.</p></div>
+  </div>
+</footer>
+
+<script>
+{
+  const s = document.getElementById('contours'), cx = 470, cy = 300;
+  let out = '';
+  for (let k = 1; k <= 11; k++) {
+    const r0 = 22 * k + 10; let d = '';
+    for (let a = 0; a <= 360; a += 6) {
+      const t = a * Math.PI / 180, r = r0 * (1 + 0.09 * Math.sin(3 * t + k * 0.5) + 0.05 * Math.cos(5 * t - k * 0.3));
+      d += (a ? 'L' : 'M') + (cx + r * 1.25 * Math.cos(t)).toFixed(1) + ',' + (cy + r * Math.sin(t)).toFixed(1);
+    }
+    out += `<path d="${d}Z" fill="none" stroke="${k === 4 ? '#e7a614' : '#d8d0c7'}" stroke-width="${k === 4 ? 1.6 : 1.1}"/>`;
+  }
+  s.innerHTML = out + `<circle cx="${cx + 18}" cy="${cy - 10}" r="9" fill="#fff100"/>`;
+}
+</script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
