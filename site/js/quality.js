@@ -1,6 +1,6 @@
 // Quality checks: which submissions deserve a second look, and why. Works with any form and never
 // changes a submission. Pure functions: no DOM, no network.
-import { durationOf, median, numericStats } from './analysis.js';
+import { durationOf, hasOddDate, median, numericStats } from './analysis.js';
 import { coordinates } from './geo.js';
 
 export const LIMITS = {
@@ -61,6 +61,11 @@ function shortInterviews(subs, form) {
   return { ran: true, median: mid, hits: timed.filter((x) => x.minutes < mid * LIMITS.shortShare) };
 }
 
+function oddDates(subs, form) {
+  const ran = !!form.meta.start && subs.some((s) => s[form.meta.start] && s._submission_time);
+  return { ran, hits: ran ? subs.filter((s) => hasOddDate(s, form)).map((s) => ({ id: s._id, start: s[form.meta.start] })) : [] };
+}
+
 function withoutGps(subs, form) {
   const ran = form.questions.some((q) => q.type === 'geopoint' && !q.inRepeat && !form.logic.get(q.path).conditional);
   return { ran, hits: ran ? subs.filter((s) => !coordinates(s, form)).map((s) => ({ id: s._id })) : [] };
@@ -90,7 +95,7 @@ function outliers(subs, form) {
     for (const { id, value } of answers) {
       if (value >= st.q1 - LIMITS.iqrFactor * iqr && value <= st.q3 + LIMITS.iqrFactor * iqr) continue;
       if (!found.has(id)) found.set(id, { id, values: [] });
-      found.get(id).values.push({ label: q.label, value, median: st.median });
+      found.get(id).values.push({ label: q.label, value, median: st.median, decimals: st.decimals });
     }
   }
   return { ran, hits: [...found.values()] };
@@ -125,6 +130,7 @@ function otherBlank(subs, form) {
 export function qualityChecks(subs, form, editedIds = []) {
   const checks = [
     { key: 'duplicates', severity: 'crit', ...duplicates(subs, form) },
+    { key: 'dates', severity: 'warn', ...oddDates(subs, form) },
     { key: 'short', severity: 'warn', ...shortInterviews(subs, form) },
     { key: 'required', severity: 'warn', ...requiredBlank(subs, form) },
     { key: 'outliers', severity: 'warn', ...outliers(subs, form) },

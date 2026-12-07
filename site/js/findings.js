@@ -1,8 +1,8 @@
 // Key results of any form, picked by fixed rules and without AI: the two clearest answers of each section,
 // who the people are, and the differences between groups that chance hardly explains.
 // Pure functions: no DOM, no network.
-import { analyse, mentions, peopleQuestions, repeatRows, words } from './analysis.js';
-import { association, crossQuestions, groupLabels, CROSS } from './crosstab.js';
+import { analyse, isRefusal, mentions, peopleQuestions, repeatRows, words } from './analysis.js';
+import { answerByPlace, association, crossQuestions, groupLabels, placeQuestion, placesP, CROSS, PLACE } from './crosstab.js';
 
 export const FINDINGS = {
   minBase: 0.75,     // share of submissions that must answer a question for it to describe the survey
@@ -22,7 +22,6 @@ const CODES = ['codigo', 'code', 'id', 'telefone', 'telemovel', 'phone', 'contac
 const FOLLOW_UP = /^(e|and|d?ess[ea]s?|d?est[ea]s?|of these|se sim|if yes|porqu[eê]|why)(?=[\s,?:]|$)/i;
 // The form's author says which questions matter most: "Qual é a principal fonte de água?"
 const MAIN = ['principal', 'principais', 'main', 'primary'];
-const PLACE = ['bairro', 'aldeia', 'localidade', 'comuna', 'municipio', 'village', 'locality', 'community', 'comunidade', 'district', 'distrito'];
 const SEX = ['sexo', 'sex', 'genero', 'gender'];
 
 const wordCount = (text) => text.trim().split(/\s+/).length;
@@ -34,7 +33,7 @@ function choiceResult({ question, result }) {
   const rows = result.rows.filter((r) => r.n).sort((a, b) => b.n - a.n);
   // A clear answer among many options says more than the same share in a yes or no question.
   const score = (rows[0].pct / 100) * Math.log2(Math.max(2, result.rows.length));
-  return { question, base: result.answered, multiple: result.multiple, top: rows[0], score };
+  return { question, base: result.answered, multiple: result.multiple, top: rows[0], tied: rows.filter((r) => r.n === rows[0].n), score };
 }
 
 // Questions by form section, in form order. The Perguntas section of the page uses the same grouping.
@@ -74,22 +73,25 @@ function groupQuestions(subs, form) {
 }
 
 // Compares the share of the most common answer between groups. Many pairs are tried, so each one must
-// pass the usual threshold divided by the number of tests (Bonferroni).
+// pass the usual threshold divided by the number of tests (Bonferroni). A group that belongs to the place,
+// such as urban or rural, must also pass it when the places are compared instead of the interviews.
 function groupDifferences(subs, form, results, limit) {
   const groups = groupQuestions(subs, form);
+  const place = placeQuestion(subs, form);
   let tests = 0;
   const found = [];
   for (const group of groups) {
     const labels = groupLabels(subs, group, form.choices);
+    const byPlace = answerByPlace(subs, group, place);
     for (const { question, top, multiple } of results) {
       if (groups.includes(question) || form.sections.get(question.path) === form.sections.get(group.path)) continue;
       const counts = new Map();
+      const isTop = (s) => (multiple ? String(s[question.path]).split(/\s+/).includes(top.name) : String(s[question.path]) === top.name);
       subs.forEach((s, i) => {
-        const answer = s[question.path];
-        if (!answer || labels[i] === null) return;
+        if (!s[question.path] || labels[i] === null) return;
         if (!counts.has(labels[i])) counts.set(labels[i], { label: labels[i], yes: 0, no: 0, n: 0 });
         const g = counts.get(labels[i]);
-        g[(multiple ? String(answer).split(/\s+/).includes(top.name) : String(answer) === top.name) ? 'yes' : 'no']++;
+        g[isTop(s) ? 'yes' : 'no']++;
         g.n++;
       });
       const large = [...counts.values()].filter((g) => g.n >= FINDINGS.minPerGroup);
@@ -98,11 +100,12 @@ function groupDifferences(subs, form, results, limit) {
       if (!test.method) continue;
       tests++;
       const shares = large.map((g) => ({ label: g.label, n: g.n, pct: (100 * g.yes) / g.n })).sort((a, b) => b.pct - a.pct);
-      found.push({ group, question, answer: top.label, high: shares[0], low: shares[shares.length - 1], groups: shares.length, p: test.p });
+      found.push({ group, question, answer: top.label, high: shares[0], low: shares[shares.length - 1], groups: shares.length, p: test.p,
+        holds: () => !byPlace || placesP(subs.filter((_, i) => large.some((g) => g.label === labels[i])), place, byPlace, (s) => (s[question.path] ? isTop(s) : null)).p < CROSS.alpha / tests });
     }
   }
   const spread = (d) => d.high.pct - d.low.pct;
-  const list = found.filter((d) => d.p < CROSS.alpha / tests).sort((a, b) => spread(b) - spread(a))
+  const list = found.filter((d) => d.p < CROSS.alpha / tests && d.holds()).sort((a, b) => spread(b) - spread(a))
     .filter((d, i, all) => all.findIndex((x) => x.question === d.question) === i);
   return { tests, list: list.slice(0, limit) };
 }
@@ -121,7 +124,8 @@ function peopleSummary(subs, form) {
   return null;
 }
 
-export function keyFindings(subs, form, items = analyse(subs, form).items, limit = FINDINGS.differences) {
+export function keyFindings(all, form, items = analyse(all, form).items, limit = FINDINGS.differences) {
+  const subs = all.filter((s) => !isRefusal(s, form)); // many refusals would leave no question answered by almost everyone
   const usable = items.filter((i) => isUsable(i, form, subs.length));
   const about = usable.filter((i) => !isAdmin(form.sections.get(i.question.path)));
   const compared = [...bySection(about.length ? about : usable, form).values()].flat();

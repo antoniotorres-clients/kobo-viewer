@@ -4,11 +4,11 @@ import { RELAY_URL, KOBO_SERVER_LABEL } from './config.js';
 import { KoboClient, KoboError } from './kobo.js';
 import { mergePull, latest } from './merge.js';
 import { parseForm, sectionTitle } from './form.js';
-import { analyse, analyseRepeats, dayOf, words, NO_ANSWER } from './analysis.js';
+import { analyse, analyseRepeats, dayOf, figure, words, DATES, NO_ANSWER } from './analysis.js';
 import { bySection, keyFindings, FINDINGS } from './findings.js';
 import { mapPoints, colourQuestions, colourPoints, pointsGeoJSON } from './geo.js';
 import { qualityChecks, LIMITS } from './quality.js';
-import { crossQuestions, crosstab, CROSS } from './crosstab.js';
+import { crossQuestions, crosstab, placeQuestion, CROSS } from './crosstab.js';
 import { createMap } from './map.js';
 import { forgetKeys, initInsights, renderInsights } from './insights.js';
 import { closeSettings, initSettings, isOn, openSettings } from './settings.js';
@@ -48,7 +48,6 @@ const fmtDay = (d) => (d ? `${fmtShortDay(d)} ${d.slice(0, 4)}` : '–');
 const fmtTime = (iso) => { const t = new Date(iso); return `${t.getDate()} ${MONTH_LOCAL.format(t)}, ${HHMM.format(t)}`; };
 const pct = (x) => (x >= 10 || x === 0 ? Math.round(x) : NF1.format(x)) + '%';
 const plural = (n, one, many) => `${NF.format(n)} ${n === 1 ? one : many}`;
-const num = (x) => (x === null || x === undefined ? '–' : Number.isInteger(x) ? NF.format(x) : NF1.format(x));
 
 function setStatus(text) { $('#syncText').textContent = text; }
 function showError(where, err) {
@@ -273,9 +272,9 @@ function renderKpis(s, a) {
   const tiles = [
     ['Submissões', NF.format(s.count), getKnown()[state.uid] === 'deleted' ? 'na cópia local' : 'no KoboToolbox, à última sincronização'],
     ['Período de recolha', s.first ? NF.format(s.perDay.length) : '–', s.first ? `dias, de ${fmtShortDay(s.first)} a ${fmtShortDay(s.last)}` : ''],
-    ['Dia com mais recolha', s.perDay.length ? NF.format(Math.max(...s.perDay.map((d) => d.n))) : '–', 'entrevistas num só dia'],
-    ['Inquiridores', s.perPerson.length ? NF.format(s.perPerson.length) : '–', s.perPerson.length ? 'contas que enviaram dados' : 'submissões anónimas'],
-    ['Duração mediana', s.medianDuration !== null ? NF.format(Math.round(s.medianDuration)) : '–', s.medianDuration !== null ? 'minutos por entrevista' : 'o formulário não regista início e fim'],
+    ['Dia com mais recolha', s.perDay.length ? NF.format(s.perDay.reduce((m, d) => Math.max(m, d.n), 0)) : '–', `submissões num só dia${s.refusals ? ', sem recusas' : ''}`],
+    ['Contas de envio', s.perPerson.length ? NF.format(s.perPerson.length) : '–', s.perPerson.length ? 'contas do KoboToolbox que enviaram dados' : 'submissões anónimas'],
+    ['Duração mediana', s.medianDuration !== null ? NF.format(Math.round(s.medianDuration)) : '–', s.medianDuration !== null ? `minutos, do início ao fim do formulário${s.refusals ? ', sem recusas' : ''}` : 'o formulário não regista início e fim'],
   ];
   for (const [l, v, d] of tiles) {
     const k = el('div', 'kpi');
@@ -305,7 +304,7 @@ function renderFindings(f, flagged, total) {
   const list = el('ul', 'flist');
   if (f.people) {
     const p = f.people;
-    const parts = [[plural(p.count, 'pessoa registada', 'pessoas registadas')], ` em ${plural(p.withRows, 'entrevista', 'entrevistas')}, em média `, [NF1.format(p.count / p.withRows)], ' por entrevista.'];
+    const parts = [[plural(p.count, 'pessoa registada', 'pessoas registadas')], ` em ${plural(p.withRows, 'submissão', 'submissões')}, em média `, [NF1.format(p.count / p.withRows)], ' por submissão.'];
     if (p.sexed) parts.push(' ', [pct((100 * p.female) / p.sexed)], ' são do sexo feminino.');
     if (p.aged) parts.push(' ', [pct((100 * p.minors) / p.aged)], ' têm menos de 18 anos.');
     list.append(sentence(parts));
@@ -330,6 +329,12 @@ function renderFindings(f, flagged, total) {
   if (notes.length) host.append(el('p', 'note', notes.join(' ')));
 }
 
+// Answers given equally often are all named, so that none looks like the winner.
+function topAnswers({ top, tied }) {
+  if (tied.length === 1) return top.label;
+  return `Empate: ${tied.slice(0, 3).map((r) => `«${r.label}»`).join(', ')}${tied.length > 3 ? ` e mais ${tied.length - 3}` : ''}`;
+}
+
 function themeRow(t, themes) {
   const row = el('div', 'theme');
   const head = el('h4');
@@ -342,7 +347,7 @@ function themeRow(t, themes) {
     const line = el('div', 'res');
     const ask = el('span', null, r.question.label);
     ask.title = r.question.label;
-    line.append(ask, el('strong', null, r.top.label), el('b', null, r.base < FINDINGS.smallBase ? `${NF.format(r.top.n)} de ${NF.format(r.base)}` : pct(r.top.pct)));
+    line.append(ask, el('strong', null, topAnswers(r)), el('b', null, r.base < FINDINGS.smallBase ? `${NF.format(r.top.n)} de ${NF.format(r.base)}` : pct(r.top.pct)));
     body.append(line);
   }
   if (!t.results.length) body.append(el('p', 'muted', plural(t.questions, 'pergunta', 'perguntas')));
@@ -351,14 +356,25 @@ function themeRow(t, themes) {
 }
 
 // The account that sent a submission, or a number in its place in presentation mode.
-const person = (who) => (isOn('presentation') ? `Inquiridor ${state.people.indexOf(who) + 1}` : who);
+const person = (who) => (isOn('presentation') ? `Conta ${state.people.indexOf(who) + 1}` : who);
+
+// A longer study is drawn by month: one column per day would not fit.
+const MAX_DAYS = 400;
+function byMonth(perDay) {
+  const months = new Map();
+  for (const { day, n } of perDay) months.set(day.slice(0, 7), (months.get(day.slice(0, 7)) || 0) + n);
+  return [...months].map(([m, n]) => { const label = `${MONTH_UTC.format(new Date(`${m}-01T00:00:00Z`))} ${m.slice(0, 4)}`; return { label, full: label, n }; });
+}
 
 function renderCollection(s) {
-  const days = s.perDay.map((d) => ({ label: fmtShortDay(d.day), value: d.n, tip: [{ v: plural(d.n, 'entrevista', 'entrevistas'), l: fmtDay(d.day) }] }));
-  columns($('#daily'), days, 200);
-  const basis = s.dayBasis === 'interview' ? 'pela data da entrevista' : 'pela data de receção';
-  $('#dailySub').textContent = s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}, ${basis}` : 'Ainda sem submissões';
-  tables.daily = () => ({ head: ['Dia', 'Entrevistas'], rows: s.perDay.map((d) => [fmtDay(d.day), NF.format(d.n)]) });
+  const monthly = s.perDay.length > MAX_DAYS;
+  const bars = monthly ? byMonth(s.perDay) : s.perDay.map((d) => ({ label: fmtShortDay(d.day), full: fmtDay(d.day), n: d.n }));
+  columns($('#daily'), bars.map((b) => ({ label: b.label, value: b.n, tip: [{ v: plural(b.n, 'submissão', 'submissões'), l: b.full }] })), 200);
+  $('#dailyTitle').textContent = monthly ? 'Submissões por mês' : 'Submissões por dia';
+  const basis = s.dayBasis === 'interview' ? 'pela data de recolha' : 'pela data de receção';
+  const left = [s.refusals && plural(s.refusals, 'recusa', 'recusas'), s.oddDates && `${NF.format(s.oddDates)} com data improvável`].filter(Boolean);
+  $('#dailySub').textContent = !s.count ? 'Ainda sem submissões' : (s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}, ${basis}` : 'Sem datas') + (left.length ? ` · não contam ${left.join(' e ')}` : '');
+  tables.daily = () => ({ head: [monthly ? 'Mês' : 'Dia', 'Submissões'], rows: bars.map((b) => [b.full, NF.format(b.n)]) });
   const people = $('#people');
   if (!s.perPerson.length) { people.textContent = ''; people.append(el('p', 'muted', 'As submissões foram enviadas sem nome de conta do KoboToolbox.')); return; }
   hbars(people, s.perPerson.map((p) => ({ label: person(p.who), value: p.n, display: NF.format(p.n), tip: [{ v: plural(p.n, 'submissão', 'submissões'), l: person(p.who) }] })));
@@ -385,7 +401,7 @@ function renderQuestions(a, n) {
     const head = el('summary');
     head.append(el('b', null, title), count);
     const grid = el('div', 'qgrid');
-    questionCards(grid, items, n, RESPONDENTS);
+    questionCards(grid, items, n, SUBMISSIONS);
     box.append(head, grid);
     box.addEventListener('toggle', labelToggle);
     host.append(box);
@@ -454,9 +470,19 @@ function showTheme(section) {
 
 // Who the percentages are about. In a repeat group a blank is often a skipped question (an age limit,
 // for example), so it is not reported as a missing answer.
-const RESPONDENTS = { one: 'inquirido', many: 'inquiridos', base: '% de inquiridos', blank: 'sem resposta', blankRow: NO_ANSWER };
+// One submission can be an interview, a household or a group session, so it is never called a person.
+const SUBMISSIONS = { one: 'submissão', many: 'submissões', base: '% das submissões com resposta' };
 const PEOPLE = { one: 'pessoa', many: 'pessoas', base: '% das pessoas com resposta', blank: 'não abrangidas ou sem resposta', blankRow: '(não abrangidas ou sem resposta)' };
 const ENTRIES = { one: 'registo', many: 'registos', base: '% dos registos com resposta', blank: 'não abrangidos ou sem resposta', blankRow: '(não abrangidos ou sem resposta)' };
+
+// A required question is blank only when it was not asked: skipped by the form, or newer than the submission.
+function blankText(unit, q, n) {
+  if (unit !== SUBMISSIONS) return { text: `${NF.format(n)} ${unit.blank}`, row: unit.blankRow };
+  const { conditional, required } = state.form.logic.get(q.path);
+  if (!conditional) return { text: `${NF.format(n)} sem resposta`, row: NO_ANSWER };
+  const why = required ? 'não foi feita' : 'não foi feita ou ficou sem resposta';
+  return { text: `${why} em ${NF.format(n)}`, row: `(${why})` };
+}
 
 function questionCards(host, items, n, unit) {
   for (const item of items) {
@@ -475,17 +501,18 @@ function questionCards(host, items, n, unit) {
     card.append(head, body, tv);
     if (item.kind === 'freq') {
       const r = item.result;
-      titles.append(el('p', null, `${r.multiple ? 'Resposta múltipla · ' : ''}${unit.base} · ${NF.format(r.answered)} ${unit === RESPONDENTS ? 'responderam' : 'com resposta'}${r.blank ? `, ${NF.format(r.blank)} ${unit.blank}` : ''}`));
+      const missing = blankText(unit, q, r.blank);
+      titles.append(el('p', null, `${r.multiple ? 'Resposta múltipla · ' : ''}${unit.base} · ${NF.format(r.answered)} com resposta${r.blank ? `, ${missing.text}` : ''}`));
       const rows = r.rows.slice().sort((x, y) => y.n - x.n);
       hbars(body, rows.map((x) => ({ label: x.label, value: x.n, display: pct(x.pct), tip: [{ v: plural(x.n, unit.one, unit.many), l: `${x.label} · ${pct(x.pct)}` }] })));
-      tableToggle(btn, tv, () => ({ head: ['Resposta', 'N.º', '%'], rows: rows.map((x) => [x.label, NF.format(x.n), pct(x.pct)]).concat(r.blank ? [[unit.blankRow, NF.format(r.blank), '']] : []) }));
+      tableToggle(btn, tv, () => ({ head: ['Resposta', 'N.º', '%'], rows: rows.map((x) => [x.label, NF.format(x.n), pct(x.pct)]).concat(r.blank ? [[missing.row, NF.format(r.blank), '']] : []) }));
     } else {
       const r = item.result;
-      titles.append(el('p', null, `Número · ${NF.format(r.n)} de ${NF.format(n)} ${unit === RESPONDENTS ? 'responderam' : 'com resposta'}`));
+      titles.append(el('p', null, `Número · ${NF.format(r.n)} de ${NF.format(n)} com resposta`));
       const grid = el('dl', 'stats');
       for (const [k, v] of [['Média', r.mean], ['Mediana', r.median], ['Desvio-padrão', r.sd], ['Mínimo', r.min], ['1.º quartil', r.q1], ['3.º quartil', r.q3], ['Máximo', r.max]]) {
         const cell = el('div');
-        cell.append(el('dt', null, k), el('dd', null, r.n ? num(v) : '–'));
+        cell.append(el('dt', null, k), el('dd', null, r.n ? figure(v, r.decimals) : '–'));
         grid.append(cell);
       }
       body.append(grid);
@@ -521,7 +548,7 @@ function describeMembers(groups) {
   const names = groups.map((g) => `«${g.repeat.label}»`).join(', ');
   const household = groups.some(isHousehold) ? 'Um agregado familiar é o conjunto das pessoas que vivem e comem habitualmente na mesma casa. ' : '';
   const unit = groups.every((g) => g.pyramid) ? 'pessoas' : 'registos';
-  $('#membersNote').textContent = `${household}Em cada entrevista podem ser registadas várias ${unit === 'pessoas' ? 'pessoas' : 'entradas'}, uma a uma (no formulário: ${names}). Por isso, aqui contam-se ${unit} e não entrevistas. As percentagens contam só quem tem resposta à pergunta.`;
+  $('#membersNote').textContent = `${household}Em cada submissão podem ser registadas várias ${unit === 'pessoas' ? 'pessoas' : 'entradas'}, uma a uma (no formulário: ${names}). Por isso, aqui contam-se ${unit} e não submissões. As percentagens contam só quem tem resposta à pergunta.`;
 }
 
 function renderRepeats(groups) {
@@ -603,7 +630,7 @@ function drawCross() {
   $('#crossHint').hidden = !!ready;
   $('#crossHint').textContent = answer && answer === group ? 'Escolha duas perguntas diferentes.' : 'Escolha as duas perguntas a cruzar.';
   if (!ready) return;
-  const r = crosstab(cross.subs, group, answer, state.form.choices);
+  const r = crosstab(cross.subs, group, answer, state.form.choices, placeQuestion(cross.subs, state.form));
   $('#crossBase').textContent = `${plural(r.n, 'submissão', 'submissões')} com resposta às duas perguntas` +
     (r.excluded ? ` · ${NF.format(r.excluded)} de fora, porque uma delas não foi feita ou ficou sem resposta` : '') + ' · percentagens por linha';
   crossTable($('#crossTable'), r, group.label);
@@ -657,13 +684,14 @@ function crossTest(host, r) {
       : 'O teste não encontrou uma diferença clara entre os grupos. Isso não prova que sejam iguais.'));
   const list = el('dl');
   for (const [k, v] of [
-    ['Teste', t.method === 'chi2' ? 'Qui-quadrado' : `Permutação, ${CROSS.shuffles} vezes`],
+    ['Teste', t.method === 'chi2' ? 'Qui-quadrado' : `Permutação${t.method === 'places' ? ' por local' : ''}, ${CROSS.shuffles} vezes`],
     ['Valor p', t.p < 0.001 ? '< 0,001' : NFP.format(t.p)],
     ['V de Cramér (corrigido)', NF2.format(t.v)],
     ['Qui-quadrado', NF2.format(t.chi2)],
     ['Graus de liberdade', NF.format(t.df)],
   ]) list.append(el('dt', null, k), el('dd', null, v));
   host.append(list);
+  if (t.method === 'places') host.append(el('p', 'note', `Cada local («${t.place}») tem quase sempre uma só resposta a «${t.fixed}». Por isso, o teste compara os ${NF.format(t.places)} locais e não as submissões uma a uma: com poucos locais, só uma diferença muito clara passa.`));
   if (t.method === 'shuffle') host.append(el('p', 'note', 'Há poucas respostas em algumas células para o qui-quadrado habitual. A página baralha as respostas e conta quantas vezes o acaso dá uma diferença igual ou maior.'));
 }
 
@@ -724,7 +752,7 @@ async function openMap() {
     const view = await createMap($('#mapCanvas'), {
       points: colouredPoints(),
       base: $('#mapBase').value,
-      describe: (p) => [p.day ? `Entrevista de ${fmtDay(p.day)}` : 'Entrevista sem data', p.answer].filter(Boolean),
+      describe: (p) => [p.day ? `Recolha de ${fmtDay(p.day)}` : 'Sem data', p.answer].filter(Boolean),
       onNotice: (text) => { if (mine === mapState.opening) $('#mapNotice').textContent = text; },
     });
     if (mine !== mapState.opening) { view.remove(); return; }
@@ -744,15 +772,18 @@ const CHECKS = {
   duplicates: { title: 'Possíveis duplicados', passed: 'Sem duplicados aparentes',
     text: () => `Mesma localização GPS e menos de ${LIMITS.duplicateMinutes} minutos entre uma e outra.`,
     why: (h) => `Parecida com ${h.twins.join(', ')}` },
+  dates: { title: 'Data de recolha improvável', passed: 'Datas de recolha plausíveis',
+    text: () => `Recolha mais de ${DATES.daysBefore} dias antes de chegar ao KoboToolbox, ou depois de lá chegar. Confirmar a data do tablet. Não contam no período nem no gráfico diário.`,
+    why: (h) => `Data no tablet: ${fmtDay(dayOf(h.start))}` },
   short: { title: 'Entrevistas muito curtas', passed: 'Durações normais',
-    text: (c) => `Menos de um quarto da duração mediana, que é de ${num(c.median)} minutos. As entrevistas recusadas ou quase vazias não contam.`,
+    text: (c) => `Menos de um quarto da duração mediana, que é de ${figure(c.median)} minutos. As entrevistas recusadas ou quase vazias não contam.`,
     why: (h) => `${NF1.format(h.minutes)} minutos` },
   required: { title: 'Perguntas obrigatórias sem resposta', passed: 'Perguntas obrigatórias respondidas',
     text: () => 'Só conta as perguntas feitas a toda a gente. Também pode ser uma resposta recolhida antes de a pergunta existir.',
     why: (h) => h.questions.join('; ') },
   outliers: { title: 'Valores fora do habitual', passed: 'Números dentro do habitual',
     text: () => 'Muito acima ou abaixo das outras respostas. Pode estar certo: confirmar se não houve erro de digitação.',
-    why: (h) => h.values.map((v) => `${v.label}: ${num(v.value)} (mediana ${num(v.median)})`).join('; ') },
+    why: (h) => h.values.map((v) => `${v.label}: ${figure(v.value, v.decimals)} (mediana ${figure(v.median, v.decimals)})`).join('; ') },
   gps: { title: 'Sem coordenadas GPS', passed: 'Todas com coordenadas', text: () => 'Não aparecem no mapa.', why: () => 'Sem coordenadas' },
   other: { title: '«Outro» sem especificação', passed: '«Outro» sempre especificado',
     text: () => 'Foi escolhida a opção «Outro», mas falta dizer qual.', why: (h) => h.questions.join('; ') },

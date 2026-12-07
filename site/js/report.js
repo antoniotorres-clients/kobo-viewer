@@ -2,7 +2,7 @@
 // with a reference such as Q12.3, and writes the reference instead of the figure. The page puts the
 // figure in, so every number in the report comes from the data.
 // Pure functions: no DOM, no network.
-import { analyse, analyseRepeats } from './analysis.js';
+import { analyse, analyseRepeats, figure } from './analysis.js';
 import { hideContacts, listsPeople, namesSomeone } from './anonymise.js';
 import { keyFindings, FINDINGS } from './findings.js';
 import { groupedAnswers, openQuestions } from './themes.js';
@@ -33,7 +33,7 @@ export function surveyData(subs, form) {
       const id = `Q${++q}`;
       out.push(`${id}. ${question.label} [${form.sections.get(question.path)?.label ?? 'no section'}; ${kind === 'num' ? 'number' : result.multiple ? 'several answers allowed' : 'one answer'}; answered by ${base} of ${total} ${unit}]`);
       if (kind === 'num') {
-        facts.set(id, { text: NF1.format(result.median), tip: `${question.label} Mediana de ${base} respostas` });
+        facts.set(id, { text: figure(result.median, result.decimals), tip: `${question.label} Mediana de ${base} respostas` });
         out.push(`  ${id} median ${result.median}, middle half ${result.q1} to ${result.q3}, range ${result.min} to ${result.max}`);
         continue;
       }

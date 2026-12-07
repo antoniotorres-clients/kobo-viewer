@@ -1,4 +1,5 @@
 // Two questions crossed, with a test of association. Pure functions: no DOM, no network.
+import { mentions } from './analysis.js';
 
 export const CROSS = {
   minTest: 20,      // submissions with both answers; below it only the table is shown
@@ -8,7 +9,10 @@ export const CROSS = {
   maxGroups: 20,
   maxText: 40,
   minPerGroup: 5,   // on average
+  perPlace: 3,      // answers per place, on average, for a question to say where an interview was made
+  fixed: 0.9,       // how well the place must predict an answer for it to belong to the place
 };
+export const PLACE = ['bairro', 'aldeia', 'localidade', 'comuna', 'municipio', 'village', 'locality', 'community', 'comunidade', 'district', 'distrito'];
 
 const isBlank = (v) => v === undefined || v === null || String(v).trim() === '';
 const tidy = (v) => String(v).trim().replace(/\s+/g, ' ');
@@ -56,8 +60,93 @@ export function groupLabels(subs, q, choices = {}) {
   return subs.map((s) => labels.get(keyOf(s, q)) ?? null);
 }
 
+/* ---------- answers that belong to the place, such as urban or rural ---------- */
+// Forty interviews in two villages say little about rural areas in general: people in one village are
+// alike. When a question has the same answer all over each place, the places are compared, not the interviews.
+
+const tally = (keys) => keys.reduce((m, k) => m.set(k, (m.get(k) || 0) + 1), new Map());
+const mostCommon = (counts) => [...counts].reduce((a, b) => (b[1] > a[1] ? b : a));
+
+// The question that tells places apart best, or null.
+export function placeQuestion(subs, form) {
+  let best = null;
+  for (const q of form.questions) {
+    if (q.inRepeat || (q.type !== 'select_one' && q.type !== 'text') || q.label.trim().split(/\s+/).length > 5 || !mentions(q, PLACE)) continue;
+    const keys = subs.map((s) => keyOf(s, q)).filter((k) => k !== null);
+    const places = new Set(keys).size;
+    if (places > 1 && keys.length >= subs.length * 0.8 && keys.length >= places * CROSS.perPlace && places > (best?.places ?? 0)) best = { q, places };
+  }
+  return best?.q ?? null;
+}
+
+// The answer of each place to q, or null when q varies inside the places. A question with one very common
+// answer does not count: the place has to add something to the overall share (Goodman and Kruskal's lambda).
+export function answerByPlace(subs, q, place) {
+  if (!place || q === place) return null;
+  const both = subs.filter((s) => keyOf(s, q) !== null && keyOf(s, place) !== null);
+  if (!both.length) return null;
+  const inPlace = new Map();
+  for (const s of both) inPlace.set(keyOf(s, place), [...(inPlace.get(keyOf(s, place)) ?? []), keyOf(s, q)]);
+  const top = new Map([...inPlace].map(([k, answers]) => [k, mostCommon(tally(answers))]));
+  const overall = mostCommon(tally(both.map((s) => keyOf(s, q))))[1];
+  const right = sum([...top.values()].map(([, n]) => n));
+  if (both.length === overall || (right - overall) / (both.length - overall) < CROSS.fixed) return null;
+  const answers = new Map([...top].map(([k, [answer]]) => [k, answer]));
+  const groups = new Set(answers.values()).size;
+  // One place in each group: comparing communes is then comparing their villages, which is fine.
+  return groups > 1 && (answers.size > groups || !mentions(q, PLACE)) ? answers : null;
+}
+
+// Permutation test that shuffles whole places. valueOf gives the other answer of a submission, or null.
+export function placesP(subs, place, answers, valueOf) {
+  const cols = new Map();
+  const rows = new Map();
+  for (const s of subs) {
+    const at = keyOf(s, place);
+    const value = valueOf(s);
+    if (value === null || !answers.has(at)) continue;
+    if (!cols.has(value)) cols.set(value, cols.size);
+    if (!rows.has(at)) rows.set(at, []);
+    rows.get(at)[cols.get(value)] = (rows.get(at)[cols.get(value)] || 0) + 1;
+  }
+  const table = [...rows.values()].map((r) => Array.from({ length: cols.size }, (_, j) => r[j] || 0));
+  const codes = [...new Set([...rows.keys()].map((k) => answers.get(k)))];
+  const labels = [...rows.keys()].map((k) => codes.indexOf(answers.get(k)));
+  const colSums = [...cols.values()].map((j) => sum(table.map((r) => r[j])));
+  const n = sum(colSums);
+  const statistic = () => {
+    const cells = codes.map(() => colSums.map(() => 0));
+    table.forEach((r, i) => r.forEach((c, j) => { cells[labels[i]][j] += c; }));
+    return n * (sum(cells.map((r) => { const total = sum(r); return sum(r.map((c, j) => (c * c) / (total * colSums[j]))); })) - 1);
+  };
+  const real = statistic();
+  const random = generator(20261206);
+  let hits = 0;
+  for (let round = 0; round < CROSS.shuffles; round++) {
+    for (let i = labels.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [labels[i], labels[j]] = [labels[j], labels[i]];
+    }
+    if (statistic() >= real - 1e-7 * Math.max(1, real)) hits++;
+  }
+  return { p: (hits + 1) / (CROSS.shuffles + 1), places: rows.size };
+}
+
+// The test of a crosstab, by places when one of the two questions belongs to them.
+function testOf(subs, group, answer, counts, place) {
+  const test = association(counts);
+  if (!test.method || group === place || answer === place) return test;
+  for (const [q, other] of [[group, answer], [answer, group]]) {
+    const answers = answerByPlace(subs, q, place);
+    if (!answers) continue;
+    const { p, places } = placesP(subs, place, answers, (s) => keyOf(s, other));
+    return { ...test, method: 'places', p, places, fixed: q.label, place: place.label, significant: p < CROSS.alpha };
+  }
+  return test;
+}
+
 // Rows are the groups, columns the answers compared. Only submissions that answered both count.
-export function crosstab(subs, group, answer, choices = {}) {
+export function crosstab(subs, group, answer, choices = {}, place = null) {
   const both = subs.filter((s) => keyOf(s, group) !== null && keyOf(s, answer) !== null);
   const rows = categories(both, group, choices[group.list] || []);
   const cols = categories(both, answer, choices[answer.list] || []);
@@ -67,7 +156,7 @@ export function crosstab(subs, group, answer, choices = {}) {
   for (const s of both) counts[rowAt.get(keyOf(s, group))][colAt.get(keyOf(s, answer))]++;
   return {
     n: both.length, excluded: subs.length - both.length,
-    rows: rows.map((r) => r.label), cols: cols.map((c) => c.label), counts, test: association(counts),
+    rows: rows.map((r) => r.label), cols: cols.map((c) => c.label), counts, test: testOf(both, group, answer, counts, place),
   };
 }
 
