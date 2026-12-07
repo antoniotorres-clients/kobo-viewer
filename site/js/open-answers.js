@@ -2,7 +2,7 @@
 import { $, el, NF } from './charts.js';
 import { madeBy, quote } from './insights.js';
 import { projectContext } from './report.js';
-import { groupedAnswers, openQuestions, readThemes, themesInput, THEMES_SCHEMA, THEMES_TASK } from './themes.js';
+import { groupedAnswers, openQuestions, readThemes, themesInput, themesStep, THEMES_SCHEMA, THEMES_TASK } from './themes.js';
 
 const QUOTES = 3;
 let tools = null;
@@ -37,7 +37,7 @@ function runAnswers() {
   if (!o) return;
   const { answers, left } = groupedAnswers(current.subs, o.question);
   tools.run({ name: resultName(o.question), button: $('#openRun'), error: $('#openError'), draw: drawAnswers,
-    request: { task: THEMES_TASK, schema: THEMES_SCHEMA, input: inputFor(o.question, answers) },
+    request: { task: THEMES_TASK, schema: THEMES_SCHEMA, input: inputFor(o.question, answers) }, reading: 'A IA está a ler as respostas', step: themesStep,
     read: (reply) => { const r = readThemes(reply, answers); return r && { ...r, count: o.answers, left }; } });
 }
 

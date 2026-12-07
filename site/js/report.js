@@ -104,6 +104,14 @@ const REPORT = { findings: list({ title: text, text, meaning: text, quotes: { ty
   limits: { type: 'array', items: text }, headline: text, summary: text };
 export const REPORT_SCHEMA = { type: 'object', additionalProperties: false, required: Object.keys(REPORT), properties: REPORT };
 
+// What the AI is writing, from the part of its JSON reply that has arrived. Null before the first finding.
+export function reportStep(partial) {
+  const keys = [...partial.matchAll(/[{,]\s*"(title|actions|limits|headline|summary)"\s*:/g)].map((m) => m[1]);
+  const last = keys.at(-1);
+  if (last === 'title') return `A escrever a conclusão ${keys.filter((k) => k === 'title').length}`;
+  return { actions: 'A escrever o que fazer', limits: 'A escrever os cuidados na leitura', headline: 'A escrever o resumo', summary: 'A escrever o resumo' }[last] ?? null;
+}
+
 // Splits a text into plain strings and figures. A percentage typed by the AI is marked as unchecked.
 export function withFigures(raw, facts) {
   const parts = [];

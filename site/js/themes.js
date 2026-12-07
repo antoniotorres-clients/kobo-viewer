@@ -57,6 +57,13 @@ export function themesInput(question, answers, context) {
   return `${context}\n\n<question>${question.label}</question>\n\n<answers>\n${answers.map((a, i) => `${i + 1}. ${a.text}${a.n > 1 ? ` (${a.n} people)` : ''}`).join('\n')}\n</answers>`;
 }
 
+// What the AI is writing, from the part of its JSON reply that has arrived. Null before the first theme.
+export function themesStep(partial) {
+  const keys = [...partial.matchAll(/[{,]\s*"(name|summary|meaning)"\s*:/g)].map((m) => m[1]);
+  if (!keys.length) return null;
+  return keys.at(-1) === 'name' ? `A escrever o tema ${keys.filter((k) => k === 'name').length}` : 'A escrever o resumo';
+}
+
 // Keeps only answer numbers that were sent, and counts people. Returns null when there is no usable theme.
 export function readThemes(reply, answers) {
   const total = answers.reduce((t, a) => t + a.n, 0);
