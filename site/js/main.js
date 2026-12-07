@@ -12,7 +12,8 @@ import { crossQuestions, crosstab, CROSS } from './crosstab.js';
 import { createMap } from './map.js';
 import { initInsights, renderInsights } from './insights.js';
 import * as db from './store.js';
-import { classifyProjects, knownStates, shownCount } from './projects.js';
+import { classifyProjects, knownStates, lastArrival } from './projects.js';
+import { initProjectList, showProjects, showLoading, markOpen } from './project-list.js';
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
 
 const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project', known: 'kc.known' };
@@ -61,35 +62,6 @@ function setBusy(on) {
 
 /* ---------- connect and projects ---------- */
 const getKnown = () => safe(() => JSON.parse(localStorage.getItem(KEYS.known) || '{}'), {}) || {};
-const TAG = { archived: 'Arquivado no Kobo', deleted: 'Apagado do Kobo', draft: 'Rascunho' };
-
-function describe(p) {
-  const local = p.hasLocal ? 'cópia local guardada' : 'sem cópia local';
-  switch (p.state) {
-    case 'deployed': return `${p.last ? `Última a ${fmtTime(p.last)} · ` : 'Ainda sem submissões · '}${local}`;
-    case 'archived': return `Já não recebe respostas · ${local}`;
-    case 'deleted': return 'Só existe nesta cópia local';
-    case 'draft': return 'Ainda não publicado · sem dados';
-    default: return `Cópia guardada a ${fmtTime(p.savedAt)} · estado no Kobo por confirmar`;
-  }
-}
-
-function projectButton(p) {
-  const b = el('button', 'pcard' + (p.state === 'deployed' || p.state === 'unknown' ? '' : ' dim'));
-  b.type = 'button';
-  const sub = el('span');
-  if (TAG[p.state]) sub.append(el('em', `tag ${p.state}`, TAG[p.state]));
-  sub.append(document.createTextNode(describe(p)));
-  const { n, source } = shownCount(p);
-  const top = el('div', 'ptop');
-  const count = el('div', 'pcount');
-  count.append(el('strong', null, NF.format(n)), el('small', null, source === 'kobo' ? (n === 1 ? 'submissão' : 'submissões') : 'na cópia local'));
-  count.title = source === 'kobo' ? 'Submissões no KoboToolbox' : 'Submissões guardadas neste computador';
-  top.append(el('b', null, p.name), count);
-  b.append(top, sub);
-  b.addEventListener('click', () => openProject(p.uid));
-  return b;
-}
 
 async function renderProjects() {
   let local = [];
@@ -99,16 +71,7 @@ async function renderProjects() {
     local = local.map((l, i) => ({ ...l, count: counts[i] }));
   } catch (e) { toast(e.message); }
   if (state.remote) safe(() => localStorage.setItem(KEYS.known, JSON.stringify(knownStates(state.remote, local, getKnown()))));
-  const { active, other } = classifyProjects(state.remote, local, getKnown());
-  const host = $('#activeList');
-  host.textContent = '';
-  if (!active.length) host.append(el('p', 'muted', state.remote ? 'Não há projetos publicados nesta conta.' : 'Ligue-se para ver os seus projetos.'));
-  for (const p of active) host.append(projectButton(p));
-  const otherHost = $('#otherList');
-  otherHost.textContent = '';
-  for (const p of other) otherHost.append(projectButton(p));
-  $('#moreCount').textContent = `(${NF.format(other.length)})`;
-  $('#moreProjects').hidden = !other.length;
+  showProjects(classifyProjects(state.remote, local, getKnown()), { connected: !!state.remote, open: state.uid });
 }
 
 const syncable = (a) => a.has_deployment === true || a.deployment_status === 'deployed' || a.deployment_status === 'archived';
@@ -122,9 +85,7 @@ async function connect(e) {
   $('#token').value = '';
   $('#token').placeholder = token ? 'Token guardado neste navegador' : '';
   setBusy(state.busy);
-  const host = $('#activeList');
-  host.textContent = '';
-  host.append(el('p', 'muted', 'A carregar projetos…'));
+  showLoading();
   try {
     state.remote = await client().listAssets();
   } catch (err) {
@@ -137,6 +98,7 @@ async function connect(e) {
 async function openProject(uid) {
   state.uid = uid;
   safe(() => localStorage.setItem(KEYS.project, uid));
+  markOpen(uid);
   setBusy(state.busy);
   try {
     const saved = await db.latestForm(uid);
@@ -157,9 +119,9 @@ async function syncProject(kc, uid, label = '') {
   await db.saveForm(asset, syncedAt);
   setStatus(`${label}A descarregar submissões…`);
   const pulled = await kc.pullAll(uid, (got, total) => setStatus(`${label}A descarregar submissões… ${NF.format(got)} de ${NF.format(total)}`));
-  // Keep the project card in step with what was just read, without another request.
+  // Keep the project list in step with what was just read, without another request.
   const listed = state.remote?.find((a) => a.uid === uid);
-  if (listed) listed.deployment__submission_count = pulled.length;
+  if (listed) Object.assign(listed, { deployment__submission_count: pulled.length, deployment__last_submission_time: lastArrival(pulled) });
   const existing = await db.getRecords(uid);
   const { changed, counts } = mergePull(existing, pulled, uid, syncedAt);
   await db.putRecords(changed);
@@ -896,6 +858,7 @@ const tables = {};
 function start() {
   initTooltip();
   initInsights();
+  initProjectList(openProject);
   $('#relay').value = getRelay();
   if (getToken()) $('#token').placeholder = 'Token guardado neste navegador';
   $('#remember').checked = !!safe(() => localStorage.getItem(KEYS.token));

@@ -1,7 +1,7 @@
 // Project list classification: active first, archived/deleted/draft collapsed, local copies kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyProjects, knownStates, koboState, shownCount } from '../site/js/projects.js';
+import { classifyProjects, knownStates, koboState, lastArrival, projectGroups, shownCount } from '../site/js/projects.js';
 
 const remote = [
   { uid: 'aB', name: 'Beta', deployment_status: 'deployed', deployment__submission_count: 12 },
@@ -57,4 +57,42 @@ test('state falls back to has_deployment when deployment_status is absent', () =
   assert.equal(koboState({ has_deployment: true }), 'deployed');
   assert.equal(koboState({ has_deployment: true, deployment__active: false }), 'archived');
   assert.equal(koboState({}), 'draft');
+});
+
+test('offline, an active project shows the submissions of its local copy', () => {
+  const { active } = classifyProjects(null, [{ uid: 'aA', name: 'Alfa', savedAt: 't1', count: 30 }], { aA: 'deployed' });
+  assert.deepEqual(shownCount(active[0]), { n: 30, source: 'local' });
+  assert.deepEqual(projectGroups({ active, other: [] }).active.map((g) => g.key), ['local']);
+});
+
+const now = Date.parse('2026-12-07T12:00:00Z');
+const asset = (uid, name, last, count = 5, status = 'deployed') => ({ uid, name, deployment_status: status, deployment__submission_count: count, deployment__last_submission_time: last });
+const many = classifyProjects([
+  asset('old', 'Água em Menongue', '2026-03-06T15:00:00Z'),
+  asset('week1', 'Aldeia 10', '2026-12-01T09:00:00Z'),
+  asset('week2', 'Aldeia 2', '2026-12-07T09:00:00Z'),
+  asset('month', 'Saúde', '2026-11-20T09:00:00Z'),
+  asset('none', 'Novo', null, 0),
+  asset('undated', 'Sem data', null, 3),
+  asset('arch', 'Agua antiga', '2026-12-06T09:00:00Z', 5, 'archived'),
+], []);
+const shape = (groups) => groups.map((g) => [g.key, g.projects.map((p) => p.uid)]);
+
+test('active projects are grouped by last submission, newest first', () => {
+  const g = projectGroups(many, '', now);
+  assert.deepEqual(shape(g.active), [['week', ['week2', 'week1']], ['month', ['month']], ['older', ['old', 'undated']], ['empty', ['none']]]);
+  assert.deepEqual(shape(g.other), [['archived', ['arch']]]);
+});
+
+test('the search ignores accents and case, needs every word and covers the other projects', () => {
+  const g = projectGroups(many, 'AGUA', now);
+  assert.deepEqual([shape(g.active), shape(g.other)], [[['older', ['old']]], [['archived', ['arch']]]]);
+  assert.deepEqual(shape(projectGroups(many, 'menongue água', now).active), [['older', ['old']]]);
+  assert.deepEqual(projectGroups(many, 'xyz', now), { active: [], other: [] });
+});
+
+test('the last arrival is the newest _submission_time, read as UTC', () => {
+  assert.equal(lastArrival([{ _submission_time: '2026-03-06T15:00:00' }, { _submission_time: '2026-03-07T08:00:00' }, {}]), '2026-03-07T08:00:00Z');
+  assert.equal(lastArrival([{ _submission_time: '2026-03-06T15:00:00Z' }]), '2026-03-06T15:00:00Z');
+  assert.equal(lastArrival([]), null);
 });

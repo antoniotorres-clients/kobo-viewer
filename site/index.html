@@ -45,7 +45,7 @@
   <section class="block" id="connect">
     <div class="shead"><div><h2>Ligação</h2><p>Cole uma vez o seu token da API do KoboToolbox. A página mostra os seus projetos e guarda neste computador uma cópia datada de cada submissão.</p></div></div>
     <div class="g">
-      <form class="card s6" id="connectForm" autocomplete="off">
+      <form class="card s5" id="connectForm" autocomplete="off">
         <label class="f" for="relay">Endereço da ponte</label>
         <input class="in" id="relay" type="url" inputmode="url" placeholder="https://kobo-relay.example.workers.dev" required>
         <p class="help">A pequena ponte entre esta página e o KoboToolbox. Não guarda nada.</p>
@@ -56,9 +56,12 @@
         <div class="row"><button class="btn primary" type="submit">Ligar</button><button class="btn" id="forget" type="button">Esquecer token</button></div>
         <div class="error" id="connectError" role="alert" hidden></div>
       </form>
-      <div class="card s6">
-        <div class="qhead">Projetos ativos</div>
+      <div class="card s7">
+        <div class="phead"><h3>Projetos ativos</h3><span id="activeCount"></span></div>
+        <input class="in" id="psearch" type="search" placeholder="Pesquisar projetos" aria-label="Pesquisar projetos" autocomplete="off" hidden>
+        <p class="muted" id="pfound" role="status"></p>
         <div class="plist" id="activeList"><p class="muted">Ligue-se para ver os seus projetos.</p></div>
+        <p class="pkey" id="pkey" hidden><i class="saved" aria-hidden="true"></i>com cópia neste computador</p>
         <details class="more" id="moreProjects" hidden>
           <summary>Arquivados, apagados e rascunhos <span id="moreCount"></span></summary>
           <p class="help">As cópias locais destes projetos continuam guardadas neste computador e podem ser abertas e exportadas.</p>
