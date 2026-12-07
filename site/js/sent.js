@@ -4,7 +4,7 @@ import { $, el } from './charts.js';
 
 const DATA = {
   project: ['O projeto', 'O nome e os textos do formulário, como o consentimento. Dizem à IA o que é o estudo.'],
-  what_the_researcher_wants_to_know: ['O que quer saber', 'O que escreveu na caixa «O que quer saber?».'],
+  what_the_researcher_wants_to_know: ['O que queres saber', 'O que escreveste na caixa «O que queres saber?».'],
   results: ['Resultados calculados pela página', 'Cada resultado tem uma referência, como Q12.3. A IA escreve a referência e a página põe o número.'],
   differences_between_groups: ['Diferenças entre grupos, calculadas pela página', 'No máximo 20, e só as que passam o teste estatístico.'],
   open_answers: ['Respostas dos inquiridos (não são da IA)', 'O que foi escrito nas perguntas abertas, no trabalho de campo. As respostas iguais vão juntas, e o número entre parênteses diz quantas vezes foram dadas.'],
@@ -50,8 +50,8 @@ function drawRequest(host, sent) {
 }
 
 const KINDS = {
-  general: { button: 'Analisar inquérito', data: 'Os resultados calculados pela página, as respostas abertas, os textos do formulário e o que escreveu em «O que quer saber?».' },
-  answers: { button: 'Analisar respostas', data: 'As respostas à pergunta escolhida, os textos do formulário e o que escreveu em «O que quer saber?».' },
+  general: { button: 'Analisar inquérito', data: 'Os resultados calculados pela página, as respostas abertas, os textos do formulário e o que escreveste em «O que queres saber?».' },
+  answers: { button: 'Analisar respostas', data: 'As respostas à pergunta escolhida, os textos do formulário e o que escreveste em «O que queres saber?».' },
 };
 
 function fill(kind, title, intro, sent) {
@@ -70,7 +70,7 @@ function open() {
 
 // The request that the button would send now. `nextShown` says which one is open, so that new data redraws it.
 export function showNext(kind, sent) {
-  fill(kind, 'O que vai ser enviado à IA', `Isto só é enviado quando carregar em «${KINDS[kind].button}».`, sent);
+  fill(kind, 'O que vai ser enviado à IA', `Isto só é enviado quando carregares em «${KINDS[kind].button}».`, sent);
   $('#sent').dataset.next = kind;
   open();
 }
@@ -78,7 +78,7 @@ export const nextShown = () => ($('#sent').open && $('#sent').dataset.next) || n
 
 // Under an analysis: opens the request that produced it, and names the model that answered.
 export function sentLink(kind, { sent, model }) {
-  if (!sent) return el('p', 'note noprint', 'O pedido enviado à IA para esta análise não ficou guardado neste navegador. Repita a análise para o ver.');
+  if (!sent) return el('p', 'note noprint', 'O pedido enviado à IA para esta análise não ficou guardado neste navegador. Repete a análise para o ver.');
   const link = el('button', 'textbtn', 'O que foi enviado à IA?');
   link.type = 'button';
   link.setAttribute('aria-haspopup', 'dialog');

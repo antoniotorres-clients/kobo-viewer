@@ -161,7 +161,7 @@ export function initReport() {
       $('#print').close();
     } catch {
       clear();
-      $('#printError').textContent = 'Não foi possível preparar o relatório. Se escolheu o mapa, espere que acabe de carregar ou tire-o da lista.';
+      $('#printError').textContent = 'Não foi possível preparar o relatório. Se escolheste o mapa, espera que acabe de carregar ou tira-o da lista.';
       $('#printError').hidden = false;
     } finally {
       $('#printRun').disabled = false;

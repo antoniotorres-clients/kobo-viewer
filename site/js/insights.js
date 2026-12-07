@@ -59,7 +59,7 @@ function showSpent() {
   $('#costProject').textContent = view.uid ? showCost(spent?.projects?.[view.uid] ?? 0) : '–';
   $('#costTotal').textContent = showCost(totalCost(spent));
   const from = spent ? `desde ${new Date(spent.since).toLocaleDateString('pt-PT')}` : 'a contar da próxima análise';
-  $('#costNote').textContent = `Estimativa em dólares, ${from}, neste navegador. O valor certo está na sua conta do fornecedor.`;
+  $('#costNote').textContent = `Estimativa em dólares, ${from}, neste navegador. O valor certo está na tua conta do fornecedor.`;
 }
 
 const duration = (ms) => {
@@ -94,7 +94,7 @@ async function run({ name, button, error, request, reading, step, read, draw }) 
   const key = getKey(provider);
   if (!key) {
     openSettings('#aiKey');
-    toast('Cole primeiro a chave da API.');
+    toast('Cola primeiro a chave da API.');
     return;
   }
   const { uid } = view;
@@ -116,12 +116,12 @@ async function run({ name, button, error, request, reading, step, read, draw }) 
   const progress = showProgress(button, reading, getSaved(timeName(provider, button)));
   try {
     const result = read(await ask(provider, key, request, (text) => progress.say(step(text) ?? reading), charge));
-    if (!result) throw new Error('A resposta da IA não trouxe uma análise utilizável. Tente de novo.');
+    if (!result) throw new Error('A resposta da IA não trouxe uma análise utilizável. Tenta de novo.');
     const kept = { ...result, provider: PROVIDERS[provider].label, at: new Date().toISOString(), cost, model, sent: describeRequest(provider, request) };
     results.set(name, kept);
     save(timeName(provider, button), progress.elapsed());
     // The request can be long. Without space for it, the analysis is kept alone.
-    if (!save(name, kept) && !save(name, { ...kept, sent: undefined })) toast('O navegador não tem espaço para guardar a análise. Fica visível até fechar a página.');
+    if (!save(name, kept) && !save(name, { ...kept, sent: undefined })) toast('O navegador não tem espaço para guardar a análise. Fica visível até fechares a página.');
   } catch (err) {
     if (view.uid === uid) {
       error.textContent = err.message;
@@ -170,8 +170,8 @@ export function quote({ text, n }) {
 export const madeBy = (r, now, data, unit) => [
   `Feita a ${new Date(r.at).toLocaleDateString('pt-PT')} por ${r.provider}, com ${NF.format(r.count)} ${unit}.`,
   el('span', 'noprint', typeof r.cost === 'number' ? ` Custo estimado: ${showCost(r.cost)}.` : ''),
-  now !== r.count ? ` Há agora ${NF.format(now)}: repita a análise para a atualizar.`
-    : r.data && r.data !== data ? ' Os dados mudaram desde então: repita a análise para a atualizar.' : '',
+  now !== r.count ? ` Há agora ${NF.format(now)}: convém repetir a análise.`
+    : r.data && r.data !== data ? ' Os dados mudaram desde então: convém repetir a análise.' : '',
 ];
 
 function drawReport() {
@@ -207,8 +207,8 @@ function drawReport() {
     host.append(el('h4', null, 'Cuidados na leitura'), list);
   }
   const note = el('p', 'note');
-  note.append(...madeBy(r, view.subs.length, r.data && fingerprint(surveyData(view.subs, view.form).text), 'submissões'), el('span', 'noprint', ' Passe o rato num número para ver de onde vem.'),
-    ' Os números a vermelho foram escritos pela IA. A interpretação é da IA: confirme-a antes de decidir.');
+  note.append(...madeBy(r, view.subs.length, r.data && fingerprint(surveyData(view.subs, view.form).text), 'submissões'), el('span', 'noprint', ' Passa o rato num número para ver de onde vem.'),
+    ' Os números a vermelho foram escritos pela IA. A interpretação é da IA e convém confirmá-la antes de decidir.');
   host.append(note, sentLink('general', r));
 }
 
@@ -251,7 +251,7 @@ export function initInsights() {
   $('#aiRemember').addEventListener('change', saveKey);
   $('#aiForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!saveKey()) { $('#aiKey').focus(); toast('Cole primeiro a chave da API.'); return; }
+    if (!saveKey()) { $('#aiKey').focus(); toast('Cola primeiro a chave da API.'); return; }
     closeSettings();
     toast('Chave guardada neste navegador.');
   });
