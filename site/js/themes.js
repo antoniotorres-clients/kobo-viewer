@@ -44,6 +44,14 @@ export const THEMES_TASK = `You are a senior social researcher. You read the ans
 - summary: two or three sentences with the main message, including any disagreement between people.
 - Write no figures: the page counts the answers itself.`;
 
+// THEMES_TASK in short, for the user. Never sent.
+export const THEMES_CRITERIA = [
+  'Encontrar os temas que as pessoas levantam, normalmente 3 a 7, escritos como mensagens concretas.',
+  'Pôr cada resposta nos temas que apoia claramente, normalmente um, e deixar de fora as que não dizem nada.',
+  'Resumir a mensagem principal, incluindo desacordos, e dizer o que implica para o projeto.',
+  'Não escrever números: é a página que conta as pessoas.',
+];
+
 export const THEMES_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['themes', 'summary', 'meaning'],
   properties: {
