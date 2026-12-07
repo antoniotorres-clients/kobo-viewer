@@ -16,6 +16,13 @@ button, input, select { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 .muted { color: var(--ink-2); }
 
+/* login screen */
+body.locked > :not(#gate) { display: none !important; }
+.gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.gate .card { width: min(340px, 100%); border-top: 4px solid var(--gold); }
+.gate .brand, .gate .in { margin-bottom: 18px; }
+.gate .btn { width: 100%; }
+
 /* header */
 header.top { background: #fff; border-bottom: 1px solid var(--beige); }
 .top .wrap { display: flex; align-items: center; gap: 12px 16px; min-height: 76px; padding-top: 12px; padding-bottom: 12px; }

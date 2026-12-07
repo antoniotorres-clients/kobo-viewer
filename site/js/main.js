@@ -18,6 +18,7 @@ import { initNav } from './nav.js';
 import { openReport, initReport } from './print.js';
 import { completeTable, csv, dataSheets, reviewSheet } from './export.js';
 import { workbook } from './xlsx.js';
+import { enter, leave } from './gate.js';
 import { initTour, startTour, tourSeen } from './tour.js';
 import * as db from './store.js';
 import { classifyProjects, knownStates, lastArrival } from './projects.js';
@@ -986,6 +987,7 @@ function start() {
   $('#connectForm').addEventListener('submit', connect);
   $('#forget').addEventListener('click', () => { disconnect(); toast('Token removido deste navegador.'); });
   $('#forgetAll').addEventListener('click', () => { disconnect(); forgetKeys(); toast('Token e chaves removidos deste navegador.'); });
+  $('#leaveBtn').addEventListener('click', leave);
   $('#pconnect').addEventListener('click', () => openSettings('#token'));
   initTour(() => openSettings('#token'));
   $('#tourBtn').addEventListener('click', () => { closeSettings(); startTour(!!state.remote || !!(getToken() && state.form)); }); // offline, a saved token and an open project are enough
@@ -1013,4 +1015,4 @@ function start() {
   if (last) openProject(last, true);
   else welcome();
 }
-start();
+enter(start);
