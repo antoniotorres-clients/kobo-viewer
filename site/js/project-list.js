@@ -73,7 +73,7 @@ export function showProjects(projects, { connected, open }) {
   draw();
 }
 
-export function showLoading() {
+export function showListLoading() {
   $('#pconnect').hidden = true;
   $('#activeList').replaceChildren(el('p', 'muted', 'A carregar projetos…'));
 }
