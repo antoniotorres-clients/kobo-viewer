@@ -53,7 +53,7 @@ jobs:
           mv js "js-$v"
           sed -i -e "s|href=\"css/app.css\"|href=\"css-$v/app.css\"|" -e "s|src=\"js/main.js\"|src=\"js-$v/main.js\"|" index.html
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
       # GitHub sometimes does not find the artifact uploaded seconds before (twice on 2026-12-07), so a
