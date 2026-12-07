@@ -73,3 +73,40 @@ test('no submissions and no sections are both fine', () => {
   assert.equal(keyFindings([{ ok: 'y' }], flat).themes[0].results.length, 1);
   assert.equal(keyFindings([{ ok: 'y' }], flat).themes[0].section, null);
 });
+
+/* ---------- answers as sentences, when there are few people or differences to tell ---------- */
+const names = (answers) => answers.map((r) => r.question.name);
+
+test('a small survey gets the clearest answer of each section, without the administrative ones', () => {
+  // 12 submissions cannot be compared by group. Projecto is tied (6 and 6), so it is left out.
+  const few = keyFindings(subs.slice(0, 12), form);
+  assert.equal(few.differences.list.length, 0);
+  assert.deepEqual(names(few.answers), ['treat']);
+  assert.deepEqual([few.answers[0].top.n, few.answers[0].base, few.answers[0].next], [12, 12, []]);
+  assert.deepEqual(names(keyFindings(subs.slice(0, 1), form).answers), ['treat', 'aware']);
+});
+
+test('answers only complete the other sentences, and never repeat a question already compared', () => {
+  const many = parseForm({ content: { survey: 'abcdef'.split('').flatMap((g) => group(g, `Tema ${g}`, [one('q', 'yn', `Pergunta ${g}?`)])), choices: options('yn', 'y', 'n') } });
+  assert.equal(keyFindings([Object.fromEntries('abcdef'.split('').map((g) => [`${g}/q`, 'y']))], many).answers.length, 4);
+  assert.ok(!names(found.answers).includes('pay'));
+});
+
+test('the next answer is named, a median stands in for a section with no clear answer, and a tie comes last', () => {
+  const mixed = (rows) => parseForm({ content: { survey: rows, choices: options('four', 'a', 'b', 'c', 'd') } });
+  const q = one('q', 'four', 'Fonte?');
+  const cans = { type: 'integer', name: 'cans', label: 'Bidões?' };
+  const data = ['a', 'a', 'a', 'b', 'b', 'c'].map((v, i) => ({ q: v, cans: String(i) }));
+  const [first, second] = keyFindings(data, mixed([q, cans])).answers;
+  assert.deepEqual([first.top.n, first.next.map((r) => [r.label, r.n])], [3, [['B', 2]]]);
+  assert.deepEqual([second.question.name, second.base, second.stats.median], ['cans', 6, 2.5]);
+  const tie = [{ q: 'a', cans: '4' }, { q: 'b', cans: '6' }];
+  assert.deepEqual(names(keyFindings(tie, mixed([q, cans])).answers), ['cans']);
+  assert.deepEqual(keyFindings(tie, mixed([q])).answers[0].tied.map((r) => r.label), ['A', 'B']);
+});
+
+test('a question that few answered is used only when there is no other, and open answers give none', () => {
+  const sparse = subs.slice(0, 12).map((s, i) => ({ _id: i, 'a/ok': 'y', ...(i < 3 ? { 'g/rare': 'a' } : {}) }));
+  assert.deepEqual(keyFindings(sparse, form).answers.map((r) => [r.question.name, r.base]), [['rare', 3]]);
+  assert.deepEqual(keyFindings([{ why: 'porque sim' }], parseForm({ content: { survey: [{ type: 'text', name: 'why', label: 'Porquê?' }] } })).answers, []);
+});
