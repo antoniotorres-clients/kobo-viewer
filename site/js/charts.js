@@ -156,7 +156,10 @@ export function drawTable(host, { head, rows }) {
 
 export function toast(msg) {
   let t = $('#toast');
-  if (!t) { t = el('div', 'toast'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  if (!t) { t = el('div', 'toast'); t.id = 'toast'; t.setAttribute('role', 'status'); }
+  // An open dialog covers the rest of the page, so the message goes inside it.
+  const host = $('dialog[open]') ?? document.body;
+  if (t.parentElement !== host) host.append(t);
   t.textContent = msg;
   t.classList.add('on');
   clearTimeout(t._h);
