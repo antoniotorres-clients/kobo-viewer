@@ -79,9 +79,9 @@ export const PROVIDERS = {
 };
 
 const PROBLEM = {
-  refused: 'O fornecedor recusou analisar estes dados. Experimente o outro fornecedor.',
-  cut: 'A resposta da IA veio incompleta. Tente de novo.',
-  failed: 'O fornecedor teve uma falha a meio da análise. Tente de novo.',
+  refused: 'O fornecedor recusou analisar estes dados. Experimenta o outro fornecedor.',
+  cut: 'A resposta da IA veio incompleta. Tenta de novo.',
+  failed: 'O fornecedor teve uma falha a meio da análise. Tenta de novo.',
 };
 
 // Reads the whole reply, and calls onText with the text written so far each time it grows.
@@ -122,10 +122,10 @@ export async function ask(provider, key, request, onText, onUsage) {
       credentials: 'omit', referrerPolicy: 'no-referrer' });
     body = await readStream(res.body, p.written, onText);
   } catch (err) {
-    throw new Error(err.name === 'TimeoutError' ? 'A análise demorou demasiado e foi interrompida.' : 'A ligação ao fornecedor falhou. Verifique a internet e tente de novo.');
+    throw new Error(err.name === 'TimeoutError' ? 'A análise demorou demasiado e foi interrompida.' : 'A ligação ao fornecedor falhou. Verifica a internet e tenta de novo.');
   }
   if (res.status === 401 || res.status === 403) throw new Error('O fornecedor não aceitou a chave da API.');
-  if (res.status === 429) throw new Error('O fornecedor recusou por limite de uso ou falta de saldo. Veja a sua conta ou tente mais tarde.');
+  if (res.status === 429) throw new Error('O fornecedor recusou por limite de uso ou falta de saldo. Vê a tua conta ou tenta mais tarde.');
   if (!res.ok) {
     let detail = '';
     try { detail = JSON.parse(body).error.message; } catch { /* no detail */ }

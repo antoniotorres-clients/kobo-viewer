@@ -35,7 +35,7 @@ export function withFigures(raw, facts, known = []) {
     if (!m[1] && isKnown(m[0], source.slice(end), known)) continue;
     parts.push(source.slice(at, m.index));
     at = end;
-    if (!m[1]) { parts.push({ text: m[0], tip: 'Número escrito pela IA: confirme-o nos quadros', unchecked: true }); continue; }
+    if (!m[1]) { parts.push({ text: m[0], tip: 'Número escrito pela IA: confirma-o nos quadros', unchecked: true }); continue; }
     m[1].split(/\s*[,;]\s*/).forEach((ref, i) => {
       if (i) parts.push('; ');
       parts.push(facts.get(ref) ?? { text: '(sem dados)', tip: `A IA citou um resultado que não existe: ${ref}`, unchecked: true });

@@ -70,9 +70,9 @@ test('the request shown is the request sent, whole and without the key', async (
   const context = projectContext(form, 'quem fica sem água');
   const requests = [
     [{ task: REPORT_TASK, criteria: REPORT_CRITERIA, schema: REPORT_SCHEMA, input: `${context}\n\n${surveyData(subs, form).text}` },
-      ['O projeto', 'O que quer saber', 'Resultados calculados pela página', 'Diferenças entre grupos, calculadas pela página', 'Respostas dos inquiridos (não são da IA)']],
+      ['O projeto', 'O que queres saber', 'Resultados calculados pela página', 'Diferenças entre grupos, calculadas pela página', 'Respostas dos inquiridos (não são da IA)']],
     [{ task: THEMES_TASK, criteria: THEMES_CRITERIA, schema: THEMES_SCHEMA, input: themesInput(why, groupedAnswers(subs, why).answers, context) },
-      ['O projeto', 'O que quer saber', 'A pergunta do formulário', 'Respostas dos inquiridos (não são da IA)']],
+      ['O projeto', 'O que queres saber', 'A pergunta do formulário', 'Respostas dos inquiridos (não são da IA)']],
   ];
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => { calls.push({ url, ...options }); throw new Error('offline'); });

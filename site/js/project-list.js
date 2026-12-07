@@ -52,7 +52,7 @@ function draw() {
   const shown = typed ? [...groups.active, ...groups.other] : groups.active;
   fill($('#activeList'), shown);
   fill($('#otherList'), typed ? [] : groups.other);
-  if (!active.length && !typed) $('#activeList').append(el('p', 'muted', view.connected ? 'Não há projetos publicados nesta conta.' : 'Ligue a sua conta para ver os seus projetos.'));
+  if (!active.length && !typed) $('#activeList').append(el('p', 'muted', view.connected ? 'Não há projetos publicados nesta conta.' : 'Liga a tua conta para ver os teus projetos.'));
   $('#pconnect').hidden = view.connected;
   const found = shown.reduce((n, g) => n + g.projects.length, 0);
   $('#pfound').textContent = !typed ? '' : found ? `${NF.format(found)} ${found === 1 ? 'projeto encontrado' : 'projetos encontrados'}` : 'Nenhum projeto com esse nome.';

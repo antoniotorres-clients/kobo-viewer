@@ -34,7 +34,7 @@ async function showStorage() {
 
 async function protect() {
   const kept = await navigator.storage.persist().catch(() => false);
-  toast(kept ? 'Cópia local protegida.' : 'O navegador não aceitou por agora. Junte esta página aos favoritos e tente de novo.');
+  toast(kept ? 'Cópia local protegida.' : 'O navegador não aceitou por agora. Junta esta página aos favoritos e tenta de novo.');
   showStorage();
 }
 

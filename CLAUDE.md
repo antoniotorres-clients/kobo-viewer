@@ -122,7 +122,8 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   "O que vai ser enviado à IA?" shows the whole next request, and "O que foi enviado à IA?" the one behind each analysis, kept in that
   browser without the API key. `tests/open-answers.test.mjs` checks the content and that the request shown is the one sent.
 - Global rules apply by ID: COM-01 (the page's interface text is European Portuguese, pt-PT, by
-  owner decision of 2026-12-05; code, comments, docs, commits and PRs stay English), SEC-03 to
+  owner decision of 2026-12-05, and addresses the user as "tu" since 2026-12-07, except in texts that
+  reach the PDF report, which are impersonal; code, comments, docs, commits and PRs stay English), SEC-03 to
   SEC-08, GIT-01 to GIT-11, OUT-01. CLOSE-01 is the only closing block.
 
 ## What a green build does not prove

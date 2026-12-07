@@ -85,7 +85,7 @@ async function renderProjects() {
   if (state.remote) safe(() => localStorage.setItem(KEYS.known, JSON.stringify(knownStates(state.remote, local, getKnown()))));
   if (state.form && getKnown()[state.uid] !== before) render(); // the open project was archived or deleted in Kobo
   showProjects(classifyProjects(state.remote, local, getKnown()), { connected: !!state.remote, open: state.uid });
-  if (!state.form) $('#heroTitle').textContent = state.remote ? 'Escolha um projeto' : 'Ligue a sua conta do KoboToolbox';
+  if (!state.form) $('#heroTitle').textContent = state.remote ? 'Escolhe um projeto' : 'Liga a tua conta do KoboToolbox';
 }
 
 const syncable = (a) => a.has_deployment === true || a.deployment_status === 'deployed' || a.deployment_status === 'archived';
@@ -427,7 +427,7 @@ function renderQuestions(a, n) {
   });
   $('#qbar').hidden = !a.items.length;
   $('#questionsNote').textContent = a.items.length
-    ? `${plural(a.items.length, 'pergunta', 'perguntas')} de escolha ou numéricas${sections.size > 1 ? `, em ${NF.format(sections.size)} temas` : ''}. Estão fechadas para poupar espaço: abra um tema, mostre todas ou pesquise.`
+    ? `${plural(a.items.length, 'pergunta', 'perguntas')} de escolha ou numéricas${sections.size > 1 ? `, em ${NF.format(sections.size)} temas` : ''}. Estão fechadas para poupar espaço: abre um tema, mostra todas ou pesquisa.`
     : 'Este formulário não tem perguntas de escolha ou numéricas para analisar.';
   if (state.unknown) $('#questionsNote').textContent += ` ${plural(state.unknown, 'campo com respostas não está', 'campos com respostas não estão')} no formulário atual nem nas versões guardadas neste navegador, por isso não aparece${state.unknown > 1 ? 'm' : ''} aqui.`;
   searchQuestions();
@@ -650,7 +650,7 @@ function drawCross() {
   const ready = answer && group && answer !== group;
   $('#crossResult').hidden = !ready;
   $('#crossHint').hidden = !!ready;
-  $('#crossHint').textContent = answer && answer === group ? 'Escolha duas perguntas diferentes.' : 'Escolha as duas perguntas a cruzar.';
+  $('#crossHint').textContent = answer && answer === group ? 'Escolhe duas perguntas diferentes.' : 'Escolhe as duas perguntas a cruzar.';
   if (!ready) return;
   const r = crosstab(cross.subs, group, answer, state.form.choices, placeQuestion(cross.subs, state.form));
   $('#crossBase').textContent = `${plural(r.n, 'submissão', 'submissões')} com resposta às duas perguntas` +

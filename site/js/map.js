@@ -23,9 +23,9 @@ const LOCALE = {
   'NavigationControl.ZoomOut': 'Afastar',
   'Popup.Close': 'Fechar',
   'Map.Title': 'Mapa',
-  'CooperativeGesturesHandler.WindowsHelpText': 'Use Ctrl + roda do rato para aproximar o mapa',
-  'CooperativeGesturesHandler.MacHelpText': 'Use ⌘ + deslocamento para aproximar o mapa',
-  'CooperativeGesturesHandler.MobileHelpText': 'Use dois dedos para mover o mapa',
+  'CooperativeGesturesHandler.WindowsHelpText': 'Usa Ctrl + roda do rato para aproximar o mapa',
+  'CooperativeGesturesHandler.MacHelpText': 'Usa ⌘ + deslocamento para aproximar o mapa',
+  'CooperativeGesturesHandler.MobileHelpText': 'Usa dois dedos para mover o mapa',
 };
 
 let library = null;

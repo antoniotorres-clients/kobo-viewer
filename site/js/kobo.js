@@ -16,8 +16,8 @@ export class KoboClient {
   }
 
   async get(path, params = {}) {
-    if (!this.base) throw new KoboError('Indique primeiro o endereço da ponte.');
-    if (!this.token) throw new KoboError('Indique primeiro o seu token da API do KoboToolbox.');
+    if (!this.base) throw new KoboError('Indica primeiro o endereço da ponte.');
+    if (!this.token) throw new KoboError('Indica primeiro o teu token da API do KoboToolbox.');
     const qs = new URLSearchParams({ format: 'json', ...params });
     let res;
     try {
@@ -26,7 +26,7 @@ export class KoboClient {
         headers: { Authorization: `Token ${this.token}`, Accept: 'application/json' },
       });
     } catch {
-      throw new KoboError('Não foi possível contactar a ponte. Verifique o endereço e a ligação à internet.');
+      throw new KoboError('Não foi possível contactar a ponte. Verifica o endereço e a ligação à internet.');
     }
     if (res.status === 401 || res.status === 403) {
       throw new KoboError('O KoboToolbox não aceitou este token, ou a ponte não autoriza esta página.', res.status);
@@ -66,7 +66,7 @@ export class KoboClient {
       if (last !== null || page.next) {
         // Out of order means that Kobo ignored the request: stop before anything is saved.
         for (const { _id } of rows) {
-          if (!Number.isFinite(_id) || (last !== null && _id <= last)) throw new KoboError('O KoboToolbox devolveu as submissões por uma ordem inesperada. Tente de novo.');
+          if (!Number.isFinite(_id) || (last !== null && _id <= last)) throw new KoboError('O KoboToolbox devolveu as submissões por uma ordem inesperada. Tenta de novo.');
           last = _id;
         }
       }

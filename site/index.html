@@ -31,13 +31,13 @@
   <div class="wrap">
     <div>
       <div class="eyebrow">Projeto de inquérito</div>
-      <h1 id="heroTitle">Ligue a sua conta do KoboToolbox</h1>
-      <div class="meta" id="heroMeta"><span>Só leitura: esta página nunca altera nem apaga nada no KoboToolbox</span><span>O seu token fica neste navegador</span></div>
+      <h1 id="heroTitle">Liga a tua conta do KoboToolbox</h1>
+      <div class="meta" id="heroMeta"><span>Só leitura: esta página nunca altera nem apaga nada no KoboToolbox</span><span>O teu token fica neste navegador</span></div>
     </div>
     <div class="herofig">
       <div class="num" id="heroNum">0</div>
       <div class="lbl" id="heroLbl">submissões</div>
-      <small id="heroSub">Sincronize um projeto para criar uma cópia neste computador</small>
+      <small id="heroSub">Sincroniza um projeto para criar uma cópia neste computador</small>
     </div>
   </div>
 </section>
@@ -48,7 +48,7 @@
 
 <main class="wrap">
   <section class="block" id="projects">
-    <div class="shead"><div><h2>Projetos ativos</h2><p>Escolha um projeto para ver os resultados.</p></div><span class="muted" id="activeCount"></span></div>
+    <div class="shead"><div><h2>Projetos ativos</h2><p>Escolhe um projeto para ver os resultados.</p></div><span class="muted" id="activeCount"></span></div>
     <div class="card">
       <input class="in" id="psearch" type="search" placeholder="Pesquisar projetos" aria-label="Pesquisar projetos" autocomplete="off" hidden>
       <p class="muted" id="pfound" role="status"></p>
@@ -68,7 +68,7 @@
     <div class="shead"><div><h2>Visão Geral</h2><p id="analysisNote"></p></div><div class="auto">Calculado automaticamente</div></div>
     <div class="kpis" id="kpis"></div>
     <div class="card findings">
-      <div class="chead"><div><h3>Principais resultados</h3><p>Escolhidos por regras fixas a partir dos números calculados pela página, sem IA.<span class="noprint"> Clique num tema para ver todas as perguntas.</span></p></div></div>
+      <div class="chead"><div><h3>Principais resultados</h3><p>Escolhidos por regras fixas a partir dos números calculados pela página, sem IA.<span class="noprint"> Clica num tema para ver todas as perguntas.</span></p></div></div>
       <div id="findings"></div>
     </div>
   </section>
@@ -105,7 +105,7 @@
   </section>
 
   <section class="block needs-data" id="crosstabs" hidden>
-    <div class="shead"><div><h2>Cruzamentos</h2><p>Compare as respostas a uma pergunta entre grupos, por exemplo a fonte de água por bairro.</p></div></div>
+    <div class="shead"><div><h2>Cruzamentos</h2><p>Compara as respostas a uma pergunta entre grupos, por exemplo a fonte de água por bairro.</p></div></div>
     <div class="card">
       <div class="mapbar">
         <label>Comparar <select id="crossAnswer"></select></label>
@@ -138,13 +138,13 @@
   </section>
 
   <section class="block needs-data" id="ai" hidden>
-    <div class="shead"><div><h2>Análise com IA</h2><p>Um resumo do inquérito com as principais conclusões, e a análise de cada pergunta aberta. Os números e as citações vêm dos dados desta página.</p></div><div class="auto">Só a seu pedido</div></div>
+    <div class="shead"><div><h2>Análise com IA</h2><p>Um resumo do inquérito com as principais conclusões, e a análise de cada pergunta aberta. Os números e as citações vêm dos dados desta página.</p></div><div class="auto">Só a teu pedido</div></div>
     <div class="card">
       <div id="aiPanel">
         <p class="aiusing"><span id="aiUsing"></span><button class="textbtn" id="aiChange" type="button" aria-haspopup="dialog">Mudar nas Definições</button></p>
         <div class="aipart">
           <h3>Análise geral do inquérito</h3>
-          <label class="f" for="aiFocus">O que quer saber? (opcional)</label>
+          <label class="f" for="aiFocus">O que queres saber? (opcional)</label>
           <textarea id="aiFocus" rows="2" maxlength="1000" placeholder="Por exemplo: quem pode ficar sem acesso à água, e porquê"></textarea>
           <div class="row airun"><button class="btn primary" id="aiRun" type="button">Analisar inquérito</button><button class="textbtn" id="aiSent" type="button" aria-haspopup="dialog">O que vai ser enviado à IA?</button></div>
           <div class="error" id="aiError" role="alert" hidden></div>
@@ -199,8 +199,8 @@
     <div class="shead"><div><h2>Exportar e guardar</h2><p>Os ficheiros são criados neste computador. O CSV, o Excel e a cópia completa levam todas as respostas, incluindo nomes e localizações, se existirem.</p></div></div>
     <div class="exp">
       <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="3" width="24" height="28" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M10 10h14M10 15h14M10 20h14M10 25h9" stroke="#2fa39a" stroke-width="1.5"/></svg><h3>Dados completos (CSV)</h3><p>Uma linha por submissão, com todas as respostas e os alertas de qualidade. Abre no Excel e em programas de estatística.</p><button class="btn" id="exportCsv" type="button">Descarregar</button></div>
-      <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="3" width="24" height="28" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M10 10h14M10 14h14M17 7v10" stroke="#2fa39a" stroke-width="1.5"/><path d="M11 27v-4M16 27v-7M21 27v-5" stroke="#de791c" stroke-width="2.4"/></svg><h3>Excel com gráficos</h3><p>Todos os gráficos desta página, que pode editar no Excel, e as respostas em folhas de dados.</p><button class="btn" id="exportExcel" type="button">Descarregar</button></div>
-      <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="3" width="24" height="28" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M10 24v-5M15 24v-9M20 24v-7M25 24V11" stroke="#de791c" stroke-width="2.4"/></svg><h3>Relatório em PDF</h3><p>Escolha as secções que quer incluir, para imprimir ou anexar ao relatório de campo.</p><button class="btn" id="exportPdf" type="button" aria-haspopup="dialog">Escolher secções</button></div>
+      <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="3" width="24" height="28" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M10 10h14M10 14h14M17 7v10" stroke="#2fa39a" stroke-width="1.5"/><path d="M11 27v-4M16 27v-7M21 27v-5" stroke="#de791c" stroke-width="2.4"/></svg><h3>Excel com gráficos</h3><p>Todos os gráficos desta página, que podes editar no Excel, e as respostas em folhas de dados.</p><button class="btn" id="exportExcel" type="button">Descarregar</button></div>
+      <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="3" width="24" height="28" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M10 24v-5M15 24v-9M20 24v-7M25 24V11" stroke="#de791c" stroke-width="2.4"/></svg><h3>Relatório em PDF</h3><p>Escolhe as secções que queres incluir, para imprimir ou anexar ao relatório de campo.</p><button class="btn" id="exportPdf" type="button" aria-haspopup="dialog">Escolher secções</button></div>
       <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="12" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M11 17l4 4 8-8" fill="none" stroke="#2e7d4f" stroke-width="2"/></svg><h3>Lista de revisão</h3><p>Só as submissões com alertas e o motivo de cada um, em Excel, para enviar aos inquiridores.</p><button class="btn" id="exportReview" type="button">Descarregar</button></div>
       <div class="ex" id="exportMapCard" hidden><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 31C11 23 8 18 8 13a9 9 0 0 1 18 0c0 5-3 10-9 18Z" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><circle cx="17" cy="13" r="3.4" fill="#de791c"/></svg><h3>Mapa para ArcGIS</h3><p>Os pontos em GeoJSON, com a localização exata e as respostas fechadas e numéricas. Sem nomes, códigos nem contactos.</p><button class="btn" id="exportMap" type="button">Descarregar</button></div>
       <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="3" width="24" height="28" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M13 11l-3 6 3 6M21 11l3 6-3 6" fill="none" stroke="#2a6fb0" stroke-width="1.5"/></svg><h3>Cópia completa (JSON)</h3><p>Tudo o que está guardado neste computador, com todas as versões de cada submissão, para arquivo.</p><button class="btn" id="exportBtn" type="button">Descarregar</button></div>
@@ -212,7 +212,7 @@
   <div class="wrap">
     <div><h5>Os dados nunca se perdem</h5><p>O KoboToolbox é a fonte de verdade. Esta página guarda cópias datadas que só crescem.</p></div>
     <div><h5>Os dados nunca são alterados</h5><p>A página lê e analisa. As correções fazem-se no KoboToolbox.</p></div>
-    <div><h5>Privado por omissão</h5><p>As submissões ficam entre o KoboToolbox e este navegador. A ponte não guarda nem regista nada. Os resultados e as respostas abertas só seguem para uma IA quando pede uma análise.</p></div>
+    <div><h5>Privado por omissão</h5><p>As submissões ficam entre o KoboToolbox e este navegador. A ponte não guarda nem regista nada. Os resultados e as respostas abertas só seguem para uma IA quando pedes uma análise.</p></div>
     <div class="sheetlink"><button class="btn" id="methodsBtn" type="button" aria-haspopup="dialog">Ficha técnica</button><span>Como são feitos os cálculos e que normas e métodos seguem</span></div>
   </div>
 </footer>
@@ -226,7 +226,7 @@
       <form id="connectForm" autocomplete="off">
         <label class="f" for="token">Token da API do KoboToolbox</label>
         <input class="in" id="token" type="password" spellcheck="false">
-        <p class="help">Está na <a href="https://eu.kobotoolbox.org/#/account/security" target="_blank" rel="noopener noreferrer">página do token</a> do KoboToolbox, em «Chave de API» (API Key). Nunca o partilhe por email ou mensagem.</p>
+        <p class="help">Está na <a href="https://eu.kobotoolbox.org/#/account/security" target="_blank" rel="noopener noreferrer">página do token</a> do KoboToolbox, em «Chave de API» (API Key). Nunca o partilhes por email ou mensagem.</p>
         <label class="f" for="relay">Endereço da ponte</label>
         <input class="in" id="relay" type="url" inputmode="url" placeholder="https://kobo-relay.example.workers.dev" required>
         <p class="help">A pequena ponte entre esta página e o KoboToolbox. Não guarda nada.</p>
@@ -243,7 +243,7 @@
         <select class="in" id="aiProvider"></select>
         <label class="f" for="aiKey">Chave da API</label>
         <input class="in" id="aiKey" type="password" spellcheck="false" autocomplete="off">
-        <p class="help">É sua e paga à parte ao fornecedor. Fica neste navegador e só é enviada ao fornecedor escolhido.</p>
+        <p class="help">É tua e é paga à parte ao fornecedor. Fica neste navegador e só é enviada ao fornecedor escolhido.</p>
         <label class="check"><input id="aiRemember" type="checkbox"> Lembrar a chave neste computador</label>
         <button class="btn primary" type="submit">Guardar chave</button>
       </form>
@@ -257,9 +257,9 @@
     <section class="set">
       <h3>Preferências</h3>
       <div class="opt"><div><b>Idioma</b><p>A versão em inglês chega em breve.</p></div><div class="row"><button class="btn" type="button" aria-pressed="true">Português</button><button class="btn" type="button" disabled>English</button></div></div>
-      <label class="opt"><span><b>Sincronizar ao abrir</b><span>Atualiza cada projeto com o KoboToolbox quando o abre.</span></span><input id="optAutosync" type="checkbox"></label>
+      <label class="opt"><span><b>Sincronizar ao abrir</b><span>Atualiza cada projeto com o KoboToolbox quando o abres.</span></span><input id="optAutosync" type="checkbox"></label>
       <label class="opt"><span><b>Modo apresentação</b><span>Mostra «Conta 1», «Conta 2» em vez das contas do KoboToolbox. As respostas continuam à vista.</span></span><input id="optPresentation" type="checkbox"></label>
-      <div class="opt"><div><b>Visita guiada</b><p>O que há em cada secção e o que pode ajustar.</p></div><button class="btn" id="tourBtn" type="button">Repetir tour</button></div>
+      <div class="opt"><div><b>Visita guiada</b><p>O que há em cada secção e o que podes ajustar.</p></div><button class="btn" id="tourBtn" type="button">Repetir tour</button></div>
     </section>
 
     <section class="set">
@@ -285,36 +285,36 @@
         <h2 id="tourTitle1">Antes de começar</h2>
         <div class="paths" role="group" aria-labelledby="tourTitle1"><button type="button" data-path="ready" aria-pressed="true">Já tenho inquéritos</button><button type="button" data-path="new" aria-pressed="false">Estou a começar</button></div>
         <div data-for="ready">
-          <p>Só falta o token: a chave que deixa esta página ler os seus inquéritos.</p>
+          <p>Só falta o token: a chave que deixa esta página ler os teus inquéritos.</p>
           <ol>
-            <li><span>Abra a <a href="https://eu.kobotoolbox.org/#/account/security" target="_blank" rel="noopener noreferrer">página do token</a> no KoboToolbox e copie a «Chave de API» (API Key).</span></li>
-            <li><span>Volte aqui e cole-a nas <button class="textbtn" id="tourToken" type="button">Definições</button>.</span></li>
+            <li><span>Abre a <a href="https://eu.kobotoolbox.org/#/account/security" target="_blank" rel="noopener noreferrer">página do token</a> no KoboToolbox e copia a «Chave de API» (API Key).</span></li>
+            <li><span>Volta aqui e cola-a nas <button class="textbtn" id="tourToken" type="button">Definições</button>.</span></li>
           </ol>
-          <p>A conta tem de ser do servidor UE. Não partilhe o token.</p>
+          <p>A conta tem de ser do servidor UE. Não partilhes o token.</p>
         </div>
         <div data-for="new" hidden>
           <p>Os inquéritos fazem-se no KoboToolbox. Esta página analisa as respostas.</p>
           <ol>
-            <li><span><a href="https://eu.kobotoolbox.org/accounts/signup/" target="_blank" rel="noopener noreferrer">Crie uma conta</a> no servidor UE.</span></li>
-            <li><span><a href="https://support.kobotoolbox.org/quick_start.html" target="_blank" rel="noopener noreferrer">Crie e publique um formulário</a>.</span></li>
-            <li><span><a href="https://support.kobotoolbox.org/kobocollect_on_android_latest.html" target="_blank" rel="noopener noreferrer">Instale a app KoboCollect</a> e recolha respostas.</span></li>
-            <li><span>Volte aqui e escolha «Já tenho inquéritos».</span></li>
+            <li><span><a href="https://eu.kobotoolbox.org/accounts/signup/" target="_blank" rel="noopener noreferrer">Cria uma conta</a> no servidor UE.</span></li>
+            <li><span><a href="https://support.kobotoolbox.org/quick_start.html" target="_blank" rel="noopener noreferrer">Cria e publica um formulário</a>.</span></li>
+            <li><span><a href="https://support.kobotoolbox.org/kobocollect_on_android_latest.html" target="_blank" rel="noopener noreferrer">Instala a app KoboCollect</a> e recolhe respostas.</span></li>
+            <li><span>Volta aqui e escolhe «Já tenho inquéritos».</span></li>
           </ol>
           <p>Os guias estão em inglês. Esta visita repete-se nas Definições.</p>
         </div>
       </section>
       <section hidden>
-        <h2 id="tourTitle2">Escolha um projeto</h2>
-        <p>Os seus inquéritos aparecem aqui. Clique num e a página descarrega as respostas e calcula os resultados.</p>
-        <p>Quando houver respostas novas, atualize no topo da página.</p>
+        <h2 id="tourTitle2">Escolhe um projeto</h2>
+        <p>Os teus inquéritos aparecem aqui. Clica num e a página descarrega as respostas e calcula os resultados.</p>
+        <p>Quando houver respostas novas, atualiza no topo da página.</p>
         <dl>
           <div><dt>O projeto aberto</dt><dd>Sincronizar Inquérito</dd></div>
           <div><dt>Todos os projetos</dt><dd>Sincronizar tudo</dd></div>
         </dl>
       </section>
       <section hidden>
-        <h2 id="tourTitle3">Veja os resultados</h2>
-        <p>Com um projeto aberto, este menu leva a cada secção e acompanha-o ao longo da página.</p>
+        <h2 id="tourTitle3">Vê os resultados</h2>
+        <p>Com um projeto aberto, este menu leva-te a cada secção e mostra onde estás.</p>
         <dl>
           <div data-tab="#overview"><dt>O essencial</dt><dd></dd></div>
           <div data-tab="#collection"><dt>O ritmo do trabalho</dt><dd></dd></div>
@@ -325,8 +325,8 @@
         </dl>
       </section>
       <section hidden>
-        <h2 id="tourTitle4">Aprofunde e guarde</h2>
-        <p>A IA só trabalha a seu pedido e com a sua chave. Tudo o resto funciona sem ela.</p>
+        <h2 id="tourTitle4">Aprofunda e guarda</h2>
+        <p>A IA só trabalha quando pedes, com a tua chave. Tudo o resto funciona sem ela.</p>
         <dl>
           <div data-tab="#ai"><dt>Conclusões e respostas abertas</dt><dd></dd></div>
           <div data-tab="#quality"><dt>O que convém rever</dt><dd></dd></div>
@@ -336,7 +336,7 @@
         <p class="after">No fim da página, a «Ficha técnica» explica os cálculos.</p>
       </section>
       <section hidden>
-        <h2 id="tourTitle5">Ajuste a seu gosto</h2>
+        <h2 id="tourTitle5">Ajusta à tua maneira</h2>
         <p>As Definições estão sempre neste botão.</p>
         <dl>
           <div><dt>Token e ponte</dt><dd>Ligação ao KoboToolbox</dd></div>
@@ -360,7 +360,7 @@
     <dl>
       <div><dt>Enviado</dt><dd id="sentData"></dd></div>
       <div><dt>Não enviado</dt><dd>Localizações GPS, códigos, contas, observações do inquiridor ou facilitador e nomes pedidos em perguntas de identificação.</dd></div>
-      <div><dt>Tenha em conta</dt><dd>Os nomes escritos dentro das respostas não são tapados. O fornecedor da IA pode guardar o pedido até 30 dias, ou mais se os seus filtros o assinalarem.</dd></div>
+      <div><dt>Tem em conta</dt><dd>Os nomes escritos dentro das respostas não são tapados. O fornecedor da IA pode guardar o pedido até 30 dias, ou mais se os seus filtros o assinalarem.</dd></div>
     </dl>
     <h3>O pedido completo</h3>
     <p class="help">Para quem quiser ver tudo, palavra por palavra.</p>
@@ -371,10 +371,10 @@
 <dialog id="print" class="modal" aria-labelledby="printTitle">
   <div class="sheet">
     <form class="sheethead" method="dialog"><h2 id="printTitle">Relatório em PDF</h2><button class="btn">Fechar</button></form>
-    <p>Escolha o que quer incluir.</p>
+    <p>Escolhe o que queres incluir.</p>
     <div class="row pall"><button class="textbtn" id="printAll" type="button">Selecionar tudo</button><button class="textbtn" id="printNone" type="button">Limpar</button></div>
     <div id="printParts"></div>
-    <div class="pfoot"><button class="btn primary" id="printRun" type="button">Gerar PDF</button><p class="help">Na janela que se abre, escolha «Guardar como PDF» como destino.</p></div>
+    <div class="pfoot"><button class="btn primary" id="printRun" type="button">Gerar PDF</button><p class="help">Na janela que se abre, escolhe «Guardar como PDF» como destino.</p></div>
     <div class="error" id="printError" role="alert" hidden></div>
   </div>
 </dialog>
