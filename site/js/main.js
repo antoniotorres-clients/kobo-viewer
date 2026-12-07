@@ -21,7 +21,7 @@ import { workbook } from './xlsx.js';
 import { enter, leave } from './gate.js';
 import { initTour, startTour, tourSeen } from './tour.js';
 import * as db from './store.js';
-import { classifyProjects, knownStates, lastArrival } from './projects.js';
+import { classifyProjects, isFirstSync, knownStates, koboState, lastArrival } from './projects.js';
 import { initProjectList, showProjects, showLoading, markOpen } from './project-list.js';
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
 
@@ -79,6 +79,7 @@ async function renderProjects() {
   let local = [];
   try {
     local = await db.localProjects();
+    $('#connectBtn').textContent = local.length ? 'Ligar' : 'Ligar e sincronizar'; // see firstSync
     const counts = await Promise.all(local.map(async (l) => (await db.getSyncs(l.uid)).at(-1)?.kobo ?? db.countRecords(l.uid))); // as in the open project
     local = local.map((l, i) => ({ ...l, count: counts[i] }));
   } catch (e) { toast(e.message); }
@@ -103,10 +104,12 @@ async function connect(e) {
   $('#token').placeholder = token ? 'Token guardado neste navegador' : '';
   setBusy(state.busy);
   showLoading();
+  let connected = false;
   try {
     const listed = await client().listAssets();
     if (getToken() === token) { // unless it was removed or replaced meanwhile
       state.remote = listed;
+      connected = true;
       if (e) closeSettings();
     }
   } catch (err) {
@@ -114,6 +117,16 @@ async function connect(e) {
     showError('#projectsError', err);
   }
   await renderProjects();
+  if (e && connected) await firstSync();
+}
+
+// Connecting an account for the first time brings its answers too, and opens the project when there is only one.
+async function firstSync() {
+  const local = await db.localProjects().catch(() => null);
+  if (!local || !state.remote || state.busy || !isFirstSync(state.remote.filter(syncable), local)) return;
+  await syncAll();
+  const active = (state.remote || []).filter((a) => koboState(a) === 'deployed');
+  if (active.length === 1 && !state.uid) await openProject(active[0].uid);
 }
 
 function disconnect() {
@@ -149,6 +162,7 @@ async function openProject(uid, atStart = false) {
     await loadProject(uid);
   } catch (err) { toast(err.message); }
   render();
+  if (!state.form && queue.some((a) => a.uid === uid)) toast('A descarregar as respostas. O projeto abre a seguir.');
   if (atStart) window.scrollTo(0, 0);
   else if (state.records.length) document.getElementById('overview').scrollIntoView();
   if (!state.records.length || syncsOnOpen()) await sync();
@@ -205,6 +219,8 @@ async function sync() {
   if (state.uid !== uid && syncsOnOpen()) await sync();
 }
 
+// Still to sync in syncAll. A project opened meanwhile goes next, and shows as soon as it arrives.
+let queue = [];
 async function syncAll() {
   if (state.busy) return;
   setBusy(true);
@@ -216,14 +232,18 @@ async function syncAll() {
     state.remote = await kc.listAssets();
     const targets = state.remote.filter(syncable);
     if (!targets.length) { toast('Não há projetos publicados para sincronizar.'); return; }
-    for (const [i, a] of targets.entries()) {
+    queue = targets;
+    for (let i = 1; queue.length; i++) {
+      const a = queue.find((t) => t.uid === state.uid) || queue[0];
       try {
-        const { counts } = await syncProject(kc, a.uid, `${i + 1} de ${targets.length} · ${a.name}: `);
+        const { counts } = await syncProject(kc, a.uid, `${i} de ${targets.length} · ${a.name}: `);
         total.new += counts.new; total.edited += counts.edited; total.missing += counts.missing;
         done++;
+        if (a.uid === state.uid && !state.form) { await reloadCurrent(); render(); }
       } catch (err) {
         failed.push(`${a.name} (${err.message})`);
       }
+      queue = queue.filter((t) => t !== a);
     }
     await reloadCurrent();
     render();
@@ -235,6 +255,7 @@ async function syncAll() {
     setStatus('A sincronização falhou. As cópias locais ficaram como estavam.');
     toast(err.message);
   } finally {
+    queue = [];
     setBusy(false);
   }
 }
@@ -244,7 +265,7 @@ function render() {
   $$('.needs-data').forEach((s) => { s.hidden = !has; });
   $$('nav.areas a.needs-data').forEach((a) => { a.hidden = !has; });
   const last = state.syncs[state.syncs.length - 1];
-  setStatus(last ? `Última sincronização ${fmtTime(last.syncedAt)}` : 'Ainda não sincronizado');
+  if (!queue.length) setStatus(last ? `Última sincronização ${fmtTime(last.syncedAt)}` : 'Ainda não sincronizado');
   if (!has) { closeMap(); return; }
 
   const { present } = state;
