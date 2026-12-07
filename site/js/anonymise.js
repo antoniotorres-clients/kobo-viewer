@@ -30,4 +30,19 @@ export function isPrivateText(q, form) {
 }
 
 const CONTACTS = /[^\s@]+@[^\s@]+\.[^\s@]+|(?:https?:\/\/|www\.)\S+|[-+]?\d{1,3}[.,]\d{4,}|\d{1,3}\s*[°º]\s*\d{1,2}\s*['’′][^\s,;]*|\+?\d(?:[\s().-]{0,2}\d){6,}/giu;
-export const hideContacts = (text) => String(text ?? '').replace(CONTACTS, '[…]');
+// Two things look like a phone number and are not: "2019-2020", and an amount followed by its currency. An
+// amount has at most 8 digits, because a mobile number has 9. When in doubt the number stays hidden: after
+// words such as "ligar", or when another number follows the currency ("9234567 kz 500").
+const YEARS = /^((?:19|20)\d\d)-((?:19|20)\d\d)$/;
+const AMOUNT = /^(?:\d{7,8}|\d{1,2}([. ])\d{3}\1\d{3})$/;
+const CURRENCY = /^(?:,\d{1,2})?\s?(?:de\s)?(?:a?kzs?|aoa|[kc]uan?zas?|kwanzas?|eur(?:os?)?|€|usd|d[óo]lar(?:es)?|\$)(?![\p{L}\d])(?!\s*\d)/iu;
+const CALL = /(?:tel|fone|whats\s?app|contact|n[úu]mero|lig|cham)\D{0,20}$/iu;
+
+function isHarmless(found, before, after) {
+  if (CALL.test(before)) return false;
+  const years = YEARS.exec(found);
+  return years ? years[1] <= years[2] : AMOUNT.test(found) && CURRENCY.test(after);
+}
+
+export const hideContacts = (raw) => String(raw ?? '').replace(CONTACTS, (found, at, text) => (
+  isHarmless(found, text.slice(Math.max(0, at - 40), at), text.slice(at + found.length)) ? found : '[…]'));

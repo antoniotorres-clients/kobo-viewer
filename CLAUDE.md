@@ -112,8 +112,9 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   is not sent to third parties.
 - An AI call happens only when the user presses an analysis button. It never carries GPS points,
   submission ids, accounts, interviewer or facilitator observations or the answers to name, code and contact questions, and
-  contacts and coordinates typed inside answers are hidden. "Ver o que é enviado" shows the whole
-  next request, and "Como foi gerada" the one behind each analysis, kept in that browser without the
+  contacts and coordinates typed inside answers are hidden. Only year ranges ("2019-2020") and amounts of
+  up to 8 digits followed by a currency are let through (owner decision of 2026-12-07); when in doubt, hide.
+  "Ver o que é enviado" shows the whole next request, and "Como foi gerada" the one behind each analysis, kept in that browser without the
   API key. `tests/open-answers.test.mjs` checks the content and that the request shown is the one sent.
 - Global rules apply by ID: COM-01 (the page's interface text is European Portuguese, pt-PT, by
   owner decision of 2026-12-05; code, comments, docs, commits and PRs stay English), SEC-03 to
