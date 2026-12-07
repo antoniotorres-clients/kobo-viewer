@@ -148,7 +148,7 @@ function runGeneral() {
     read: (reply) => { const r = readReport(reply, data); return r && { ...r, count }; } });
 }
 
-function rich(tag, cls, parts) {
+export function rich(tag, cls, parts) {
   const node = el(tag, cls);
   for (const p of parts) {
     if (typeof p === 'string') { node.append(p); continue; }

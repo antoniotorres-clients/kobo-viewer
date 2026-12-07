@@ -1,6 +1,7 @@
 // The open answers part of "Análise com IA": choose a question, see what the answers say and what it means.
 import { $, el, NF } from './charts.js';
-import { madeBy, quote } from './insights.js';
+import { knownTexts, withFigures } from './figures.js';
+import { madeBy, quote, rich } from './insights.js';
 import { projectContext, share } from './report.js';
 import { howMade } from './sent.js';
 import { groupedAnswers, openQuestions, readThemes, themesInput, themesStep, THEMES_CRITERIA, THEMES_SCHEMA, THEMES_TASK } from './themes.js';
@@ -50,10 +51,13 @@ export function drawAnswers() {
   host.textContent = '';
   host.className = r ? 'report' : '';
   if (!r) return;
-  const meaning = el('p', 'meaning');
-  meaning.append(el('b', null, 'Para o projeto: '), r.meaning);
+  // The page counts the answers; a figure in these texts was typed by the AI.
+  const known = knownTexts([current.form.name, ...current.form.notes, o.question.label, ...groupedAnswers(current.subs, o.question).answers.map((a) => a.text)]);
+  const checked = (tag, cls, text) => rich(tag, cls, withFigures(text, new Map(), known));
+  const meaning = checked('p', 'meaning', r.meaning);
+  meaning.prepend(el('b', null, 'Para o projeto: '));
   const main = el('div', 'main-message');
-  main.append(el('p', 'lead', r.summary));
+  main.append(checked('p', 'lead', r.summary));
   host.append(main, meaning, el('h4', null, 'O que dizem as respostas'));
   for (const t of r.themes) {
     const box = el('div', 'finding');
@@ -61,7 +65,9 @@ export function drawAnswers() {
     const bar = el('i');
     bar.style.width = `${(100 * t.n) / r.total}%`;
     track.append(bar);
-    box.append(el('h5', null, `${share(t.n, r.total)} · ${t.name}`), track, el('p', null, t.description), ...t.answers.slice(0, QUOTES).map(quote));
+    const title = checked('h5', null, t.name);
+    title.prepend(`${share(t.n, r.total)} · `);
+    box.append(title, track, checked('p', null, t.description), ...t.answers.slice(0, QUOTES).map(quote));
     if (t.answers.length > QUOTES) {
       const more = el('details', 'more');
       more.append(el('summary', null, `Ver mais ${NF.format(t.answers.length - QUOTES)}`), ...t.answers.slice(QUOTES).map(quote));
@@ -69,7 +75,7 @@ export function drawAnswers() {
     }
     host.append(box);
   }
-  host.append(el('p', 'note', `${madeBy(r, o.answers, 'respostas')} Uma resposta pode estar em mais de um tema.` +
+  host.append(el('p', 'note', `${madeBy(r, o.answers, 'respostas')} Os números a vermelho foram escritos pela IA. Uma resposta pode estar em mais de um tema.` +
     (r.left ? ` ${NF.format(r.left)} textos diferentes ficaram de fora, por limite de tamanho.` : '')), howMade(r));
 }
 

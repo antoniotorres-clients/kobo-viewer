@@ -20,5 +20,7 @@ test('the technical sheet quotes the limits used by the code', () => {
     `menos de ${LIMITS.duplicateMinutes} minutos`,
     `menos de ${LIMITS.shortShare * 100}% da duração mediana`,
     `${pt(LIMITS.iqrFactor)} amplitudes interquartis`,
+    `ou ${LIMITS.farFactor} nos números pequenos`,
+    `mais de ${LIMITS.maxAge} anos`,
   ]) assert.ok(sheet.includes(text), text);
 });
