@@ -5,8 +5,8 @@ import { ask, describeRequest, PROVIDERS } from './ai.js';
 import { addCost, costOf, showCost, totalCost } from './cost.js';
 import { closeSettings, openSettings } from './settings.js';
 import { fingerprint, projectContext, readReport, reportStep, REPORT_CRITERIA, REPORT_SCHEMA, REPORT_TASK, surveyData } from './report.js';
-import { drawRequest, howMade } from './sent.js';
-import { drawAnswers, initOpenAnswers, openRequest, renderOpenAnswers } from './open-answers.js';
+import { nextShown, sentLink, showNext } from './sent.js';
+import { initOpenAnswers, openRequest, renderOpenAnswers } from './open-answers.js';
 
 const view = { uid: null, form: null, subs: [], busy: false };
 const safe = (fn, fallback = null) => { try { return fn(); } catch { return fallback; } };
@@ -76,7 +76,7 @@ function showProgress(button, reading, last) {
   const time = el('span');
   step.setAttribute('role', 'status'); // read aloud when the step changes, unlike the clock
   box.append(step, time);
-  button.after(box);
+  button.parentElement.after(box);
   const tick = () => { time.textContent = `${duration(Date.now() - started)} · ${last ? `a última demorou ${duration(last)}` : 'pode demorar alguns minutos'}`; };
   tick();
   const clock = setInterval(tick, 1000);
@@ -203,17 +203,15 @@ function drawReport() {
     list.append(...r.limits.map((l) => rich('li', null, l)));
     host.append(el('h4', null, 'Cuidados na leitura'), list);
   }
-  host.append(el('p', 'note', `${madeBy(r, view.subs.length, r.data && fingerprint(surveyData(view.subs, view.form).text), 'submissões')} Passe o rato num número para ver de onde vem; os que estão a vermelho foram escritos pela IA. A interpretação é da IA: confirme-a antes de decidir.`), howMade(r));
+  host.append(el('p', 'note', `${madeBy(r, view.subs.length, r.data && fingerprint(surveyData(view.subs, view.form).text), 'submissões')} Passe o rato num número para ver de onde vem; os que estão a vermelho foram escritos pela IA. A interpretação é da IA: confirme-a antes de decidir.`), sentLink('general', r));
 }
 
 /* ---------- section ---------- */
-function drawSent() {
-  if (!$('#aiSent').open || !view.form) return;
-  const provider = $('#aiProvider').value;
-  const answers = openRequest();
-  drawRequest($('#sentGeneral'), describeRequest(provider, generalRequest(surveyData(view.subs, view.form))));
-  $('#sentAnswers').parentElement.hidden = !answers;
-  if (answers) drawRequest($('#sentAnswers'), describeRequest(provider, answers));
+// Built when opened, by the code that sends it.
+function openNext(kind) {
+  const request = kind === 'general' ? generalRequest(surveyData(view.subs, view.form)) : openRequest();
+  if (request) showNext(kind, describeRequest($('#aiProvider').value, request));
+  else $('#sent').close(); // a sync left no open answers
 }
 
 // Returns whether the section has anything to show.
@@ -228,7 +226,7 @@ export function renderInsights(uid, form, subs) {
   if (!subs.length) return false;
   drawReport();
   renderOpenAnswers(view);
-  drawSent();
+  if (nextShown()) openNext(nextShown()); // a sync ended with the request open
   return true;
 }
 
@@ -243,7 +241,7 @@ export function initInsights() {
   if (used) $('#aiProvider').value = used;
   showKey();
   showSpent();
-  $('#aiProvider').addEventListener('change', () => { save(PROVIDER, $('#aiProvider').value); showKey(); drawSent(); });
+  $('#aiProvider').addEventListener('change', () => { save(PROVIDER, $('#aiProvider').value); showKey(); });
   $('#aiRemember').addEventListener('change', saveKey);
   $('#aiForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -253,8 +251,9 @@ export function initInsights() {
   });
   $('#settings').addEventListener('close', saveKey); // also keeps a key typed without pressing the button
   $('#aiChange').addEventListener('click', () => openSettings('#aiProvider'));
-  $('#aiFocus').addEventListener('change', () => { save(focusName(view.uid), $('#aiFocus').value); drawSent(); });
-  $('#aiSent').addEventListener('toggle', drawSent);
+  $('#aiFocus').addEventListener('change', () => { save(focusName(view.uid), $('#aiFocus').value); });
+  $('#aiSent').addEventListener('click', () => openNext('general'));
+  $('#openSent').addEventListener('click', () => openNext('answers'));
   $('#aiRun').addEventListener('click', runGeneral);
-  initOpenAnswers({ run, getResult, changed: () => { drawAnswers(); drawSent(); } });
+  initOpenAnswers({ run, getResult });
 }

@@ -3,7 +3,7 @@ import { $, el, NF } from './charts.js';
 import { knownTexts, withFigures } from './figures.js';
 import { madeBy, quote, rich } from './insights.js';
 import { fingerprint, projectContext, share } from './report.js';
-import { howMade } from './sent.js';
+import { sentLink } from './sent.js';
 import { groupedAnswers, openQuestions, readThemes, themesInput, themesStep, THEMES_CRITERIA, THEMES_SCHEMA, THEMES_TASK } from './themes.js';
 
 const QUOTES = 3;
@@ -79,11 +79,11 @@ export function drawAnswers() {
     host.append(box);
   }
   host.append(el('p', 'note', `${madeBy(r, o.answers, dataOf(o.question, answers), 'respostas')} É a IA que escolhe as respostas de cada tema; a página só as conta. Uma resposta pode estar em mais de um tema. Os números a vermelho foram escritos pela IA.` +
-    (r.left ? ` ${NF.format(r.left)} textos diferentes ficaram de fora, por limite de tamanho.` : '')), howMade(r));
+    (r.left ? ` ${NF.format(r.left)} textos diferentes ficaram de fora, por limite de tamanho.` : '')), sentLink('answers', r));
 }
 
 export function initOpenAnswers(given) {
   tools = given;
-  $('#openQuestion').addEventListener('change', () => { $('#openError').hidden = true; tools.changed(); });
+  $('#openQuestion').addEventListener('change', () => { $('#openError').hidden = true; drawAnswers(); });
   $('#openRun').addEventListener('click', runAnswers);
 }
