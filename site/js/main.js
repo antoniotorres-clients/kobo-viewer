@@ -12,6 +12,7 @@ import { crossQuestions, crosstab, CROSS } from './crosstab.js';
 import { createMap } from './map.js';
 import { forgetKeys, initInsights, renderInsights } from './insights.js';
 import { closeSettings, initSettings, isOn, openSettings } from './settings.js';
+import { initTour, startTour, tourSeen } from './tour.js';
 import * as db from './store.js';
 import { classifyProjects, knownStates, lastArrival } from './projects.js';
 import { initProjectList, showProjects, showLoading, markOpen } from './project-list.js';
@@ -870,6 +871,13 @@ function exportPoints() {
 }
 
 /* ---------- start ---------- */
+// The tour opens by itself only in a new browser: never seen, no token and no local copies.
+async function welcome() {
+  if (tourSeen() || getToken()) return;
+  const local = await db.localProjects().catch(() => null);
+  if (local?.length === 0 && !getToken()) startTour(false);
+}
+
 const tables = {};
 function start() {
   initTooltip();
@@ -883,6 +891,8 @@ function start() {
   $('#forget').addEventListener('click', () => { disconnect(); toast('Token removido deste navegador.'); });
   $('#forgetAll').addEventListener('click', () => { disconnect(); forgetKeys(); toast('Token e chaves removidos deste navegador.'); });
   $('#pconnect').addEventListener('click', () => openSettings('#token'));
+  initTour(() => openSettings('#token'));
+  $('#tourBtn').addEventListener('click', () => { closeSettings(); startTour(!!state.remote); });
   $('#syncBtn').addEventListener('click', sync);
   $('#syncAllBtn').addEventListener('click', syncAll);
   $('#exportBtn').addEventListener('click', exportCopy);
@@ -902,5 +912,6 @@ function start() {
   const last = safe(() => localStorage.getItem(KEYS.project));
   if (getRelay() && getToken()) connect();
   if (last) openProject(last, true);
+  else welcome();
 }
 start();

@@ -1,0 +1,127 @@
+// First-visit tour: the yellow dot of the logo leaves its place and stops at three points of the page.
+// The texts live in index.html (#tour). The dialog is modal, so the page behind it cannot be used meanwhile.
+import { $, $$ } from './charts.js';
+
+const SEEN = 'kc.tour';
+const TARGETS = ['#settingsBtn', '#projects .card', 'nav.areas'];
+const MARGIN = 16; // space kept around the card
+const GAP = 24; // between the lit area and the card, where the dot rests
+const tour = { step: 0, at: null, flight: null, connected: false, onConnect: () => {} };
+
+// A browser that blocks storage counts as seen: the tour must never come back on every visit.
+export function tourSeen() { try { return localStorage.getItem(SEEN) !== null; } catch { return true; } }
+
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x, min, max) => Math.max(min, Math.min(x, max));
+const moveDot = ({ x, y }) => { $('#tourDot').style.transform = `translate(${x}px, ${y}px)`; };
+
+function litArea() {
+  const r = $(TARGETS[tour.step]).getBoundingClientRect();
+  const pad = tour.step === 0 ? 6 : 0;
+  const left = Math.max(r.left - pad, 0);
+  return { left, top: r.top - pad, width: Math.min(r.right + pad, innerWidth) - left, height: Math.min(r.height, 240) + 2 * pad };
+}
+
+// Lights the target and puts the card under it, or above it when there is no room. Returns where the dot rests.
+function place() {
+  const card = $('#tourCard');
+  const { offsetWidth: w, offsetHeight: h } = card;
+  let lit = litArea();
+  const below = () => lit.top + lit.height + GAP + h + MARGIN <= innerHeight;
+  const above = () => lit.top - GAP - h >= MARGIN && lit.top + Math.min(lit.height, 80) <= innerHeight;
+  if (lit.top < 0 || (!below() && !above())) {
+    window.scrollBy({ top: lit.top - MARGIN, behavior: 'instant' });
+    lit = litArea();
+  }
+  const under = below() || !above();
+  const left = clamp(tour.step === 0 ? lit.left + lit.width - w : $('#projects').getBoundingClientRect().left, MARGIN, Math.max(MARGIN, innerWidth - w - MARGIN));
+  const top = under ? Math.min(lit.top + lit.height + GAP, innerHeight - h - MARGIN) : lit.top - GAP - h;
+  Object.assign(card.style, { left: `${left}px`, top: `${Math.max(top, MARGIN)}px` });
+  Object.assign($('#tourLit').style, { left: `${lit.left}px`, top: `${lit.top}px`, width: `${lit.width}px`, height: `${lit.height}px` });
+  return { x: tour.step === 0 ? lit.left + lit.width / 2 : left + 32, y: under ? lit.top + lit.height : lit.top };
+}
+
+// The dot follows a curve and leaves a line behind, like a contour of the map being drawn.
+function fly(to) {
+  tour.flight?.cancel();
+  const from = tour.at;
+  tour.at = to;
+  moveDot(to);
+  if (still()) return;
+  const bend = Math.min(140, Math.hypot(to.x - from.x, to.y - from.y) / 3);
+  const third = (to.x - from.x) / 3;
+  const line = $('#tourLine');
+  line.setAttribute('d', `M${from.x},${from.y}C${from.x + third},${from.y + bend} ${to.x - third},${to.y + bend} ${to.x},${to.y}`);
+  const length = line.getTotalLength();
+  const frames = Array.from({ length: 31 }, (_, i) => {
+    const p = line.getPointAtLength((length * i) / 30);
+    return { transform: `translate(${p.x}px, ${p.y}px)` };
+  });
+  const timing = { duration: 950, easing: 'cubic-bezier(.5, 0, .2, 1)' };
+  tour.flight = $('#tourDot').animate(frames, timing);
+  line.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], timing);
+  line.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 1700 });
+  $$('#tourDot path').forEach((ring, i) => ring.animate(
+    [{ transform: 'scale(.2)', opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { transform: 'scale(1)', opacity: 0 }],
+    { duration: 1300, delay: 800 + i * 160, easing: 'ease-out' },
+  ));
+}
+
+function show(step) {
+  tour.step = step;
+  const last = step === TARGETS.length - 1;
+  $$('#tourCard section').forEach((s, i) => { s.hidden = i !== step; });
+  $('#tour').setAttribute('aria-labelledby', `tourTitle${step + 1}`);
+  $('#tourCount').textContent = `${step + 1} de ${TARGETS.length}`;
+  $('#tourBack').hidden = step === 0;
+  $('#tourSkip').hidden = last && tour.connected;
+  $('#tourSkip').textContent = last ? 'Fechar' : 'Saltar';
+  $('#tourNext').textContent = !last ? 'Seguinte' : tour.connected ? 'Concluir' : 'Ligar ao KoboToolbox';
+  // The last stop shows the whole menu, including the sections that only appear with a project open.
+  $('nav.areas').classList.toggle('preview', last);
+  fly(place());
+  $('#tourNext').focus();
+}
+
+function next() {
+  if (tour.step < TARGETS.length - 1) { show(tour.step + 1); return; }
+  $('#tour').close();
+  if (!tour.connected) tour.onConnect();
+}
+
+export function startTour(connected) {
+  if ($('dialog[open]')) return;
+  try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ }
+  tour.connected = connected;
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  const home = $('.brand i').getBoundingClientRect();
+  tour.at = { x: home.left + home.width / 2, y: home.top + home.height / 2 };
+  document.body.classList.add('touring');
+  $('#tour').showModal();
+  show(0);
+}
+
+export function initTour(onConnect) {
+  tour.onConnect = onConnect;
+  $('#tourNext').addEventListener('click', next);
+  $('#tourBack').addEventListener('click', () => show(tour.step - 1));
+  $('#tourSkip').addEventListener('click', () => $('#tour').close());
+  $('#tour').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' && tour.step < TARGETS.length - 1) show(tour.step + 1);
+    if (e.key === 'ArrowLeft' && tour.step > 0) show(tour.step - 1);
+  });
+  $('#tour').addEventListener('close', () => {
+    document.body.classList.remove('touring');
+    $('nav.areas').classList.remove('preview');
+  });
+  const follow = () => {
+    if (!$('#tour').open) return;
+    const to = place();
+    if (to.x === tour.at.x && to.y === tour.at.y) return;
+    tour.flight?.cancel();
+    tour.at = to;
+    moveDot(to);
+  };
+  addEventListener('resize', follow);
+  addEventListener('scroll', follow, { passive: true });
+}
