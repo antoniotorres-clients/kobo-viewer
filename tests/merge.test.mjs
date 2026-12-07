@@ -1,7 +1,7 @@
 // The local copy only grows: these tests pin the append-only rules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergePull, latest } from '../site/js/merge.js';
+import { formNames, mergePull, latest } from '../site/js/merge.js';
 
 const A = 'aTestForm01';
 const sub = (id, uuid, extra = {}) => ({ _id: id, _uuid: uuid, village: 'A', ...extra });
@@ -29,10 +29,10 @@ test('an edited submission gets a new version and keeps the old one', () => {
   assert.equal(latest(local[0]).village, 'B');
 });
 
-test('a change without a new _uuid (e.g. validation status) is still kept as a version', () => {
+test("a change in Kobo's own fields is kept as a version, but is not an edit", () => {
   const local = mergePull([], [sub(1, 'u1')], A, 't1').changed;
-  const { counts, changed } = mergePull(local, [sub(1, 'u1', { _validation_status: { uid: 'validation_status_approved' } })], A, 't2');
-  assert.equal(counts.edited, 1);
+  const { counts, changed } = mergePull(local, [sub(1, 'u1', { _validation_status: { uid: 'validation_status_approved' }, 'meta/rootUuid': 'x' })], A, 't2');
+  assert.deepEqual([counts.edited, counts.unchanged], [0, 1]);
   assert.equal(changed[0].versions.length, 2);
 });
 
@@ -61,4 +61,12 @@ test('re-syncing the same data changes no content and is idempotent', () => {
 test('duplicated or id-less rows in a pull are ignored', () => {
   const { counts } = mergePull([], [sub(1, 'u1'), sub(1, 'u1'), { _uuid: 'x' }], A, 't1');
   assert.equal(counts.new, 1);
+});
+
+test('questions whose name starts with an underscore count as answers', () => {
+  const names = formNames([{ content: { survey: [{ type: 'integer', $autoname: '_1_Idade' }, { type: 'begin_group', name: '_g' }, { type: 'begin_kobomatrix', name: '_2_m' }] } }, {}]);
+  const edited = (key, before, after) => mergePull(mergePull([], [sub(1, 'u1', { [key]: before })], A, 't1').changed, [sub(1, 'u2', { [key]: after })], A, 't2', names).counts.edited;
+  for (const key of ['_1_Idade', '_g/x', '_2_m_car/_2_m_car_n']) assert.equal(edited(key, '3', '4'), 1, key);
+  for (const key of ['_status', '__version__', '_attachments', 'formhub/uuid', 'meta/instanceID']) assert.equal(edited(key, 'a', 'b'), 0, key);
+  assert.equal(edited('r', [{ 'r/x': '1' }], [{ 'r/x': '2' }]), 1);
 });

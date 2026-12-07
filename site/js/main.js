@@ -2,7 +2,7 @@
 // Interface text is European Portuguese (owner decision, 2026-12-05); code and comments stay English.
 import { RELAY_URL, KOBO_SERVER_LABEL } from './config.js';
 import { KoboClient, KoboError } from './kobo.js';
-import { mergePull, latest } from './merge.js';
+import { answersChanged, formNames, latest, mergePull } from './merge.js';
 import { sectionTitle } from './form.js';
 import { readWithHistory } from './history.js';
 import { analyse, analyseRepeats, dayOf, figure, percent as pct, words, DATES, NO_ANSWER } from './analysis.js';
@@ -21,7 +21,7 @@ import { initProjectList, showProjects, showLoading, markOpen } from './project-
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
 
 const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project', known: 'kc.known' };
-const state = { uid: null, form: null, present: [], unknown: 0, records: [], syncs: [], remote: null, people: [], busy: false };
+const state = { uid: null, form: null, present: [], unknown: 0, records: [], syncs: [], names: new Set(), remote: null, people: [], busy: false };
 
 /* ---------- settings: token stays in this browser only ---------- */
 function safe(fn, fallback = null) { try { return fn(); } catch { return fallback; } }
@@ -132,7 +132,7 @@ async function loadProject(uid) {
   if (state.uid !== uid) return; // another project was opened meanwhile
   const present = records.filter((r) => !r.missingSince).map(latest);
   const read = versions.length ? readWithHistory(versions.map((v) => v.asset), present) : { form: null, subs: present, unknown: 0 };
-  Object.assign(state, { records, syncs, form: read.form, present: read.subs, unknown: read.unknown });
+  Object.assign(state, { records, syncs, names: formNames(versions.map((v) => v.asset)), form: read.form, present: read.subs, unknown: read.unknown });
 }
 
 async function openProject(uid, atStart = false) {
@@ -161,7 +161,8 @@ async function syncProject(kc, uid, label = '') {
   const listed = state.remote?.find((a) => a.uid === uid);
   if (listed) Object.assign(listed, { deployment__submission_count: pulled.length, deployment__last_submission_time: lastArrival(pulled) });
   const existing = await db.getRecords(uid);
-  const { changed, counts } = mergePull(existing, pulled, uid, syncedAt);
+  const names = formNames([asset, ...(await db.formVersions(uid)).map((v) => v.asset)]);
+  const { changed, counts } = mergePull(existing, pulled, uid, syncedAt, names);
   await db.putRecords(changed);
   await db.addSync({ assetUid: uid, syncedAt, counts, kobo: pulled.length });
   return { asset, counts };
@@ -802,9 +803,12 @@ const CHECKS = {
     text: () => 'A nova versão foi guardada ao lado da anterior.', why: () => 'Alterada' },
 };
 
+// Whether version i of a record brought other answers, and not only a field of Kobo's own.
+const isEdit = (r, i) => i > 0 && answersChanged(r.versions[i - 1].data, r.versions[i].data, state.names);
+
 function checkQuality(present) {
   const last = state.syncs[state.syncs.length - 1]?.syncedAt;
-  const edited = state.records.filter((r) => !r.missingSince && r.versions.length > 1 && r.versions[r.versions.length - 1].syncedAt === last);
+  const edited = state.records.filter((r) => !r.missingSince && r.versions.at(-1).syncedAt === last && isEdit(r, r.versions.length - 1));
   return qualityChecks(present, state.form, edited.map((r) => r.id));
 }
 
@@ -863,7 +867,7 @@ function alertRow(c, byId) {
 
 function renderCopy(missing) {
   const versions = state.records.reduce((t, r) => t + r.versions.length, 0);
-  const edited = state.records.filter((r) => r.versions.length > 1).length;
+  const edited = state.records.filter((r) => r.versions.some((_, i) => isEdit(r, i))).length;
   const facts = $('#copyFacts');
   facts.textContent = '';
   for (const [l, v] of [['Submissões guardadas', state.records.length], ['Versões guardadas', versions], ['Editadas no KoboToolbox', edited], ['Já não estão no KoboToolbox', missing], ['Sincronizações', state.syncs.length]]) {

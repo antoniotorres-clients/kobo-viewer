@@ -53,16 +53,27 @@ export class KoboClient {
   }
 
   // Full pull, oldest first, in pages of 1000. onProgress(received, total).
+  // Each page asks for the ids after the last one received. Asking by position would skip a submission
+  // when another is deleted during the download, and the local copy would mark it as missing.
   async pullAll(uid, onProgress = () => {}) {
     if (!UID.test(uid)) throw new KoboError('Identificador de projeto inválido.');
     const all = [];
-    for (let start = 0, guard = 0; guard < 10000; guard++) {
-      const page = await this.get(`/api/v2/assets/${uid}/data/`, { limit: PAGE_SIZE, start, sort: '{"_id":1}' });
+    let last = null;
+    for (let guard = 0; guard < 10000; guard++) {
+      const page = await this.get(`/api/v2/assets/${uid}/data/`, { limit: PAGE_SIZE, start: 0, sort: '{"_id":1}',
+        ...(last === null ? {} : { query: JSON.stringify({ _id: { $gt: last } }) }) });
       const rows = page.results || [];
+      if (last !== null || page.next) {
+        // Out of order means that Kobo ignored the request: stop before anything is saved.
+        for (const { _id } of rows) {
+          if (!Number.isFinite(_id) || (last !== null && _id <= last)) throw new KoboError('O KoboToolbox devolveu as submissões por uma ordem inesperada. Tente de novo.');
+          last = _id;
+        }
+      }
+      const before = all.length;
       all.push(...rows);
-      onProgress(all.length, page.count ?? all.length);
+      onProgress(all.length, before + (page.count ?? rows.length)); // count: what was left to download
       if (!page.next || !rows.length) break;
-      start += rows.length;
     }
     return all;
   }
