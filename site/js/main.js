@@ -12,6 +12,7 @@ import { qualityChecks, LIMITS } from './quality.js';
 import { crossQuestions, crosstab, placeQuestion, CROSS } from './crosstab.js';
 import { createMap } from './map.js';
 import { forgetKeys, initInsights, renderInsights } from './insights.js';
+import { share } from './report.js';
 import { closeSettings, initSettings, isOn, openSettings } from './settings.js';
 import { initTour, startTour, tourSeen } from './tour.js';
 import * as db from './store.js';
@@ -73,7 +74,7 @@ async function renderProjects() {
   let local = [];
   try {
     local = await db.localProjects();
-    const counts = await Promise.all(local.map((l) => db.countRecords(l.uid)));
+    const counts = await Promise.all(local.map(async (l) => (await db.getSyncs(l.uid)).at(-1)?.kobo ?? db.countRecords(l.uid))); // as in the open project
     local = local.map((l, i) => ({ ...l, count: counts[i] }));
   } catch (e) { toast(e.message); }
   const before = getKnown()[state.uid];
@@ -254,9 +255,9 @@ function render() {
   for (const t of [`Projeto ${state.uid}`, s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}` : 'Ainda sem submissões', stateNote]) meta.append(el('span', null, t));
   // Headline: what Kobo held at the last sync. Submissions kept only here are a side note.
   const gone = kstate === 'deleted';
-  $('#heroNum').textContent = NF.format(gone ? state.records.length : present.length);
-  $('#heroLbl').textContent = gone ? 'submissões na sua cópia local' : `${present.length === 1 ? 'submissão' : 'submissões'} no KoboToolbox`;
-  $('#heroSub').textContent = gone ? 'o projeto já não existe no KoboToolbox'
+  $('#heroNum').textContent = NF.format(present.length);
+  $('#heroLbl').textContent = `${present.length === 1 ? 'submissão' : 'submissões'} ${gone ? 'à data da última sincronização' : 'no KoboToolbox'}`;
+  $('#heroSub').textContent = gone ? `o projeto já não existe no KoboToolbox${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')}, fora da análise` : ''}`
     : `à data da última sincronização${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')} só neste computador` : ''}`;
 
   const quality = checkQuality(present);
@@ -276,7 +277,7 @@ function renderKpis(s, a) {
   const host = $('#kpis');
   host.textContent = '';
   const tiles = [
-    ['Submissões', NF.format(s.count), getKnown()[state.uid] === 'deleted' ? 'na cópia local' : 'no KoboToolbox, à última sincronização'],
+    ['Submissões', NF.format(s.count), getKnown()[state.uid] === 'deleted' ? 'à última sincronização' : 'no KoboToolbox, à última sincronização'],
     ['Período de recolha', s.first ? NF.format(s.perDay.length) : '–', s.first ? `dias, de ${fmtShortDay(s.first)} a ${fmtShortDay(s.last)}` : ''],
     ['Dia com mais recolha', s.perDay.length ? NF.format(s.perDay.reduce((m, d) => Math.max(m, d.n), 0)) : '–', `submissões num só dia${s.refusals ? ', sem recusas' : ''}`],
     ['Contas de envio', s.perPerson.length ? NF.format(s.perPerson.length) : '–', s.perPerson.length ? 'contas do KoboToolbox que enviaram dados' : 'submissões anónimas'],
@@ -311,8 +312,8 @@ function renderFindings(f, flagged, total) {
   if (f.people) {
     const p = f.people;
     const parts = [[plural(p.count, 'pessoa registada', 'pessoas registadas')], ` em ${plural(p.withRows, 'submissão', 'submissões')}, em média `, [NF1.format(p.count / p.withRows)], ' por submissão.'];
-    if (p.sexed) parts.push(' ', [pct((100 * p.female) / p.sexed)], ' são do sexo feminino.');
-    if (p.aged) parts.push(' ', [pct((100 * p.minors) / p.aged)], ' têm menos de 18 anos.');
+    if (p.sexed) parts.push(' ', [share(p.female, p.sexed)], ' são do sexo feminino.');
+    if (p.aged) parts.push(' ', [share(p.minors, p.aged)], ' têm menos de 18 anos.');
     list.append(sentence(parts));
   }
   for (const d of f.differences.list) {
@@ -353,7 +354,7 @@ function themeRow(t, themes) {
     const line = el('div', 'res');
     const ask = el('span', null, r.question.label);
     ask.title = r.question.label;
-    line.append(ask, el('strong', null, topAnswers(r)), el('b', null, r.base < FINDINGS.smallBase ? `${NF.format(r.top.n)} de ${NF.format(r.base)}` : pct(r.top.pct)));
+    line.append(ask, el('strong', null, topAnswers(r)), el('b', null, share(r.top.n, r.base)));
     body.append(line);
   }
   if (!t.results.length) body.append(el('p', 'muted', plural(t.questions, 'pergunta', 'perguntas')));
@@ -509,10 +510,12 @@ function questionCards(host, items, n, unit) {
     if (item.kind === 'freq') {
       const r = item.result;
       const missing = blankText(unit, q, r.blank);
-      titles.append(el('p', null, `${r.multiple ? 'Resposta múltipla · ' : ''}${unit.base} · ${NF.format(r.answered)} com resposta${r.blank ? `, ${missing.text}` : ''}`));
+      const few = r.answered < FINDINGS.smallBase; // counts instead of percentages
+      titles.append(el('p', null, `${r.multiple ? 'Resposta múltipla · ' : ''}${few ? '' : `${unit.base} · `}${NF.format(r.answered)} com resposta${r.blank ? `, ${missing.text}` : ''}`));
       const rows = r.rows.slice().sort((x, y) => y.n - x.n);
-      hbars(body, rows.map((x) => ({ label: x.label, value: x.n, display: pct(x.pct), tip: [{ v: plural(x.n, unit.one, unit.many), l: `${x.label} · ${pct(x.pct)}` }] })));
-      tableToggle(btn, tv, () => ({ head: ['Resposta', 'N.º', '%'], rows: rows.map((x) => [x.label, NF.format(x.n), pct(x.pct)]).concat(r.blank ? [[missing.row, NF.format(r.blank), '']] : []) }));
+      hbars(body, rows.map((x) => ({ label: x.label, value: x.n, display: share(x.n, r.answered), tip: [{ v: plural(x.n, unit.one, unit.many), l: `${x.label} · ${share(x.n, r.answered)}` }] })));
+      const cells = (row) => (few ? row.slice(0, 2) : row);
+      tableToggle(btn, tv, () => ({ head: cells(['Resposta', 'N.º', '%']), rows: rows.map((x) => cells([x.label, NF.format(x.n), pct(x.pct)])).concat(r.blank ? [cells([missing.row, NF.format(r.blank), ''])] : []) }));
     } else {
       const r = item.result;
       titles.append(el('p', null, `Número · ${NF.format(r.n)} de ${NF.format(n)} com resposta`));
@@ -595,13 +598,14 @@ function pyramidCard({ bands, counted, excluded }) {
   const tv = el('div', 'tv');
   tv.hidden = true;
   card.append(body, tv);
-  const share = (n) => pct((100 * n) / counted);
+  const part = (n) => share(n, counted);
   pyramid(body, bands, counted, (b) => [
-    { v: plural(b.female, 'pessoa', 'pessoas'), l: `Feminino, ${b.label} anos · ${share(b.female)}` },
-    { v: plural(b.male, 'pessoa', 'pessoas'), l: `Masculino, ${b.label} anos · ${share(b.male)}` },
+    { v: plural(b.female, 'pessoa', 'pessoas'), l: `Feminino, ${b.label} anos · ${part(b.female)}` },
+    { v: plural(b.male, 'pessoa', 'pessoas'), l: `Masculino, ${b.label} anos · ${part(b.male)}` },
   ]);
-  tableToggle(btn, tv, () => ({ head: ['Idade', 'Feminino', '%', 'Masculino', '%'],
-    rows: bands.map((b) => [b.label, NF.format(b.female), share(b.female), NF.format(b.male), share(b.male)]) }));
+  const few = counted < FINDINGS.smallBase;
+  tableToggle(btn, tv, () => (few ? { head: ['Idade', 'Feminino', 'Masculino'], rows: bands.map((b) => [b.label, NF.format(b.female), NF.format(b.male)]) }
+    : { head: ['Idade', 'Feminino', '%', 'Masculino', '%'], rows: bands.map((b) => [b.label, NF.format(b.female), part(b.female), NF.format(b.male), part(b.male)]) }));
   return card;
 }
 

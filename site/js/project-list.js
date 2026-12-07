@@ -26,7 +26,7 @@ function row(p) {
   if (p.uid === view.open) b.setAttribute('aria-current', 'true');
   const { n, source } = shownCount(p);
   const count = el('span', 'n', NF.format(n));
-  count.append(el('span', 'sr', `${n === 1 ? ' submissão' : ' submissões'}${source === 'local' ? ' na cópia local' : ''}${p.hasLocal ? ', com cópia neste computador' : ''}`));
+  count.append(el('span', 'sr', `${n === 1 ? ' submissão' : ' submissões'}${source === 'local' ? ' à data da última sincronização' : ''}${p.hasLocal ? ', com cópia neste computador' : ''}`));
   const when = el('span', 'when', p.last ? dayLabel(p.last) : '');
   if (p.last) when.prepend(el('span', 'sr', 'última submissão: '));
   b.append(el('i', p.hasLocal ? 'saved' : null), el('b', null, p.name), when, count);

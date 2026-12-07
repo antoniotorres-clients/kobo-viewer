@@ -4,7 +4,7 @@ import { $, el, NF, toast } from './charts.js';
 import { ask, describeRequest, PROVIDERS } from './ai.js';
 import { addCost, costOf, showCost, totalCost } from './cost.js';
 import { closeSettings, openSettings } from './settings.js';
-import { projectContext, readReport, reportStep, REPORT_CRITERIA, REPORT_SCHEMA, REPORT_TASK, surveyData } from './report.js';
+import { fingerprint, projectContext, readReport, reportStep, REPORT_CRITERIA, REPORT_SCHEMA, REPORT_TASK, surveyData } from './report.js';
 import { drawRequest, howMade } from './sent.js';
 import { drawAnswers, initOpenAnswers, openRequest, renderOpenAnswers } from './open-answers.js';
 
@@ -145,7 +145,7 @@ function runGeneral() {
   const count = view.subs.length;
   run({ name: reportName(view.uid), button: $('#aiRun'), error: $('#aiError'), draw: drawReport,
     request: generalRequest(data), reading: 'A IA está a ler os resultados', step: reportStep,
-    read: (reply) => { const r = readReport(reply, data); return r && { ...r, count }; } });
+    read: (reply) => { const r = readReport(reply, data); return r && { ...r, count, data: fingerprint(data.text) }; } });
 }
 
 export function rich(tag, cls, parts) {
@@ -165,9 +165,11 @@ export function quote({ text, n }) {
   return node;
 }
 
-export const madeBy = (r, now, unit) => `Feita a ${new Date(r.at).toLocaleDateString('pt-PT')} por ${r.provider}, com ${NF.format(r.count)} ${unit}.` +
+// now, data: the count and the fingerprint of today's data. Older analyses have no fingerprint.
+export const madeBy = (r, now, data, unit) => `Feita a ${new Date(r.at).toLocaleDateString('pt-PT')} por ${r.provider}, com ${NF.format(r.count)} ${unit}.` +
   (typeof r.cost === 'number' ? ` Custo estimado: ${showCost(r.cost)}.` : '') +
-  (now !== r.count ? ` Há agora ${NF.format(now)}: repita a análise para a atualizar.` : '');
+  (now !== r.count ? ` Há agora ${NF.format(now)}: repita a análise para a atualizar.`
+    : r.data && r.data !== data ? ' Os dados mudaram desde então: repita a análise para a atualizar.' : '');
 
 function drawReport() {
   const host = $('#aiReport');
@@ -201,7 +203,7 @@ function drawReport() {
     list.append(...r.limits.map((l) => rich('li', null, l)));
     host.append(el('h4', null, 'Cuidados na leitura'), list);
   }
-  host.append(el('p', 'note', `${madeBy(r, view.subs.length, 'submissões')} Passe o rato num número para ver de onde vem; os que estão a vermelho foram escritos pela IA. A interpretação é da IA: confirme-a antes de decidir.`), howMade(r));
+  host.append(el('p', 'note', `${madeBy(r, view.subs.length, r.data && fingerprint(surveyData(view.subs, view.form).text), 'submissões')} Passe o rato num número para ver de onde vem; os que estão a vermelho foram escritos pela IA. A interpretação é da IA: confirme-a antes de decidir.`), howMade(r));
 }
 
 /* ---------- section ---------- */

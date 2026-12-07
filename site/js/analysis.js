@@ -41,7 +41,7 @@ export function numericStats(values) {
   if (!v.length) return { n: 0 };
   const s = v.slice().sort((a, b) => a - b);
   const mean = s.reduce((a, b) => a + b, 0) / s.length;
-  const sd = s.length > 1 ? Math.sqrt(s.reduce((a, b) => a + (b - mean) ** 2, 0) / (s.length - 1)) : 0;
+  const sd = s.length > 1 ? Math.sqrt(s.reduce((a, b) => a + (b - mean) ** 2, 0) / (s.length - 1)) : null; // one answer has no spread
   return { n: s.length, mean, median: median(s), sd, min: s[0], max: s[s.length - 1],
     q1: quantile(s, 0.25), q3: quantile(s, 0.75), decimals: decimalsOf(s) };
 }
@@ -174,12 +174,25 @@ export const mentions = (q, list) => [...words(q.name), ...words(q.label), ...wo
 const FEMALE = ['f', 'female', 'feminino', 'mulher', 'woman'];
 const MALE = ['m', 'male', 'masculino', 'homem', 'man'];
 
+// Herds are listed with age and sex too. "Pessoas que cuidam do gado" still lists people.
+const ANIMALS = ['animal', 'animais', 'animals', 'gado', 'livestock', 'cattle', 'bovino', 'bovinos', 'caprino', 'caprinos', 'suino', 'suinos', 'boi', 'bois', 'vaca', 'vacas',
+  'cow', 'cows', 'cabra', 'cabras', 'goat', 'goats', 'ovelha', 'ovelhas', 'sheep', 'porco', 'porcos', 'pig', 'pigs', 'galinha', 'galinhas', 'chicken', 'chickens',
+  'cao', 'caes', 'dog', 'dogs', 'ave', 'aves', 'bird', 'birds', 'peixe', 'peixes', 'fish'];
+const PERSONS = ['pessoa', 'pessoas', 'person', 'persons', 'people', 'membro', 'membros', 'member', 'members'];
+const listsAnimals = (repeat, asked) => !mentions(repeat, PERSONS) && ([repeat, ...asked].some((x) => mentions(x, ANIMALS))
+  || repeat.questions.some((q) => mentions(q, ['especie', 'species']) && !/em esp[eé]cie/i.test(q.label))); // "pagamento em espécie" is money
+
+// "Com que idade casou?" is the age at an event, "Idade no último aniversário" the age now.
+const EVENT = ['at', 'ao', 'when', 'quando', 'first', 'primeiro', 'primeira', 'casou', 'casar', 'casamento', 'married', 'marriage', 'morreu', 'morte', 'death', 'died'];
+const NOW = ['aniversario', 'birthday', 'entrevista', 'interview'];
+const isPastAge = (q) => (mentions(q, EVENT) || / (com|a) que idade /.test(` ${words(q.label).join(' ')} `)) && !mentions(q, NOW);
+
 // A repeat lists people when it asks age in years and sex with recognisable answers.
 export function peopleQuestions(repeat, choices) {
   const age = repeat.questions.find((q) => q.type === 'integer' && mentions(q, ['age', 'idade'])
-    && !mentions(q, ['months', 'month', 'meses', 'mes']));
+    && !mentions(q, ['months', 'month', 'meses', 'mes']) && !isPastAge(q));
   const sex = repeat.questions.find((q) => q.type === 'select_one' && mentions(q, ['sex', 'sexo', 'gender', 'genero']));
-  if (!age || !sex) return null;
+  if (!age || !sex || listsAnimals(repeat, [age, sex])) return null;
   // The label decides before the code: in "m = Mulher, h = Homem" the code m does not mean male.
   const code = (list) => ['label', 'name'].map((key) => (choices[sex.list] || []).find((c) => list.includes(words(c[key]).join(' ').trim()))).find(Boolean)?.name;
   const female = code(FEMALE);

@@ -2,7 +2,7 @@
 import { $, el, NF } from './charts.js';
 import { knownTexts, withFigures } from './figures.js';
 import { madeBy, quote, rich } from './insights.js';
-import { projectContext, share } from './report.js';
+import { fingerprint, projectContext, share } from './report.js';
 import { howMade } from './sent.js';
 import { groupedAnswers, openQuestions, readThemes, themesInput, themesStep, THEMES_CRITERIA, THEMES_SCHEMA, THEMES_TASK } from './themes.js';
 
@@ -14,6 +14,8 @@ const chosen = () => current.list.find((o) => o.question.path === $('#openQuesti
 const resultName = (question) => `kc.answers.${current.uid}.${question.path}`;
 const requestFor = (question, answers) => ({ task: THEMES_TASK, criteria: THEMES_CRITERIA, schema: THEMES_SCHEMA,
   input: themesInput(question, answers, projectContext(current.form, $('#aiFocus').value)) });
+
+const dataOf = (question, answers) => fingerprint(themesInput(question, answers, ''));
 
 export function openRequest() {
   const o = chosen();
@@ -41,7 +43,7 @@ function runAnswers() {
   const { answers, left } = groupedAnswers(current.subs, o.question);
   tools.run({ name: resultName(o.question), button: $('#openRun'), error: $('#openError'), draw: drawAnswers,
     request: requestFor(o.question, answers), reading: 'A IA está a ler as respostas', step: themesStep,
-    read: (reply) => { const r = readThemes(reply, answers); return r && { ...r, count: o.answers, left }; } });
+    read: (reply) => { const r = readThemes(reply, answers); return r && { ...r, count: o.answers, left, data: dataOf(o.question, answers) }; } });
 }
 
 export function drawAnswers() {
@@ -51,8 +53,9 @@ export function drawAnswers() {
   host.textContent = '';
   host.className = r ? 'report' : '';
   if (!r) return;
+  const { answers } = groupedAnswers(current.subs, o.question);
   // The page counts the answers; a figure in these texts was typed by the AI.
-  const known = knownTexts([current.form.name, ...current.form.notes, o.question.label, ...groupedAnswers(current.subs, o.question).answers.map((a) => a.text)]);
+  const known = knownTexts([current.form.name, ...current.form.notes, o.question.label, ...answers.map((a) => a.text)]);
   const checked = (tag, cls, text) => rich(tag, cls, withFigures(text, new Map(), known));
   const meaning = checked('p', 'meaning', r.meaning);
   meaning.prepend(el('b', null, 'Para o projeto: '));
@@ -75,7 +78,7 @@ export function drawAnswers() {
     }
     host.append(box);
   }
-  host.append(el('p', 'note', `${madeBy(r, o.answers, 'respostas')} Os números a vermelho foram escritos pela IA. Uma resposta pode estar em mais de um tema.` +
+  host.append(el('p', 'note', `${madeBy(r, o.answers, dataOf(o.question, answers), 'respostas')} É a IA que escolhe as respostas de cada tema; a página só as conta. Uma resposta pode estar em mais de um tema. Os números a vermelho foram escritos pela IA.` +
     (r.left ? ` ${NF.format(r.left)} textos diferentes ficaram de fora, por limite de tamanho.` : '')), howMade(r));
 }
 
