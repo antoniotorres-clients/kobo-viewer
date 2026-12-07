@@ -8,7 +8,9 @@ const site = new URL('../site/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, site), 'utf8');
 
 test('index.html loads only the two local files that the deploy step renames, and vendor files', () => {
-  const addresses = [...read('index.html').matchAll(/\b(?:href|src)\s*=\s*["']([^"']*)["']/g)].map((m) => m[1]).filter((a) => !a.startsWith('#'));
+  // Links that open another site load nothing into the page, so they are left out.
+  const page = read('index.html').replace(/<a href="https:[/]{2}[^"]*" target="_blank" rel="noopener noreferrer">/g, '');
+  const addresses = [...page.matchAll(/\b(?:href|src)\s*=\s*["']([^"']*)["']/g)].map((m) => m[1]).filter((a) => !a.startsWith('#'));
   const vendor = addresses.filter((a) => a.startsWith('vendor/'));
   for (const path of vendor) assert.ok(existsSync(new URL(path, site)), `${path} does not exist`);
   assert.deepEqual(addresses.filter((a) => !vendor.includes(a)).sort(), ['css/app.css', 'js/main.js']);
