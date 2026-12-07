@@ -5,7 +5,7 @@ import { KoboClient, KoboError } from './kobo.js';
 import { mergePull, latest } from './merge.js';
 import { parseForm, sectionTitle } from './form.js';
 import { analyse, analyseRepeats, dayOf, words, NO_ANSWER } from './analysis.js';
-import { keyFindings, FINDINGS } from './findings.js';
+import { bySection, keyFindings, FINDINGS } from './findings.js';
 import { mapPoints, colourQuestions, colourPoints, pointsGeoJSON } from './geo.js';
 import { qualityChecks, LIMITS } from './quality.js';
 import { crossQuestions, crosstab, CROSS } from './crosstab.js';
@@ -254,7 +254,7 @@ function renderKpis(s, a) {
     (a.skippedRepeats ? ` As perguntas em grupos repetidos (${NF.format(a.skippedRepeats)}) têm secção própria.` : '');
 }
 
-/* ---------- key results: sentences first, then the clearest answers of each section ---------- */
+/* ---------- key results: sentences first, then a short summary of each section ---------- */
 // A part wrapped in an array is shown in bold. Everything is inserted as text, never as markup.
 function sentence(parts, small) {
   const li = el('li');
@@ -289,40 +289,31 @@ function renderFindings(f, flagged, total) {
   host.append(list);
 
   const themes = el('div', 'themes');
-  for (const t of f.themes) {
-    const box = el('div', 'theme');
-    box.append(el('h4', null, t.section?.label ?? (f.themes.length > 1 ? 'Outras perguntas' : 'Respostas')), ...t.results.map(resultRow));
-    themes.append(box);
-  }
+  for (const t of f.themes) themes.append(themeRow(t, f.themes.length));
   host.append(themes);
   const notes = [];
-  if (f.themes.length) notes.push('Em cada tema aparecem as respostas mais claras às perguntas feitas a quase toda a gente, e não necessariamente as mais importantes para o estudo.');
+  if (f.themes.some((t) => t.results.length)) notes.push(`Em cada tema aparecem até ${FINDINGS.perTheme} perguntas, com a resposta mais dada. São as de resposta mais clara entre as feitas a quase toda a gente, e não necessariamente as mais importantes para o estudo.`);
   if (f.differences.list.length) notes.push('As diferenças entre grupos dificilmente se devem só ao acaso (qui-quadrado, com correção por se testarem muitas).');
-  if (f.moreThemes) notes.push(`Há mais ${plural(f.moreThemes, 'tema', 'temas')} na secção Perguntas.`);
   if (notes.length) host.append(el('p', 'note', notes.join(' ')));
 }
 
-function resultRow(r) {
-  const row = el('div', 'res');
-  const ask = el('button', 'ask', r.question.label);
-  ask.type = 'button';
-  ask.title = 'Ver a pergunta completa';
-  ask.addEventListener('click', () => showQuestion(r.question.path));
-  const ans = el('div', 'ans');
-  row.append(ask, ans);
-  if (r.kind === 'number') {
-    ans.append(el('b', null, num(r.stats.median)), el('span', null, 'valor do meio (mediana)'));
-    row.append(el('small', null, `Metade das respostas está entre ${num(r.stats.q1)} e ${num(r.stats.q3)}`));
-    return row;
+function themeRow(t, themes) {
+  const row = el('div', 'theme');
+  const head = el('h4');
+  const name = el('button', null, themeTitle(t.section, themes));
+  name.type = 'button';
+  name.addEventListener('click', () => showTheme(t.section));
+  head.append(name);
+  const body = el('div');
+  for (const r of t.results) {
+    const line = el('div', 'res');
+    const ask = el('span', null, r.question.label);
+    ask.title = r.question.label;
+    line.append(el('b', null, r.base < FINDINGS.smallBase ? `${NF.format(r.top.n)} de ${NF.format(r.base)}` : pct(r.top.pct)), el('strong', null, r.top.label), ask);
+    body.append(line);
   }
-  const share = (x) => (r.base < FINDINGS.smallBase ? `${NF.format(x.n)} de ${NF.format(r.base)}` : pct(x.pct));
-  ans.append(el('b', null, share(r.top)), el('span', null, r.top.label));
-  const track = el('div', 'track');
-  const bar = el('i');
-  bar.style.width = `${r.top.pct}%`;
-  track.append(bar);
-  const next = !r.next ? 'Resposta única' : r.next.n === r.top.n ? `Empatada com: ${r.next.label}` : `A seguir: ${r.next.label} (${share(r.next)})`;
-  row.append(track, el('small', null, `${next}${r.multiple ? ' · resposta múltipla' : ''}`));
+  if (!t.results.length) body.append(el('p', 'muted', plural(t.questions, 'pergunta', 'perguntas')));
+  row.append(head, body);
   return row;
 }
 
@@ -339,6 +330,7 @@ function renderCollection(s) {
 
 /* ---------- questions: closed by section, because a form can have a hundred ---------- */
 const questionList = { uid: null, groups: [], searching: false };
+const themeTitle = (section, themes) => section?.label ?? (themes > 1 ? 'Outras perguntas' : 'Todas as perguntas');
 
 function renderQuestions(a, n) {
   const host = $('#qgroups');
@@ -346,16 +338,11 @@ function renderQuestions(a, n) {
   const open = new Set(same ? questionList.groups.filter((g) => (questionList.searching ? g.wasOpen : g.box.open)).map((g) => g.title) : []);
   if (!same) $('#qsearch').value = '';
   host.textContent = '';
-  const sections = new Map();
-  for (const item of a.items) {
-    const section = state.form.sections.get(item.question.path);
-    if (!sections.has(section)) sections.set(section, []);
-    sections.get(section).push(item);
-  }
+  const sections = bySection(a.items, state.form);
   questionList.uid = state.uid;
   questionList.searching = false;
   questionList.groups = [...sections].map(([section, items]) => {
-    const title = section?.label ?? (sections.size > 1 ? 'Outras perguntas' : 'Todas as perguntas');
+    const title = themeTitle(section, sections.size);
     const box = el('details', 'qgroup');
     box.open = open.has(title);
     const count = el('span');
@@ -366,7 +353,7 @@ function renderQuestions(a, n) {
     box.append(head, grid);
     box.addEventListener('toggle', labelToggle);
     host.append(box);
-    return { title, box, count, wasOpen: box.open, cards: items.map((item, i) => ({ question: item.question, node: grid.children[i] })) };
+    return { section, title, box, count, wasOpen: box.open, cards: items.map((item, i) => ({ question: item.question, node: grid.children[i] })) };
   });
   $('#qbar').hidden = !a.items.length;
   $('#questionsNote').textContent = a.items.length
@@ -419,20 +406,14 @@ function searchQuestions() {
   labelToggle();
 }
 
-// Opens the question behind a key result.
-function showQuestion(path) {
+// Opens one section from the key results and closes the others.
+function showTheme(section) {
   $('#qsearch').value = '';
   searchQuestions();
-  for (const g of questionList.groups) {
-    const card = g.cards.find((c) => c.question.path === path);
-    if (!card) continue;
-    g.box.open = true;
-    card.node.tabIndex = -1;
-    card.node.focus({ preventScroll: true });
-    card.node.scrollIntoView({ block: 'center' });
-    card.node.classList.add('hit');
-    setTimeout(() => card.node.classList.remove('hit'), 2500);
-  }
+  for (const g of questionList.groups) g.box.open = g.section === section;
+  const head = questionList.groups.find((g) => g.section === section).box.firstChild;
+  head.focus({ preventScroll: true });
+  head.scrollIntoView({ block: 'start' });
 }
 
 // Who the percentages are about. In a repeat group a blank is often a skipped question (an age limit,
