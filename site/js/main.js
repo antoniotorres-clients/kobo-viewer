@@ -278,7 +278,7 @@ function renderFindings(f, flagged, total) {
     list.append(sentence(parts));
   }
   for (const d of f.differences.list) {
-    list.append(sentence([`${d.question.label.replace(/:$/, '')} `, [`«${d.answer}»`], ': ', el('mark', null, pct(d.high.pct)), [` em ${d.high.label}`], ', contra ', [`${pct(d.low.pct)} em ${d.low.label}`], '.'],
+    list.append(sentence([`${d.question.label.replace(/:$/, '')} `, [`«${d.answer}»`], ': ', [`${pct(d.high.pct)} em ${d.high.label}`], ', contra ', [`${pct(d.low.pct)} em ${d.low.label}`], '.'],
       `Comparação por «${d.group.label}»${d.groups > 2 ? ', grupos com a maior e a menor percentagem' : ''} · ${NF.format(d.high.n)} e ${NF.format(d.low.n)} respostas`));
   }
   const alerts = sentence(flagged ? [[plural(flagged, 'submissão tem', 'submissões têm')], ' alertas de qualidade para rever antes da análise final. '] : ['Nenhuma submissão tem alertas de qualidade. ']);
