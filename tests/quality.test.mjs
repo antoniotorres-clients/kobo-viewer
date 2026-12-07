@@ -64,12 +64,7 @@ test('checks the form cannot answer are reported as not run, never as passed', (
   assert.equal(qualityChecks([], form).flagged, 0);
 });
 
-test('form logic: conditions are inherited from groups and matrix questions count as skippable', () => {
+test('form logic: conditions are inherited from groups', () => {
   assert.deepEqual(form.logic.get('village'), { required: true, relevant: '', conditional: false });
   assert.equal(form.logic.get('main/hh_size').conditional, true);
-  const f = parseForm({ content: { survey: [
-    { type: 'begin_kobomatrix', name: 'mx' }, { type: 'integer', name: 'cell', required: true }, { type: 'end_kobomatrix' },
-    { type: 'integer', name: 'after', required: 'true' }] } });
-  assert.equal(f.logic.get('cell').conditional, true);
-  assert.deepEqual(f.logic.get('after'), { required: true, relevant: '', conditional: false });
 });

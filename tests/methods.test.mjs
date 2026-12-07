@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { DATES } from '../site/js/analysis.js';
 import { CROSS } from '../site/js/crosstab.js';
 import { FINDINGS } from '../site/js/findings.js';
 import { LIMITS } from '../site/js/quality.js';
@@ -15,6 +16,7 @@ test('the technical sheet quotes the limits used by the code', () => {
     `permutação com ${CROSS.shuffles} repetições`,
     `p &lt; ${pt(CROSS.alpha)}`,
     `grupos com ${FINDINGS.minPerGroup} ou mais respostas`,
+    `mais de ${DATES.daysBefore} dias antes`,
     `menos de ${LIMITS.duplicateMinutes} minutos`,
     `menos de ${LIMITS.shortShare * 100}% da duração mediana`,
     `${pt(LIMITS.iqrFactor)} amplitudes interquartis`,

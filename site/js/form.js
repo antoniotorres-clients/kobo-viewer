@@ -1,5 +1,6 @@
 // Reads a KoboToolbox form definition (asset.content) into a flat list of questions.
 // Pure functions: no DOM, no network.
+import { mentions } from './analysis.js';
 
 const GROUP_OPEN = new Set(['begin_group', 'begin repeat', 'begin_repeat', 'begin group']);
 const GROUP_CLOSE = new Set(['end_group', 'end repeat', 'end_repeat', 'end group']);
@@ -34,6 +35,43 @@ function fixedTexts(survey) {
 // The closest enclosing repeat group, or null. Repeats can be nested.
 const innerRepeat = (stack) => stack.findLast((g) => g.repeat)?.node ?? null;
 
+// Lists that depend on another answer can use one code for two options (1 = Kalunda, 1 = Mbwela). The
+// answers cannot be told apart by code, so the option shows both labels instead of only the last.
+function uniqueChoices(list) {
+  const labels = new Map();
+  for (const c of list) labels.set(c.name, (labels.get(c.name) ?? new Set()).add(c.label));
+  return [...labels].map(([name, all]) => ({ name, label: [...all].slice(0, 3).join(' ou ') + (all.size > 3 ? ' ou outra' : '') }));
+}
+
+// A matrix asks the same columns about each item of a list. Kobo stores each item as a group:
+// m1_car/m1_car_possess. Text columns are left out: they were never shown nor sent to an AI provider.
+function matrixQuestions(matrix, columns, choices, prefix) {
+  return (choices[matrix.list] || []).flatMap((item) => columns.filter((c) => c.type !== 'text').map((c) => {
+    const group = `${matrix.name}_${item.name}`;
+    const name = `${group}_${c.name}`;
+    return { ...c, name, path: [...prefix, group, name].join('/'), label: `${item.label}: ${c.label}`, context: matrix.label };
+  }));
+}
+
+// The question that opens the interview: about consent, with more than half of the form behind one same
+// condition on it. The reason for a refusal has the opposite condition, so it is not among them. A yes or
+// no about farming can also open many questions, so the wording counts too. `yes` is the answer that opens them.
+const CONSENT = ['consent', 'consentimento', 'consente', 'consentiu', 'aceita', 'aceitou', 'aceitam', 'aceitaram', 'autoriza', 'autorizou', 'agree', 'agrees', 'agreed'];
+function consentQuestion(questions, conditions) {
+  const own = questions.filter((q) => !q.inRepeat);
+  for (const q of own.filter((x) => x.type === 'select_one' && mentions(x, CONSENT))) {
+    const behind = new Map();
+    for (const x of own) {
+      const condition = conditions.get(x.path).find((c) => c.includes(`\${${q.name}}`));
+      if (condition) behind.set(condition, [...(behind.get(condition) ?? []), x.path]);
+    }
+    const [condition, opens] = [...behind].find(([, paths]) => paths.length > own.length / 2) ?? [];
+    const yes = condition?.match(new RegExp(`\\$\\{${q.name}\\}\\s*(?:=|,)\\s*['"]([^'"]+)['"]`))?.[1];
+    if (yes) return { path: q.path, yes, opens };
+  }
+  return null;
+}
+
 const isRequired = (v) => v === true || /^(true|yes|true\(\))$/i.test(String(v ?? '').trim());
 
 export function parseForm(asset, lang = 0) {
@@ -46,6 +84,7 @@ export function parseForm(asset, lang = 0) {
     if (!list || name === undefined) continue;
     (choices[list] ||= []).push({ name: String(name), label: labelOf(c.label, String(name), lang) });
   }
+  for (const list of Object.keys(choices)) choices[list] = uniqueChoices(choices[list]);
 
   const fill = fixedTexts(survey);
   const stack = [];
@@ -54,18 +93,41 @@ export function parseForm(asset, lang = 0) {
   const notes = []; // texts shown to the interviewer, such as the consent statement
   const meta = {};
   // By question path: is an answer required, when is it asked, and can it be skipped (a condition on
-  // the question or on any group around it)? Matrix answers have paths of their own, so the
-  // questions inside one count as skippable.
+  // the question or on any group around it)?
   const logic = new Map();
   // By question path: the closest group with a title, or null.
   const sections = new Map();
-  let inMatrix = false;
+  const conditions = new Map(); // by question path: the conditions on it and on every group around it
+  let matrix = null;
+  const add = (question, row, around = []) => {
+    const repeat = innerRepeat(stack);
+    const { path } = question;
+    const all = [...stack.map((g) => g.relevant), ...around, row.relevant].filter(Boolean).map(String);
+    question.inRepeat = !!repeat;
+    questions.push(question);
+    sections.set(path, stack.findLast((g) => g.section)?.section ?? null);
+    logic.set(path, { required: isRequired(row.required), relevant: String(row.relevant || ''), conditional: all.length > 0 });
+    conditions.set(path, all);
+    repeat?.questions.push(question);
+  };
   for (const row of survey) {
     const { type, list } = splitType(row);
-    if (/^(begin|end)_kobomatrix$/.test(type)) { inMatrix = type.startsWith('begin'); continue; }
     const name = row.name ?? row.$autoname;
+    if (type === 'begin_kobomatrix') {
+      matrix = { name, list: row['kobo--matrix_list'], label: fill(labelOf(row.label, name, lang)), relevant: row.relevant, columns: [] };
+      continue;
+    }
+    if (type === 'end_kobomatrix' && matrix) {
+      for (const { row: from, ...q } of matrixQuestions(matrix, matrix.columns, choices, stack.map((g) => g.name).filter(Boolean))) add(q, from, [matrix.relevant]);
+      matrix = null;
+      continue;
+    }
+    if (matrix) {
+      if (name && !META.has(type)) matrix.columns.push({ name, type, list, label: fill(labelOf(row.label, name, lang)), row });
+      continue;
+    }
     if (GROUP_OPEN.has(type) || GROUP_OPEN.has(String(row.type))) {
-      const group = { name, repeat: /repeat/.test(String(row.type)), conditional: !!row.relevant };
+      const group = { name, repeat: /repeat/.test(String(row.type)), relevant: row.relevant };
       const title = labelOf(row.label, null, lang);
       if (title && !group.repeat) group.section = { label: sectionTitle(fill(title)) };
       if (group.repeat) {
@@ -86,17 +148,11 @@ export function parseForm(asset, lang = 0) {
     if (type === 'start' || type === 'end') { meta[type] = path; continue; }
     if (type === 'note' && row.label) notes.push(fill(labelOf(row.label, '', lang)));
     if (META.has(type)) continue;
-    const repeat = innerRepeat(stack);
-    const question = { path, name, type, list, label: fill(labelOf(row.label, name, lang)), inRepeat: !!repeat };
-    questions.push(question);
-    sections.set(path, stack.findLast((g) => g.section)?.section ?? null);
-    logic.set(path, { required: isRequired(row.required), relevant: String(row.relevant || ''),
-      conditional: inMatrix || !!row.relevant || stack.some((g) => g.conditional) });
-    repeat?.questions.push(question);
+    add({ path, name, type, list, label: fill(labelOf(row.label, name, lang)) }, row);
   }
   return {
     name: asset?.name || 'Formulário sem nome',
     languages: Array.isArray(content.translations) ? content.translations : [],
-    questions, repeats, choices, meta, logic, sections, notes,
+    questions, repeats, choices, meta, logic, sections, notes, consent: consentQuestion(questions, conditions),
   };
 }

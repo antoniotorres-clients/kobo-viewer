@@ -19,6 +19,15 @@ function quantile(sorted, q) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
+// Decimal places in the data, so that 0.04 is never shown as 0.0.
+const decimalsOf = (values) => Math.min(6, Math.max(...values.map((v) => (String(v).split('.')[1] ?? '').length)));
+
+// A number for the reader: one decimal place more than the data.
+export function figure(x, decimals = 0) {
+  if (x === null || x === undefined) return '–';
+  return new Intl.NumberFormat('pt-PT', Number.isInteger(x) ? {} : { minimumFractionDigits: 1, maximumFractionDigits: decimals + 1 }).format(x);
+}
+
 export function numericStats(values) {
   const v = values.filter((x) => typeof x === 'number' && Number.isFinite(x));
   if (!v.length) return { n: 0 };
@@ -26,7 +35,7 @@ export function numericStats(values) {
   const mean = s.reduce((a, b) => a + b, 0) / s.length;
   const sd = s.length > 1 ? Math.sqrt(s.reduce((a, b) => a + (b - mean) ** 2, 0) / (s.length - 1)) : 0;
   return { n: s.length, mean, median: median(s), sd, min: s[0], max: s[s.length - 1],
-    q1: quantile(s, 0.25), q3: quantile(s, 0.75) };
+    q1: quantile(s, 0.25), q3: quantile(s, 0.75), decimals: decimalsOf(s) };
 }
 
 export function dayOf(iso) {
@@ -40,23 +49,45 @@ export function durationOf(sub, form) {
   return Number.isFinite(min) && min >= 0 && min <= 24 * 60 ? min : null;
 }
 
+// A start date long before the submission arrived, or after it, comes from a device with the wrong date.
+// Kobo writes _submission_time in UTC without saying so.
+export const DATES = { daysBefore: 90, daysAfter: 1 };
+export function hasOddDate(sub, form) {
+  const arrived = String(sub._submission_time ?? '');
+  const days = (Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(arrived) ? arrived : `${arrived}Z`) - Date.parse(sub[form?.meta?.start])) / 86400000;
+  return days > DATES.daysBefore || days < -DATES.daysAfter;
+}
+
+// Consent was answered, not with the answer that opens the interview, and the interview is blank (see form.js).
+export function isRefusal(sub, form) {
+  if (!form?.consent) return false;
+  const answer = sub[form.consent.path];
+  return !isBlank(answer) && String(answer) !== form.consent.yes && form.consent.opens.every((path) => isBlank(sub[path]));
+}
+
 export function summary(subs, form) {
   const days = new Map();
   const people = new Map();
   const durations = [];
   const byStart = !!form?.meta?.start;
+  let oddDates = 0;
+  let refusals = 0;
   for (const s of subs) {
+    const done = !isRefusal(s, form);
+    if (!done) refusals++;
+    const odd = hasOddDate(s, form);
+    if (odd && done) oddDates++; // a refusal is already counted as one
     // Fieldwork rhythm follows the interview date (form start) when the form records it:
     // a phone that was offline for days sends late, and _submission_time is the arrival date.
     const d = (byStart && dayOf(s[form.meta.start])) || dayOf(s._submission_time);
-    if (d) days.set(d, (days.get(d) || 0) + 1);
+    if (d && !odd) days.set(d, (days.get(d) || 0) + (done ? 1 : 0)); // a day with only refusals is still fieldwork
     if (!isBlank(s._submitted_by)) people.set(s._submitted_by, (people.get(s._submitted_by) || 0) + 1);
     const min = durationOf(s, form);
-    if (min !== null) durations.push(min);
+    if (min !== null && done) durations.push(min);
   }
   const dayKeys = [...days.keys()].sort();
   return {
-    count: subs.length,
+    count: subs.length, oddDates, refusals,
     dayBasis: byStart ? 'interview' : 'submission',
     first: dayKeys[0] || null,
     last: dayKeys[dayKeys.length - 1] || null,
@@ -70,7 +101,7 @@ function fillDays(sorted) {
   if (!sorted.length) return [];
   const out = [];
   const end = Date.parse(sorted[sorted.length - 1] + 'T00:00:00Z');
-  for (let t = Date.parse(sorted[0] + 'T00:00:00Z'); t <= end && out.length < 400; t += 86400000) {
+  for (let t = Date.parse(sorted[0] + 'T00:00:00Z'); t <= end; t += 86400000) {
     out.push(new Date(t).toISOString().slice(0, 10));
   }
   return out;
@@ -130,7 +161,8 @@ export function repeatRows(subs, repeat) {
 }
 
 export const words = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/);
-export const mentions = (q, list) => [...words(q.name), ...words(q.label)].some((w) => list.includes(w));
+// context: the title of the matrix around a question.
+export const mentions = (q, list) => [...words(q.name), ...words(q.label), ...words(q.context)].some((w) => list.includes(w));
 const FEMALE = ['f', 'female', 'feminino', 'mulher', 'woman'];
 const MALE = ['m', 'male', 'masculino', 'homem', 'man'];
 
@@ -140,10 +172,11 @@ export function peopleQuestions(repeat, choices) {
     && !mentions(q, ['months', 'month', 'meses', 'mes']));
   const sex = repeat.questions.find((q) => q.type === 'select_one' && mentions(q, ['sex', 'sexo', 'gender', 'genero']));
   if (!age || !sex) return null;
-  const code = (list) => (choices[sex.list] || []).find((c) => [c.name, c.label].some((t) => list.includes(words(t).join(' ').trim())))?.name;
+  // The label decides before the code: in "m = Mulher, h = Homem" the code m does not mean male.
+  const code = (list) => ['label', 'name'].map((key) => (choices[sex.list] || []).find((c) => list.includes(words(c[key]).join(' ').trim()))).find(Boolean)?.name;
   const female = code(FEMALE);
   const male = code(MALE);
-  return female && male ? { age, sex, female, male } : null;
+  return female && male && female !== male ? { age, sex, female, male } : null;
 }
 
 // Five-year age bands by sex, up to the oldest band present. 80 and over share one band.

@@ -77,12 +77,12 @@
     <div class="shead"><div><h2>Acompanhamento da recolha</h2><p>Ritmo diário do trabalho de campo e submissões por conta do KoboToolbox.</p></div><div class="auto">Atualizado em cada sincronização</div></div>
     <div class="g">
       <div class="card s8">
-        <div class="chead"><div><h3>Entrevistas por dia</h3><p id="dailySub"></p></div><button class="tvbtn" id="dailyTv" type="button" aria-expanded="false">Tabela</button></div>
+        <div class="chead"><div><h3 id="dailyTitle">Submissões por dia</h3><p id="dailySub"></p></div><button class="tvbtn" id="dailyTv" type="button" aria-expanded="false">Tabela</button></div>
         <div id="daily"></div>
         <div class="tv" id="dailyTable" hidden></div>
       </div>
       <div class="card s4">
-        <div class="chead"><div><h3>Por inquiridor</h3><p>Submissões por conta</p></div></div>
+        <div class="chead"><div><h3>Por conta</h3><p>Submissões por conta do KoboToolbox. Vários inquiridores podem usar a mesma.</p></div></div>
         <div id="people"></div>
       </div>
     </div>
@@ -257,7 +257,7 @@
       <h3>Preferências</h3>
       <div class="opt"><div><b>Idioma</b><p>A versão em inglês chega em breve.</p></div><div class="row"><button class="btn" type="button" aria-pressed="true">Português</button><button class="btn" type="button" disabled>English</button></div></div>
       <label class="opt"><span><b>Sincronizar ao abrir</b><span>Atualiza cada projeto com o KoboToolbox quando o abre.</span></span><input id="optAutosync" type="checkbox"></label>
-      <label class="opt"><span><b>Modo apresentação</b><span>Mostra «Inquiridor 1», «Inquiridor 2» em vez das contas do KoboToolbox. As respostas continuam à vista.</span></span><input id="optPresentation" type="checkbox"></label>
+      <label class="opt"><span><b>Modo apresentação</b><span>Mostra «Conta 1», «Conta 2» em vez das contas do KoboToolbox. As respostas continuam à vista.</span></span><input id="optPresentation" type="checkbox"></label>
       <div class="opt"><div><b>Visita guiada</b><p>Três passos: antes de começar, navegar e encontrar a informação.</p></div><button class="btn" id="tourBtn" type="button">Repetir tour</button></div>
     </section>
 
@@ -339,12 +339,13 @@
     <dl>
       <div><dt>Dados usados</dt><dd>As submissões que estavam no KoboToolbox na última sincronização, na versão mais recente de cada uma.</dd></div>
       <div><dt>Percentagens</dt><dd>Sobre quem respondeu à pergunta, sem contar respostas em branco. Na resposta múltipla podem somar mais de 100%.</dd></div>
+      <div><dt>Recusas</dt><dd>Quando a pergunta de consentimento abre a maior parte do formulário e a resposta não o abriu, a submissão conta como recusa: fica fora do gráfico diário, da duração mediana e da escolha dos principais resultados.</dd></div>
       <div><dt>Perguntas numéricas</dt><dd>Média, mediana, desvio-padrão amostral (n&nbsp;−&nbsp;1) e quartis por interpolação linear: tipo 7 de Hyndman e Fan, o método habitual do R e do Excel.</dd></div>
       <div><dt>Pirâmide etária</dt><dd>Grupos de cinco anos, por sexo, até 80 ou mais.</dd></div>
-      <div><dt>Cruzamentos</dt><dd>Teste a partir de 20 submissões com as duas respostas. Qui-quadrado de Pearson, se cumprir as condições de Cochran (nenhuma frequência esperada abaixo de 1 e, no máximo, 20% abaixo de 5). Se não, teste de permutação com 9999 repetições. Há diferença significativa quando p &lt; 0,05.</dd></div>
+      <div><dt>Cruzamentos</dt><dd>Teste a partir de 20 submissões com as duas respostas. Qui-quadrado de Pearson, se cumprir as condições de Cochran (nenhuma frequência esperada abaixo de 1 e, no máximo, 20% abaixo de 5). Se não, teste de permutação com 9999 repetições. Há diferença significativa quando p &lt; 0,05. Se uma das respostas for a mesma em quase todo o bairro ou aldeia (urbano ou rural, por exemplo), a permutação compara os locais e não as submissões.</dd></div>
       <div><dt>Força da associação</dt><dd>V de Cramér com a correção de Bergsma, lido pelos limiares de Cohen (0,1, 0,3 e 0,5) ajustados ao tamanho do quadro.</dd></div>
-      <div><dt>Diferenças em destaque</dt><dd>Só entre grupos com 10 ou mais respostas, por qui-quadrado com correção de Bonferroni.</dd></div>
-      <div><dt>Alertas de qualidade</dt><dd>Possível duplicado: as mesmas coordenadas com menos de 10 minutos de intervalo. Entrevista curta: menos de 25% da duração mediana. Valor invulgar: a mais de 1,5 amplitudes interquartis dos quartis (regra de Tukey). Também se verificam respostas obrigatórias, GPS e «outro» por especificar. Um alerta pede revisão, não prova um erro.</dd></div>
+      <div><dt>Diferenças em destaque</dt><dd>Só entre grupos com 10 ou mais respostas, por qui-quadrado com correção de Bonferroni. As que dependem do local têm também de passar na comparação entre locais.</dd></div>
+      <div><dt>Alertas de qualidade</dt><dd>Possível duplicado: as mesmas coordenadas com menos de 10 minutos de intervalo. Data improvável: recolha mais de 90 dias antes de ser recebida, ou depois. Entrevista curta: menos de 25% da duração mediana. Valor invulgar: a mais de 1,5 amplitudes interquartis dos quartis (regra de Tukey). Também se verificam respostas obrigatórias, GPS e «outro» por especificar. Um alerta pede revisão, não prova um erro.</dd></div>
     </dl>
     <h3>Limites</h3>
     <p>Os resultados não têm ponderação nem margens de erro, e os testes supõem uma amostra aleatória simples. Descrevem quem foi entrevistado: generalizar depende de como a amostra foi escolhida. Uma associação não prova uma causa.</p>
