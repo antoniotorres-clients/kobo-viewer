@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseForm } from '../site/js/form.js';
 import { hideContacts } from '../site/js/anonymise.js';
-import { PROVIDERS } from '../site/js/ai.js';
-import { projectContext, readReport, REPORT_SCHEMA, surveyData, withFigures } from '../site/js/report.js';
-import { groupedAnswers, isGroupSession, openQuestions, readThemes, themesInput, THEMES_SCHEMA, OPEN } from '../site/js/themes.js';
+import { PROVIDERS, readStream } from '../site/js/ai.js';
+import { projectContext, readReport, reportStep, REPORT_SCHEMA, surveyData, withFigures } from '../site/js/report.js';
+import { groupedAnswers, isGroupSession, openQuestions, readThemes, themesInput, themesStep, THEMES_SCHEMA, OPEN } from '../site/js/themes.js';
 
 const survey = [
   { type: 'note', name: 'intro', label: 'Estudo do projecto de água. Dúvidas: 923 456 789.' },
@@ -101,6 +101,29 @@ test('reads both kinds of streamed reply, refusals and cut replies included', ()
   assert.deepEqual(o('response.completed', { status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: 'x' }] }] }), { text: 'x' });
   assert.deepEqual(o('response.completed', { status: 'completed', output: [{ type: 'message', content: [{ type: 'refusal' }] }] }), { problem: 'refused' });
   assert.deepEqual(o('response.incomplete', { status: 'incomplete' }), { problem: 'cut' });
+});
+
+test('the progress follows the reply as it arrives, from both providers', async () => {
+  const steps = async (provider, events, step) => {
+    const bytes = new TextEncoder().encode(events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''));
+    const seen = [];
+    // 7 bytes at a time, so that lines and accented letters arrive in pieces.
+    const stream = new ReadableStream({ start(c) { for (let i = 0; i < bytes.length; i += 7) c.enqueue(bytes.slice(i, i + 7)); c.close(); } });
+    const body = await readStream(stream, PROVIDERS[provider].written, (text) => { const s = step(text); if (s !== seen.at(-1)) seen.push(s); });
+    assert.equal(body, new TextDecoder().decode(bytes));
+    return seen;
+  };
+  const report = JSON.stringify({ findings: [{ title: 'Água, "title": longe', text: 'x' }, { title: 'b' }], actions: [{ action: 'a' }], limits: ['l'], headline: 'h', summary: 's' }).match(/.{1,5}/g);
+  const written = [null, 'A escrever a conclusão 1', 'A escrever a conclusão 2', 'A escrever o que fazer', 'A escrever os cuidados na leitura', 'A escrever o resumo'];
+  const block = (index, type) => ({ type: 'content_block_start', index, content_block: { type, text: '' } });
+  const claude = (index, parts) => [block(index, 'text'), ...parts.map((text) => ({ type: 'content_block_delta', index, delta: { type: 'text_delta', text } }))];
+  const thinking = [block(0, 'thinking'), { type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: '{"title":' } }];
+  assert.deepEqual(await steps('anthropic', [...thinking, ...claude(1, report)], reportStep), written);
+  // A fallback model starts the answer again, and so does the count.
+  assert.deepEqual(await steps('anthropic', [...claude(0, ['{"findings":[{"title":"a"},{"title":']), ...claude(1, report)], reportStep), ['A escrever a conclusão 2', ...written]);
+  assert.deepEqual(await steps('openai', report.map((delta) => ({ type: 'response.output_text.delta', delta })), reportStep), written);
+  const themes = JSON.stringify({ themes: [{ name: 'a', answers: [1] }, { name: 'b', answers: [2] }], summary: 's', meaning: 'm' }).match(/.{1,5}/g);
+  assert.deepEqual(await steps('openai', themes.map((delta) => ({ type: 'response.output_text.delta', delta })), themesStep), [null, 'A escrever o tema 1', 'A escrever o tema 2', 'A escrever o resumo']);
 });
 
 test('only ai.js contacts a provider, OpenAI keeps no copy, and the schemas suit both', () => {

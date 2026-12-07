@@ -250,6 +250,10 @@ dl.stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-n
 #aiSettings .mapbar { margin-top: 12px; }
 #aiSent { margin-top: 22px; }
 #aiSentText { max-height: 360px; overflow: auto; padding: 12px; background: var(--beige-3); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.progress { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 14px; font-size: 14px; }
+.progress::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); animation: working 1.4s ease-in-out infinite alternate; }
+.progress span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@keyframes working { to { opacity: .25; } }
 .report { max-width: 820px; margin-top: 24px; line-height: 1.6; }
 .report p { margin: 0 0 10px; }
 .report .headline { font-size: 23px; line-height: 1.35; margin-bottom: 12px; }

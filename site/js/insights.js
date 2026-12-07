@@ -2,7 +2,7 @@
 // Nothing is sent until one of the two analysis buttons is pressed.
 import { $, el, NF, toast } from './charts.js';
 import { ask, PROVIDERS } from './ai.js';
-import { projectContext, readReport, REPORT_SCHEMA, REPORT_TASK, surveyData } from './report.js';
+import { projectContext, readReport, reportStep, REPORT_SCHEMA, REPORT_TASK, surveyData } from './report.js';
 import { isGroupSession, OPEN } from './themes.js';
 import { drawAnswers, initOpenAnswers, openInput, renderOpenAnswers } from './open-answers.js';
 
@@ -20,6 +20,7 @@ const results = new Map(); // shown even when the browser has no space to keep t
 const getResult = (name) => results.get(name) ?? getSaved(name);
 const reportName = (uid) => `kc.report.${uid}`;
 const focusName = (uid) => `kc.focus.${uid}`;
+const timeName = (provider, button) => `kc.time.${provider}.${button.id}`; // how long the last analysis took, in ms
 
 function showKey() {
   const name = $('#aiProvider').value;
@@ -28,8 +29,33 @@ function showKey() {
   $('#aiRemember').checked = !!safe(() => localStorage.getItem(keyName(name)));
 }
 
+const duration = (ms) => {
+  const s = Math.round(ms / 1000);
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
+};
+
+// Under the button while an analysis runs: what the AI is doing and for how long. There is no percentage,
+// because nobody knows the length of the reply beforehand; the time of the last analysis is the only guide.
+function showProgress(button, reading, last) {
+  const started = Date.now();
+  const box = el('div', 'progress');
+  const step = el('b', null, reading);
+  const time = el('span');
+  step.setAttribute('role', 'status'); // read aloud when the step changes, unlike the clock
+  box.append(step, time);
+  button.after(box);
+  const tick = () => { time.textContent = `${duration(Date.now() - started)} · ${last ? `a última demorou ${duration(last)}` : 'pode demorar alguns minutos'}`; };
+  tick();
+  const clock = setInterval(tick, 1000);
+  return {
+    say: (text) => { if (step.textContent !== text) step.textContent = text; },
+    elapsed: () => Date.now() - started,
+    end: () => { clearInterval(clock); box.remove(); },
+  };
+}
+
 // Asks the provider and keeps the result under `name`, in the project it was asked for.
-async function run({ name, button, error, request, read, draw }) {
+async function run({ name, button, error, request, reading, step, read, draw }) {
   if (view.busy) return;
   const provider = $('#aiProvider').value;
   const key = $('#aiKey').value.trim() || getKey(provider);
@@ -46,13 +72,15 @@ async function run({ name, button, error, request, read, draw }) {
   const buttons = [$('#aiRun'), $('#openRun')];
   view.busy = true;
   for (const b of buttons) b.disabled = true;
-  button.textContent = 'A analisar… pode demorar alguns minutos';
+  button.textContent = 'A analisar…';
   error.hidden = true;
+  const progress = showProgress(button, reading, getSaved(timeName(provider, button)));
   try {
-    const result = read(await ask(provider, key, request));
+    const result = read(await ask(provider, key, request, (text) => progress.say(step(text) ?? reading)));
     if (!result) throw new Error('A resposta da IA não trouxe uma análise utilizável. Tente de novo.');
     const kept = { ...result, provider: PROVIDERS[provider].label, at: new Date().toISOString() };
     results.set(name, kept);
+    save(timeName(provider, button), progress.elapsed());
     $('#aiKey').value = '';
     $('#aiKey').placeholder = getKey($('#aiProvider').value) ? 'Chave guardada neste navegador' : '';
     $('#aiSettings').open = false;
@@ -63,6 +91,7 @@ async function run({ name, button, error, request, read, draw }) {
       error.hidden = false;
     }
   } finally {
+    progress.end();
     view.busy = false;
     for (const b of buttons) b.disabled = false;
     button.textContent = label;
@@ -77,7 +106,7 @@ function runGeneral() {
   const data = surveyData(view.subs, view.form);
   const count = view.subs.length;
   run({ name: reportName(view.uid), button: $('#aiRun'), error: $('#aiError'), draw: drawReport,
-    request: { task: REPORT_TASK, schema: REPORT_SCHEMA, input: generalInput(data) },
+    request: { task: REPORT_TASK, schema: REPORT_SCHEMA, input: generalInput(data) }, reading: 'A IA está a ler os resultados', step: reportStep,
     read: (reply) => { const r = readReport(reply, data); return r && { ...r, count }; } });
 }
 
