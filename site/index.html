@@ -14,13 +14,15 @@
   <div class="wrap">
     <div class="brand"><i aria-hidden="true"></i><div><b>Kobo Viewer</b><span>Análise automática de inquéritos do KoboToolbox</span></div></div>
     <div class="sync">
-      <span id="syncText" aria-live="polite">Ainda não sincronizado</span>
-      <button class="btn" id="syncBtn" type="button" disabled title="Sincroniza o projeto aberto">Sincronizar Inquérito</button>
-      <button class="btn" id="syncAllBtn" type="button" disabled title="Sincroniza todos os projetos publicados da conta">Sincronizar tudo</button>
-      <button class="btn gear" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Definições" title="Definições">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5.6" stroke-width="3.6"/><circle cx="12" cy="12" r="9" stroke-width="3.4" pathLength="16" stroke-dasharray="1 1" stroke-dashoffset=".5"/></svg>
-      </button>
+      <span id="syncText" aria-live="polite" hidden></span>
+      <div class="syncbtns" id="syncBtns" hidden>
+        <button class="btn" id="syncBtn" type="button" disabled title="Sincroniza o projeto aberto">Sincronizar Inquérito</button>
+        <button class="btn" id="syncAllBtn" type="button" disabled title="Sincroniza todos os projetos publicados da conta">Sincronizar tudo</button>
+      </div>
     </div>
+    <button class="gear" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Definições" title="Definições">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5.6" stroke-width="3.6"/><circle cx="12" cy="12" r="9" stroke-width="3.4" pathLength="16" stroke-dasharray="1 1" stroke-dashoffset=".5"/></svg>
+    </button>
   </div>
 </header>
 
@@ -310,7 +312,7 @@
     }
     out += `<path d="${d}Z" fill="none" stroke="${k === 4 ? '#e7a614' : '#d8d0c7'}" stroke-width="${k === 4 ? 1.6 : 1.1}"/>`;
   }
-  s.innerHTML = out + `<circle cx="${cx + 18}" cy="${cy - 10}" r="9" fill="#fff100"/>`;
+  s.innerHTML = out;
 }
 </script>
 <script type="module" src="js/main.js"></script>
