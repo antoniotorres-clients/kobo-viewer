@@ -107,7 +107,9 @@ function drawReport() {
   host.textContent = '';
   host.className = r ? 'report' : '';
   if (!r) return;
-  host.append(rich('p', 'headline', r.headline), rich('p', null, r.summary), el('h4', null, 'Conclusões'));
+  const headline = el('p', 'headline');
+  headline.append(rich('mark', null, r.headline));
+  host.append(headline, rich('p', null, r.summary), el('h4', null, 'Conclusões'));
   for (const f of r.findings) {
     const box = el('div', 'finding');
     const meaning = rich('p', 'meaning', f.meaning);
