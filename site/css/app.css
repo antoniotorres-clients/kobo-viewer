@@ -110,12 +110,16 @@ details.more .help { margin: 6px 0 10px; }
 .kpi .v { font-size: 38px; font-weight: 700; line-height: 1.1; margin-top: 6px; }
 .kpi .d { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
 
+/* Yellow marker, kept for the few things to read first: the AI's main message and the highest share of each difference. */
+mark { color: inherit; background: linear-gradient(transparent 58%, var(--yellow) 58%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
 /* key results */
 .findings { margin-top: 20px; }
 .findings > .chead h3 { font-size: 20px; font-weight: 400; color: var(--orange-dk); }
 .flist { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 10px; }
 .flist li { display: grid; grid-template-columns: 8px 1fr; gap: 12px; font-size: 15.5px; line-height: 1.45; }
 .flist li::before { content: ""; width: 8px; height: 8px; background: var(--orange); margin-top: 7px; }
+.flist mark { font-weight: 700; }
 .flist small { display: block; font-size: 12.5px; color: var(--ink-2); }
 .flist a { color: var(--orange-dk); }
 .theme { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 4px 28px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -258,6 +262,10 @@ dl.stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-n
 .report h5 { margin: 0 0 6px; font-size: 17px; line-height: 1.4; }
 .report ol, .report ul { margin: 0; padding-left: 22px; }
 .report li { margin-bottom: 10px; }
+/* numbered circles: the actions are in order of priority */
+.report ol { list-style: none; padding: 0; counter-reset: action; }
+.report ol li { position: relative; min-height: 26px; padding-left: 38px; margin-bottom: 14px; counter-increment: action; }
+.report ol li::before { content: counter(action); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--yellow); font-size: 13px; font-weight: 900; line-height: 26px; text-align: center; }
 .report .finding { padding: 16px 0 8px; border-top: 1px solid var(--line); }
 .report .meaning { padding: 8px 12px; background: var(--beige-3); border-left: 3px solid var(--orange); }
 .report .fig { font-weight: 700; cursor: help; }
