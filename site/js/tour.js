@@ -1,12 +1,14 @@
-// First-visit tour: the yellow dot of the logo leaves its place and stops at three points of the page.
+// First-visit tour: the yellow dot of the logo leaves its place and stops at a few points of the page.
 // The texts live in index.html (#tour). The dialog is modal, so the page behind it cannot be used meanwhile.
 import { $, $$ } from './charts.js';
 
 const SEEN = 'kc.tour';
-const TARGETS = ['#settingsBtn', '#projects .card', 'nav.areas'];
+// One stop per section of the card. A menu stop lights the tabs that its own rows describe.
+const STOPS = ['gear', 'projects', 'menu', 'menu', 'gear'];
+const LAST = STOPS.length - 1;
 const MARGIN = 16; // space kept around the card
 const GAP = 24; // between the lit area and the card, where the dot rests
-const tour = { step: 0, at: null, flight: null, connected: false, path: 'ready', onConnect: () => {} };
+const tour = { step: 0, first: 0, at: null, flight: null, connected: false, path: 'ready', onConnect: () => {} };
 
 // A browser that blocks storage counts as seen: the tour must never come back on every visit.
 export function tourSeen() { try { return localStorage.getItem(SEEN) !== null; } catch { return true; } }
@@ -15,9 +17,17 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, min, max) => Math.max(min, Math.min(x, max));
 const moveDot = ({ x, y }) => { $('#tourDot').style.transform = `translate(${x}px, ${y}px)`; };
 
+const tabOf = (row) => $(`nav.areas a[href="${row.dataset.tab}"]`);
+const tabs = () => $$('#tourCard section')[tour.step].querySelectorAll('[data-tab]:not([hidden])');
+
 function litArea() {
-  const r = $(TARGETS[tour.step]).getBoundingClientRect();
-  const pad = tour.step === 0 ? 6 : 0;
+  const stop = STOPS[tour.step];
+  const pad = stop === 'gear' ? 6 : 0;
+  let r = $(stop === 'gear' ? '#settingsBtn' : '#projects .card').getBoundingClientRect();
+  if (stop === 'menu') {
+    const [from, to] = [[...tabs()].at(0), [...tabs()].at(-1)].map((row) => tabOf(row).getBoundingClientRect());
+    r = { left: from.left, right: to.right, top: from.top, height: from.height };
+  }
   const left = Math.max(r.left - pad, 0);
   return { left, top: r.top - pad, width: Math.min(r.right + pad, innerWidth) - left, height: Math.min(r.height, 240) + 2 * pad };
 }
@@ -34,11 +44,12 @@ function place() {
     lit = litArea();
   }
   const under = below() || !above();
-  const left = clamp(tour.step === 0 ? lit.left + lit.width - w : $('#projects').getBoundingClientRect().left, MARGIN, Math.max(MARGIN, innerWidth - w - MARGIN));
+  const gear = STOPS[tour.step] === 'gear';
+  const left = clamp(gear ? lit.left + lit.width - w : lit.left, MARGIN, Math.max(MARGIN, innerWidth - w - MARGIN));
   const top = under ? Math.min(lit.top + lit.height + GAP, innerHeight - h - MARGIN) : lit.top - GAP - h;
   Object.assign(card.style, { left: `${left}px`, top: `${Math.max(top, MARGIN)}px` });
   Object.assign($('#tourLit').style, { left: `${lit.left}px`, top: `${lit.top}px`, width: `${lit.width}px`, height: `${lit.height}px` });
-  return { x: tour.step === 0 ? lit.left + lit.width / 2 : left + 32, y: under ? lit.top + lit.height : lit.top };
+  return { x: gear ? lit.left + lit.width / 2 : Math.max(left, lit.left) + 32, y: under ? lit.top + lit.height : lit.top };
 }
 
 // The dot follows a curve and leaves a line behind, like a contour of the map being drawn.
@@ -76,39 +87,58 @@ function choosePath(path) {
 // Someone with nothing yet has no token to paste, so the tour ends without asking for it.
 const asksToken = () => !tour.connected && tour.path === 'ready';
 
+// With a project open the card lists only the sections that it has. Without one, the menu shows them all.
+function fillMenu() {
+  const open = !$('#overview').hidden;
+  $('nav.areas').classList.toggle('preview', !open);
+  $$('#tourCard [data-tab]').forEach((row) => {
+    row.hidden = open && tabOf(row).hidden;
+    row.querySelector('dd').textContent = tabOf(row).textContent;
+  });
+}
+
+// On a narrow screen the menu slides to the tabs of this stop.
+function slideMenu() {
+  const bar = $('nav.areas .wrap');
+  const left = STOPS[tour.step] === 'menu' ? tabOf(tabs()[0]).offsetLeft - bar.offsetLeft : 0;
+  bar.scrollTo({ left, behavior: 'instant' });
+}
+
 function show(step) {
   tour.step = step;
-  const last = step === TARGETS.length - 1;
+  const last = step === LAST;
   $$('#tourCard section').forEach((s, i) => { s.hidden = i !== step; });
   $('#tour').setAttribute('aria-labelledby', `tourTitle${step + 1}`);
-  $('#tourCount').textContent = `${step + 1} de ${TARGETS.length}`;
-  $('#tourBack').hidden = step === 0;
+  $('#tourCount').textContent = `${step + 1 - tour.first} de ${STOPS.length - tour.first}`;
+  $('#tourBack').hidden = step === tour.first;
   $('#tourSkip').hidden = last && !asksToken();
   $('#tourSkip').textContent = last ? 'Fechar' : 'Saltar';
   $('#tourNext').textContent = !last ? 'Seguinte' : asksToken() ? 'Ligar ao KoboToolbox' : 'Concluir';
-  // The last stop shows the whole menu, including the sections that only appear with a project open.
-  $('nav.areas').classList.toggle('preview', last);
+  slideMenu();
   fly(place());
   $('#tourNext').focus();
 }
 
 function next() {
-  if (tour.step < TARGETS.length - 1) { show(tour.step + 1); return; }
+  if (tour.step < LAST) { show(tour.step + 1); return; }
   $('#tour').close();
   if (asksToken()) tour.onConnect();
 }
 
+// Someone already connected skips the first stop, which is about getting the token.
 export function startTour(connected) {
   if ($('dialog[open]')) return;
   try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ }
   tour.connected = connected;
+  tour.first = connected ? 1 : 0;
   choosePath('ready');
+  fillMenu();
   window.scrollTo({ top: 0, behavior: 'instant' });
   const home = $('.brand i').getBoundingClientRect();
   tour.at = { x: home.left + home.width / 2, y: home.top + home.height / 2 };
   document.body.classList.add('touring');
   $('#tour').showModal();
-  show(0);
+  show(tour.first);
 }
 
 export function initTour(onConnect) {
@@ -116,14 +146,16 @@ export function initTour(onConnect) {
   $$('#tourCard [data-path]').forEach((b) => b.addEventListener('click', () => { choosePath(b.dataset.path); follow(); }));
   $('#tourNext').addEventListener('click', next);
   $('#tourBack').addEventListener('click', () => show(tour.step - 1));
+  $('#tourToken').addEventListener('click', () => { $('#tour').close(); tour.onConnect(); });
   $('#tourSkip').addEventListener('click', () => $('#tour').close());
   $('#tour').addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' && tour.step < TARGETS.length - 1) show(tour.step + 1);
-    if (e.key === 'ArrowLeft' && tour.step > 0) show(tour.step - 1);
+    if (e.key === 'ArrowRight' && tour.step < LAST) show(tour.step + 1);
+    if (e.key === 'ArrowLeft' && tour.step > tour.first) show(tour.step - 1);
   });
   $('#tour').addEventListener('close', () => {
     document.body.classList.remove('touring');
     $('nav.areas').classList.remove('preview');
+    $('nav.areas .wrap').scrollTo({ left: 0, behavior: 'instant' });
   });
   const follow = () => {
     if (!$('#tour').open) return;

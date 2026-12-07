@@ -389,11 +389,13 @@ label.opt { cursor: pointer; }
 .tourcard ol { margin: 0 0 12px; padding: 0; list-style: none; counter-reset: n; }
 .tourcard li { display: grid; grid-template-columns: 22px minmax(0, 1fr); padding: 5px 0; counter-increment: n; }
 .tourcard li::before { content: counter(n); font-weight: 700; color: var(--orange-dk); }
+.tourcard li .textbtn { font-weight: 700; }
 .tourcard li a, .help a { color: var(--orange-dk); font-weight: 700; text-decoration: none; }
 .tourcard li a:hover, .help a:hover { text-decoration: underline; }
 .tourcard li a::after, .help a::after { content: "↗" / ""; margin-left: 3px; font-weight: 400; }
 .tourcard dl { margin: 12px 0 0; }
-.tourcard dl div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.tourcard .after { margin: 12px 0 0; }
+.tourcard dl div:not([hidden]) { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
 .tourcard dt { color: var(--ink-2); }
 .tourcard dd { margin: 0; font-weight: 700; text-align: right; }
 .tourfoot { display: flex; align-items: center; gap: 18px; margin-top: 18px; font-size: 13.5px; }
