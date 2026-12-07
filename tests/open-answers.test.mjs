@@ -7,7 +7,7 @@ import { parseForm } from '../site/js/form.js';
 import { hideContacts } from '../site/js/anonymise.js';
 import { ask, describeRequest, PROVIDERS, readStream } from '../site/js/ai.js';
 import { projectContext, readReport, reportStep, REPORT_CRITERIA, REPORT_SCHEMA, REPORT_TASK, surveyData, withFigures } from '../site/js/report.js';
-import { groupedAnswers, isGroupSession, openQuestions, readThemes, themesInput, themesStep, THEMES_CRITERIA, THEMES_SCHEMA, THEMES_TASK, OPEN } from '../site/js/themes.js';
+import { groupedAnswers, openQuestions, readThemes, themesInput, themesStep, THEMES_CRITERIA, THEMES_SCHEMA, THEMES_TASK } from '../site/js/themes.js';
 import { requestParts } from '../site/js/sent.js';
 
 const survey = [
@@ -47,12 +47,12 @@ test('hides contacts and coordinates, and keeps amounts', () => {
   ]) assert.equal(hideContacts(raw), shown);
 });
 
-test('both requests leave out identification, GPS, accounts, dates and interviewer notes', () => {
+test('both requests leave out identification, GPS, accounts, dates and interviewer observations', () => {
   const general = `${projectContext(form, 'quem fica sem água')}\n${surveyData(subs, form).text}`;
   const open = themesInput(why, groupedAnswers(subs, why).answers, projectContext(form));
   for (const text of [general, open]) {
     assert.doesNotMatch(text, PRIVATE);
-    assert.match(text, /A água fica longe de casa\. \(20 people\)/);
+    assert.match(text, /A água fica longe de casa\. \(20 answers\)/);
     assert.match(text, /Estudo do projecto de água/);
   }
   assert.match(general, /quem fica sem água/);
@@ -91,11 +91,25 @@ test('the request shown is the request sent, whole and without the key', async (
   }
 });
 
-test('only opinion questions with enough answers are offered, and focus groups are recognised', () => {
+test('every opinion question is offered, with any number of answers', () => {
   assert.deepEqual(openQuestions(subs, form).map((o) => [o.question.name, o.answers]), [['why', 24]]);
-  assert.deepEqual(openQuestions(subs.slice(0, OPEN.minAnswers - 1), form), []);
-  assert.equal(isGroupSession(form), false);
-  assert.equal(isGroupSession({ name: 'Grupo focal', sections: new Map() }), true);
+  assert.deepEqual(openQuestions(subs.slice(0, 1), form).map((o) => o.answers), [1]);
+  assert.deepEqual(openQuestions([], form), []);
+});
+
+test('in group sessions, notes on a topic are answers and the observations of the team are not', () => {
+  const fields = [
+    ['k2_notes', 'Notas sobre saúde'], ['k3_land_notes', 'Como funciona o acesso à terra?'], ['k4', 'Notes on income'],
+    ['notes', 'Notas'], ['z_notes', 'Comentários gerais'], ['n1', 'Notas do facilitador'], ['n2', 'Notas sobre o/a entrevistador/a'], ['n3', 'Mais notas?'], ['n4', 'Nome do soba?'],
+  ];
+  const text = ([name, label]) => ({ type: 'text', name, label });
+  const group = parseForm({ name: 'Grupo focal', content: { survey: [
+    { type: 'begin_group', name: 's', label: 'Sessão' }, text(['s_venue', 'Onde foi a reunião do grupo?']), { type: 'end_group' },
+    { type: 'begin_group', name: 'p', label: 'Participantes' }, ...fields.map(text), { type: 'end_group' },
+    { type: 'begin_group', name: 'x', label: 'Fecho e observações do/a facilitador/a' }, text(['x_next', 'Que temas faltou aprofundar?']), { type: 'end_group' },
+  ] } });
+  const session = Object.fromEntries(group.questions.map((q) => [q.path, 'Uma frase inventada do grupo']));
+  assert.deepEqual(openQuestions([session], group).map((o) => o.question.name), ['k2_notes', 'k3_land_notes', 'k4']);
 });
 
 test('figures come from the data, and the ones that do not are marked', () => {
@@ -108,13 +122,14 @@ test('figures come from the data, and the ones that do not are marked', () => {
 
 test('the report keeps only quotes that exist, and needs findings', () => {
   const data = surveyData(subs, form);
-  const r = readReport({ headline: 'h', summary: 's', findings: [{ title: 't', text: 'x', meaning: 'm', quotes: ['T1.1', '[T9.9]'] }], actions: [{ action: 'a', reason: 'b' }], limits: ['l'] }, data);
+  const r = readReport({ headline: 'h', summary: 's', sample: 'b', findings: [{ title: 't', text: 'x', meaning: 'm', quotes: ['T1.1', '[T9.9]'] }], actions: [{ action: 'a', reason: 'b' }], limits: ['l'] }, data);
   assert.deepEqual(r.findings[0].quotes, [{ text: 'A água fica longe de casa.', n: 20 }]);
   assert.deepEqual(r.actions, [{ action: ['a'], reason: ['b'] }]);
+  assert.deepEqual(r.sample, ['b']);
   for (const bad of [null, {}, { findings: [] }, { findings: [null] }]) assert.equal(readReport(bad, data), null);
 });
 
-test('themes count people and drop answer numbers that were never sent', () => {
+test('themes count answers and drop answer numbers that were never sent', () => {
   const answers = [{ text: 'a', n: 5 }, { text: 'b', n: 2 }];
   const r = readThemes({ summary: 's', meaning: 'm', themes: [{ name: 'X', description: '', answers: [2, 2, 9, 0] }, { name: 'Y', description: 'd', answers: [2, 1] }, { name: 'Z', answers: [7] }] }, answers);
   assert.deepEqual([r.total, ...r.themes.map((t) => [t.name, t.n, t.answers.length])], [7, ['Y', 7, 2], ['X', 2, 1]]);
@@ -146,8 +161,8 @@ test('the progress follows the reply as it arrives, from both providers', async 
     assert.equal(body, new TextDecoder().decode(bytes));
     return seen;
   };
-  const report = JSON.stringify({ findings: [{ title: 'Água, "title": longe', text: 'x' }, { title: 'b' }], actions: [{ action: 'a' }], limits: ['l'], headline: 'h', summary: 's' }).match(/.{1,5}/g);
-  const written = [null, 'A escrever a conclusão 1', 'A escrever a conclusão 2', 'A escrever o que fazer', 'A escrever os cuidados na leitura', 'A escrever o resumo'];
+  const report = JSON.stringify({ sample: 'b', findings: [{ title: 'Água, "title": longe', text: 'x' }, { title: 'b' }], actions: [{ action: 'a' }], limits: ['l'], headline: 'h', summary: 's' }).match(/.{1,5}/g);
+  const written = [null, 'A escrever a base da análise', 'A escrever a conclusão 1', 'A escrever a conclusão 2', 'A escrever o que fazer', 'A escrever os cuidados na leitura', 'A escrever o resumo'];
   const block = (index, type) => ({ type: 'content_block_start', index, content_block: { type, text: '' } });
   const claude = (index, parts) => [block(index, 'text'), ...parts.map((text) => ({ type: 'content_block_delta', index, delta: { type: 'text_delta', text } }))];
   const thinking = [block(0, 'thinking'), { type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: '{"title":' } }];

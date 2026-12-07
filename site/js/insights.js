@@ -6,7 +6,6 @@ import { addCost, costOf, showCost, totalCost } from './cost.js';
 import { closeSettings, openSettings } from './settings.js';
 import { projectContext, readReport, reportStep, REPORT_CRITERIA, REPORT_SCHEMA, REPORT_TASK, surveyData } from './report.js';
 import { drawRequest, howMade } from './sent.js';
-import { isGroupSession, OPEN } from './themes.js';
 import { drawAnswers, initOpenAnswers, openRequest, renderOpenAnswers } from './open-answers.js';
 
 const view = { uid: null, form: null, subs: [], busy: false };
@@ -162,7 +161,7 @@ function rich(tag, cls, parts) {
 
 export function quote({ text, n }) {
   const node = el('blockquote', null, `«${text}»`);
-  if (n > 1) node.append(el('small', null, ` (${NF.format(n)} pessoas)`));
+  if (n > 1) node.append(el('small', null, ` (${NF.format(n)} respostas)`));
   return node;
 }
 
@@ -178,7 +177,9 @@ function drawReport() {
   if (!r) return;
   const main = el('div', 'main-message');
   main.append(rich('p', 'headline', r.headline), rich('p', null, r.summary));
-  host.append(main, el('h4', null, 'Conclusões'));
+  host.append(main);
+  if (r.sample?.length) host.append(el('h4', null, 'Base da análise'), rich('p', null, r.sample)); // not in analyses before 2026-12-07
+  host.append(el('h4', null, 'Principais conclusões'));
   for (const f of r.findings) {
     const box = el('div', 'finding');
     const meaning = rich('p', 'meaning', f.meaning);
@@ -200,7 +201,7 @@ function drawReport() {
     list.append(...r.limits.map((l) => rich('li', null, l)));
     host.append(el('h4', null, 'Cuidados na leitura'), list);
   }
-  host.append(el('p', 'note', `${madeBy(r, view.subs.length, 'entrevistas')} Passe o rato num número para ver de onde vem; os que estão a vermelho foram escritos pela IA. A interpretação é da IA: confirme-a antes de decidir.`), howMade(r));
+  host.append(el('p', 'note', `${madeBy(r, view.subs.length, 'submissões')} Passe o rato num número para ver de onde vem; os que estão a vermelho foram escritos pela IA. A interpretação é da IA: confirme-a antes de decidir.`), howMade(r));
 }
 
 /* ---------- section ---------- */
@@ -222,12 +223,7 @@ export function renderInsights(uid, form, subs) {
   }
   Object.assign(view, { uid, form, subs });
   showSpent();
-  const group = isGroupSession(form);
-  const blocked = group || subs.length < OPEN.minAnswers;
-  $('#aiPanel').hidden = blocked;
-  $('#aiBlocked').hidden = !blocked;
-  $('#aiBlocked').textContent = group ? 'As sessões de grupo ficam de fora da análise com IA.' : `A análise com IA precisa de pelo menos ${OPEN.minAnswers} entrevistas.`;
-  if (blocked) return subs.length > 0;
+  if (!subs.length) return false;
   drawReport();
   renderOpenAnswers(view);
   drawSent();

@@ -27,7 +27,7 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
   differences between groups that pass a corrected chi-square test.
 - The AI analysis (`site/js/insights.js`) runs on request, with the user's own Anthropic or OpenAI key.
   The general analysis (`report.js`) sends the computed results, the open answers and the form's own
-  texts, and returns findings, actions and limits. The AI cites results by reference and the page puts
+  texts, and returns a summary, findings, actions and limits. The AI cites results by reference and the page puts
   the figures in. The open answers (`open-answers.js`, `themes.js`) are grouped into themes, which the
   page counts and quotes.
 - API tokens and keys are pasted into the page by the user and stay in that browser. They are never
