@@ -309,7 +309,7 @@ function themeRow(t, themes) {
     const line = el('div', 'res');
     const ask = el('span', null, r.question.label);
     ask.title = r.question.label;
-    line.append(el('b', null, r.base < FINDINGS.smallBase ? `${NF.format(r.top.n)} de ${NF.format(r.base)}` : pct(r.top.pct)), el('strong', null, r.top.label), ask);
+    line.append(ask, el('strong', null, r.top.label), el('b', null, r.base < FINDINGS.smallBase ? `${NF.format(r.top.n)} de ${NF.format(r.base)}` : pct(r.top.pct)));
     body.append(line);
   }
   if (!t.results.length) body.append(el('p', 'muted', plural(t.questions, 'pergunta', 'perguntas')));
