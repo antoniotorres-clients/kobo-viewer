@@ -264,12 +264,12 @@ dl.stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-n
 #aiFocus { display: block; width: 100%; padding: 10px 12px; border: 1px solid var(--beige); background: #fff; resize: vertical; font: inherit; margin-bottom: 12px; }
 .aiusing { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; font-size: 13px; color: var(--ink-2); }
 #aiSent { margin-top: 22px; }
-#aiSentText { max-height: 360px; overflow: auto; padding: 12px; background: var(--beige-3); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.request pre { max-height: 300px; margin: 0; overflow: auto; padding: 12px; background: var(--beige-3); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 14px; font-size: 14px; }
 .progress::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); animation: working 1.4s ease-in-out infinite alternate; }
 .progress span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 @keyframes working { to { opacity: .25; } }
-.report { max-width: 820px; margin-top: 24px; line-height: 1.6; }
+.report { margin-top: 24px; line-height: 1.6; }
 .report p { margin: 0 0 10px; }
 .report .headline { font-size: 23px; line-height: 1.35; margin-bottom: 12px; }
 .report .lead { font-size: 17px; }
@@ -289,6 +289,12 @@ dl.stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-n
 .report blockquote small { color: var(--ink-2); }
 .report .track { height: 6px; background: var(--beige-2); margin: 6px 0 10px; }
 .report .track i { display: block; height: 100%; background: var(--orange); }
+
+/* a request to the AI, in parts; also inside .report */
+.request h4 { margin: 20px 0 4px; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.request ul { margin: 0; padding-left: 20px; font-size: 13.5px; }
+.request li { margin-bottom: 4px; }
+details.more .request .help { margin: 0 0 6px; }
 
 /* local copy */
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px; }

@@ -98,6 +98,16 @@ Figures
 - Use one reference per pair of brackets, only references that exist, and no more than 4 per finding. Use none in titles.
 - Mind the base: a question answered by part of the interviews describes only those people.`;
 
+// REPORT_TASK in short, for the user. Never sent.
+export const REPORT_CRITERIA = [
+  'Escolher as 5 a 8 conclusões que mais importam para o projeto, da mais para a menos importante.',
+  'Ligar dados de várias partes do inquérito: quem é afetado, porquê e com que consequências.',
+  'Procurar quem está pior ou pode ficar de fora, o que pode causar conflito ou dano, e resultados que se contradizem.',
+  'Separar o que os dados mostram do que é interpretação, sem afirmar causas que os dados não provam.',
+  'Propor 3 a 6 ações concretas, por prioridade, e indicar 2 a 4 limites dos dados.',
+  'Não escrever números dos resultados: a IA indica a referência e a página põe o número.',
+];
+
 const text = { type: 'string' };
 const list = (properties) => ({ type: 'array', items: { type: 'object', additionalProperties: false, required: Object.keys(properties), properties } });
 const REPORT = { findings: list({ title: text, text, meaning: text, quotes: { type: 'array', items: text } }), actions: list({ action: text, reason: text }),

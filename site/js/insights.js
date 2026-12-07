@@ -1,12 +1,13 @@
 // "Análise com IA": the provider, key and cost (in the settings), the general analysis, and the open answers (open-answers.js).
 // Nothing is sent until one of the two analysis buttons is pressed.
 import { $, el, NF, toast } from './charts.js';
-import { ask, PROVIDERS } from './ai.js';
+import { ask, describeRequest, PROVIDERS } from './ai.js';
 import { addCost, costOf, showCost, totalCost } from './cost.js';
 import { closeSettings, openSettings } from './settings.js';
-import { projectContext, readReport, reportStep, REPORT_SCHEMA, REPORT_TASK, surveyData } from './report.js';
+import { projectContext, readReport, reportStep, REPORT_CRITERIA, REPORT_SCHEMA, REPORT_TASK, surveyData } from './report.js';
+import { drawRequest, howMade } from './sent.js';
 import { isGroupSession, OPEN } from './themes.js';
-import { drawAnswers, initOpenAnswers, openInput, renderOpenAnswers } from './open-answers.js';
+import { drawAnswers, initOpenAnswers, openRequest, renderOpenAnswers } from './open-answers.js';
 
 const view = { uid: null, form: null, subs: [], busy: false };
 const safe = (fn, fallback = null) => { try { return fn(); } catch { return fallback; } };
@@ -99,8 +100,10 @@ async function run({ name, button, error, request, reading, step, read, draw }) 
   }
   const { uid } = view;
   let cost = null;
+  let model = null; // the one that answered, which after a fallback is not the one asked
   const charge = (attempts) => {
     if (!attempts.length) return;
+    model = attempts.at(-1).model;
     cost = costOf(attempts, PROVIDERS[provider].model);
     save(SPENT, addCost(getSaved(SPENT), uid, cost, new Date().toISOString()));
     showSpent();
@@ -115,10 +118,11 @@ async function run({ name, button, error, request, reading, step, read, draw }) 
   try {
     const result = read(await ask(provider, key, request, (text) => progress.say(step(text) ?? reading), charge));
     if (!result) throw new Error('A resposta da IA não trouxe uma análise utilizável. Tente de novo.');
-    const kept = { ...result, provider: PROVIDERS[provider].label, at: new Date().toISOString(), cost };
+    const kept = { ...result, provider: PROVIDERS[provider].label, at: new Date().toISOString(), cost, model, sent: describeRequest(provider, request) };
     results.set(name, kept);
     save(timeName(provider, button), progress.elapsed());
-    if (!save(name, kept)) toast('O navegador não tem espaço para guardar a análise. Fica visível até fechar a página.');
+    // The request can be long. Without space for it, the analysis is kept alone.
+    if (!save(name, kept) && !save(name, { ...kept, sent: undefined })) toast('O navegador não tem espaço para guardar a análise. Fica visível até fechar a página.');
   } catch (err) {
     if (view.uid === uid) {
       error.textContent = err.message;
@@ -134,13 +138,14 @@ async function run({ name, button, error, request, reading, step, read, draw }) 
 }
 
 /* ---------- general analysis ---------- */
-const generalInput = (data) => `${projectContext(view.form, $('#aiFocus').value)}\n\n${data.text}`;
+const generalRequest = (data) => ({ task: REPORT_TASK, criteria: REPORT_CRITERIA, schema: REPORT_SCHEMA,
+  input: `${projectContext(view.form, $('#aiFocus').value)}\n\n${data.text}` });
 
 function runGeneral() {
   const data = surveyData(view.subs, view.form);
   const count = view.subs.length;
   run({ name: reportName(view.uid), button: $('#aiRun'), error: $('#aiError'), draw: drawReport,
-    request: { task: REPORT_TASK, schema: REPORT_SCHEMA, input: generalInput(data) }, reading: 'A IA está a ler os resultados', step: reportStep,
+    request: generalRequest(data), reading: 'A IA está a ler os resultados', step: reportStep,
     read: (reply) => { const r = readReport(reply, data); return r && { ...r, count }; } });
 }
 
@@ -195,14 +200,17 @@ function drawReport() {
     list.append(...r.limits.map((l) => rich('li', null, l)));
     host.append(el('h4', null, 'Cuidados na leitura'), list);
   }
-  host.append(el('p', 'note', `${madeBy(r, view.subs.length, 'entrevistas')} Passe o rato num número para ver de onde vem; os que estão a vermelho foram escritos pela IA. A interpretação é da IA: confirme-a antes de decidir.`));
+  host.append(el('p', 'note', `${madeBy(r, view.subs.length, 'entrevistas')} Passe o rato num número para ver de onde vem; os que estão a vermelho foram escritos pela IA. A interpretação é da IA: confirme-a antes de decidir.`), howMade(r));
 }
 
 /* ---------- section ---------- */
 function drawSent() {
   if (!$('#aiSent').open || !view.form) return;
-  const answers = openInput();
-  $('#aiSentText').textContent = `ANALISAR INQUÉRITO\n\n${generalInput(surveyData(view.subs, view.form))}` + (answers ? `\n\n\nANALISAR RESPOSTAS\n\n${answers}` : '');
+  const provider = $('#aiProvider').value;
+  const answers = openRequest();
+  drawRequest($('#sentGeneral'), describeRequest(provider, generalRequest(surveyData(view.subs, view.form))));
+  $('#sentAnswers').parentElement.hidden = !answers;
+  if (answers) drawRequest($('#sentAnswers'), describeRequest(provider, answers));
 }
 
 // Returns whether the section has anything to show.
@@ -237,7 +245,7 @@ export function initInsights() {
   if (used) $('#aiProvider').value = used;
   showKey();
   showSpent();
-  $('#aiProvider').addEventListener('change', () => { save(PROVIDER, $('#aiProvider').value); showKey(); });
+  $('#aiProvider').addEventListener('change', () => { save(PROVIDER, $('#aiProvider').value); showKey(); drawSent(); });
   $('#aiRemember').addEventListener('change', saveKey);
   $('#aiForm').addEventListener('submit', (e) => {
     e.preventDefault();

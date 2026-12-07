@@ -2,7 +2,8 @@
 import { $, el, NF } from './charts.js';
 import { madeBy, quote } from './insights.js';
 import { projectContext } from './report.js';
-import { groupedAnswers, openQuestions, readThemes, themesInput, themesStep, THEMES_SCHEMA, THEMES_TASK } from './themes.js';
+import { howMade } from './sent.js';
+import { groupedAnswers, openQuestions, readThemes, themesInput, themesStep, THEMES_CRITERIA, THEMES_SCHEMA, THEMES_TASK } from './themes.js';
 
 const QUOTES = 3;
 let tools = null;
@@ -10,11 +11,12 @@ let current = { uid: null, form: null, subs: [], list: [] };
 
 const chosen = () => current.list.find((o) => o.question.path === $('#openQuestion').value) ?? null;
 const resultName = (question) => `kc.answers.${current.uid}.${question.path}`;
-const inputFor = (question, answers) => themesInput(question, answers, projectContext(current.form, $('#aiFocus').value));
+const requestFor = (question, answers) => ({ task: THEMES_TASK, criteria: THEMES_CRITERIA, schema: THEMES_SCHEMA,
+  input: themesInput(question, answers, projectContext(current.form, $('#aiFocus').value)) });
 
-export function openInput() {
+export function openRequest() {
   const o = chosen();
-  return o && inputFor(o.question, groupedAnswers(current.subs, o.question).answers);
+  return o && requestFor(o.question, groupedAnswers(current.subs, o.question).answers);
 }
 
 export function renderOpenAnswers({ uid, form, subs }) {
@@ -37,7 +39,7 @@ function runAnswers() {
   if (!o) return;
   const { answers, left } = groupedAnswers(current.subs, o.question);
   tools.run({ name: resultName(o.question), button: $('#openRun'), error: $('#openError'), draw: drawAnswers,
-    request: { task: THEMES_TASK, schema: THEMES_SCHEMA, input: inputFor(o.question, answers) }, reading: 'A IA está a ler as respostas', step: themesStep,
+    request: requestFor(o.question, answers), reading: 'A IA está a ler as respostas', step: themesStep,
     read: (reply) => { const r = readThemes(reply, answers); return r && { ...r, count: o.answers, left }; } });
 }
 
@@ -69,7 +71,7 @@ export function drawAnswers() {
     host.append(box);
   }
   host.append(el('p', 'note', `${madeBy(r, o.answers, 'respostas')} Uma resposta pode estar em mais de um tema.` +
-    (r.left ? ` ${NF.format(r.left)} textos diferentes ficaram de fora, por limite de tamanho.` : '')));
+    (r.left ? ` ${NF.format(r.left)} textos diferentes ficaram de fora, por limite de tamanho.` : '')), howMade(r));
 }
 
 export function initOpenAnswers(given) {

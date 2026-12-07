@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseForm } from '../site/js/form.js';
 import { hideContacts } from '../site/js/anonymise.js';
-import { PROVIDERS, readStream } from '../site/js/ai.js';
-import { projectContext, readReport, reportStep, REPORT_SCHEMA, surveyData, withFigures } from '../site/js/report.js';
-import { groupedAnswers, isGroupSession, openQuestions, readThemes, themesInput, themesStep, THEMES_SCHEMA, OPEN } from '../site/js/themes.js';
+import { ask, describeRequest, PROVIDERS, readStream } from '../site/js/ai.js';
+import { projectContext, readReport, reportStep, REPORT_CRITERIA, REPORT_SCHEMA, REPORT_TASK, surveyData, withFigures } from '../site/js/report.js';
+import { groupedAnswers, isGroupSession, openQuestions, readThemes, themesInput, themesStep, THEMES_CRITERIA, THEMES_SCHEMA, THEMES_TASK, OPEN } from '../site/js/themes.js';
+import { requestParts } from '../site/js/sent.js';
 
 const survey = [
   { type: 'note', name: 'intro', label: 'Estudo do projecto de água. Dúvidas: 923 456 789.' },
@@ -56,6 +57,38 @@ test('both requests leave out identification, GPS, accounts, dates and interview
   }
   assert.match(general, /quem fica sem água/);
   assert.match(general, /Rio: 75% \(18\)/);
+});
+
+test('the request shown is the request sent, whole and without the key', async (t) => {
+  const context = projectContext(form, 'quem fica sem água');
+  const requests = [
+    [{ task: REPORT_TASK, criteria: REPORT_CRITERIA, schema: REPORT_SCHEMA, input: `${context}\n\n${surveyData(subs, form).text}` },
+      ['O projeto', 'O que quer saber', 'Resultados calculados pela página', 'Diferenças entre grupos, calculadas pela página', 'Respostas dos inquiridos (não são da IA)']],
+    [{ task: THEMES_TASK, criteria: THEMES_CRITERIA, schema: THEMES_SCHEMA, input: themesInput(why, groupedAnswers(subs, why).answers, context) },
+      ['O projeto', 'O que quer saber', 'A pergunta do formulário', 'Respostas dos inquiridos (não são da IA)']],
+  ];
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => { calls.push({ url, ...options }); throw new Error('offline'); });
+  for (const provider of Object.keys(PROVIDERS)) {
+    for (const [request, titles] of requests) {
+      await assert.rejects(ask(provider, 'sk-secret', request));
+      const call = calls.pop();
+      const sent = JSON.parse(call.body);
+      // As kept in the browser and read back.
+      const shown = JSON.parse(JSON.stringify(describeRequest(provider, request)));
+      assert.deepEqual([shown.url, shown.body], [call.url, sent]);
+      assert.deepEqual(Object.keys(shown.headers), Object.keys(call.headers));
+      assert.doesNotMatch(JSON.stringify(shown), /sk-secret/);
+      const parts = requestParts(shown);
+      const data = parts.slice(1, -2);
+      assert.equal(parts[0].text, sent.system ?? sent.instructions);
+      assert.deepEqual(data.map((p) => p.title), titles);
+      assert.equal(data.map((p) => p.text).join(''), request.input);
+      assert.deepEqual(JSON.parse(parts.at(-2).text), request.schema);
+      for (const name of Object.keys(sent)) assert.ok(parts.at(-1).text.includes(`"${name}"`), name);
+      assert.ok(!call.body.includes(request.criteria[0]));
+    }
+  }
 });
 
 test('only opinion questions with enough answers are offered, and focus groups are recognised', () => {
@@ -130,7 +163,7 @@ test('only ai.js contacts a provider, OpenAI keeps no copy, and the schemas suit
   const dir = new URL('../site/js/', import.meta.url);
   const source = (f) => readFileSync(new URL(f, dir), 'utf8');
   assert.deepEqual(readdirSync(dir).filter((f) => /\bask\(/.test(source(f))).sort(), ['ai.js', 'insights.js']);
-  for (const f of ['insights.js', 'open-answers.js', 'report.js', 'themes.js', 'anonymise.js']) assert.doesNotMatch(source(f), /\bfetch\(/);
+  for (const f of ['insights.js', 'open-answers.js', 'report.js', 'sent.js', 'themes.js', 'anonymise.js']) assert.doesNotMatch(source(f), /\bfetch\(/);
   assert.equal(PROVIDERS.openai.body({ task: '', input: '', schema: {} }).store, false);
   const strict = (s) => {
     if (s.type === 'array') strict(s.items);
