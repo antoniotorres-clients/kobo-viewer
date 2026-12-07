@@ -6,7 +6,7 @@ const SEEN = 'kc.tour';
 const TARGETS = ['#settingsBtn', '#projects .card', 'nav.areas'];
 const MARGIN = 16; // space kept around the card
 const GAP = 24; // between the lit area and the card, where the dot rests
-const tour = { step: 0, at: null, flight: null, connected: false, onConnect: () => {} };
+const tour = { step: 0, at: null, flight: null, connected: false, path: 'ready', onConnect: () => {} };
 
 // A browser that blocks storage counts as seen: the tour must never come back on every visit.
 export function tourSeen() { try { return localStorage.getItem(SEEN) !== null; } catch { return true; } }
@@ -67,6 +67,15 @@ function fly(to) {
   ));
 }
 
+// Two starting points: surveys ready to analyse (only the token is missing), or nothing yet.
+function choosePath(path) {
+  tour.path = path;
+  $$('#tourCard [data-path]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.path === path)));
+  $$('#tourCard [data-for]').forEach((d) => { d.hidden = d.dataset.for !== path; });
+}
+// Someone with nothing yet has no token to paste, so the tour ends without asking for it.
+const asksToken = () => !tour.connected && tour.path === 'ready';
+
 function show(step) {
   tour.step = step;
   const last = step === TARGETS.length - 1;
@@ -74,9 +83,9 @@ function show(step) {
   $('#tour').setAttribute('aria-labelledby', `tourTitle${step + 1}`);
   $('#tourCount').textContent = `${step + 1} de ${TARGETS.length}`;
   $('#tourBack').hidden = step === 0;
-  $('#tourSkip').hidden = last && tour.connected;
+  $('#tourSkip').hidden = last && !asksToken();
   $('#tourSkip').textContent = last ? 'Fechar' : 'Saltar';
-  $('#tourNext').textContent = !last ? 'Seguinte' : tour.connected ? 'Concluir' : 'Ligar ao KoboToolbox';
+  $('#tourNext').textContent = !last ? 'Seguinte' : asksToken() ? 'Ligar ao KoboToolbox' : 'Concluir';
   // The last stop shows the whole menu, including the sections that only appear with a project open.
   $('nav.areas').classList.toggle('preview', last);
   fly(place());
@@ -86,13 +95,14 @@ function show(step) {
 function next() {
   if (tour.step < TARGETS.length - 1) { show(tour.step + 1); return; }
   $('#tour').close();
-  if (!tour.connected) tour.onConnect();
+  if (asksToken()) tour.onConnect();
 }
 
 export function startTour(connected) {
   if ($('dialog[open]')) return;
   try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ }
   tour.connected = connected;
+  choosePath('ready');
   window.scrollTo({ top: 0, behavior: 'instant' });
   const home = $('.brand i').getBoundingClientRect();
   tour.at = { x: home.left + home.width / 2, y: home.top + home.height / 2 };
@@ -103,6 +113,7 @@ export function startTour(connected) {
 
 export function initTour(onConnect) {
   tour.onConnect = onConnect;
+  $$('#tourCard [data-path]').forEach((b) => b.addEventListener('click', () => { choosePath(b.dataset.path); follow(); }));
   $('#tourNext').addEventListener('click', next);
   $('#tourBack').addEventListener('click', () => show(tour.step - 1));
   $('#tourSkip').addEventListener('click', () => $('#tour').close());

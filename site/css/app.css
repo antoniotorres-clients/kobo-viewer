@@ -356,6 +356,10 @@ label.opt { cursor: pointer; }
 @keyframes tourin { from { opacity: 0; } }
 .tourcard h2 { margin: 0 0 10px; font-size: 24px; font-weight: 400; line-height: 1.2; color: var(--orange-dk); }
 .tourcard p { margin: 0 0 8px; color: var(--ink-2); }
+.paths { display: flex; margin: 0 0 14px; border-bottom: 1px solid var(--beige); }
+.paths button { flex: 1; min-height: 40px; margin-bottom: -1px; padding: 6px 4px; border: 0; border-bottom: 2px solid transparent; background: none; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.paths button:hover { color: var(--orange-dk); }
+.paths button[aria-pressed="true"] { border-color: var(--orange); font-weight: 700; color: var(--ink); }
 .tourcard ol { margin: 0 0 12px; padding: 0; list-style: none; counter-reset: n; }
 .tourcard li { display: grid; grid-template-columns: 22px minmax(0, 1fr); padding: 5px 0; counter-increment: n; }
 .tourcard li::before { content: counter(n); font-weight: 700; color: var(--orange-dk); }
