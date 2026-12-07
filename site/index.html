@@ -8,7 +8,21 @@
 <link rel="stylesheet" href="vendor/lato/lato.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<body class="locked">
+
+<!-- While the body is "locked" only this shows (app.css). gate.js opens it. The fields have no name, so the
+     browser can never put them in an address. -->
+<section class="gate" id="gate" aria-label="Entrar" hidden>
+  <form class="card" id="gateForm">
+    <div class="brand"><i aria-hidden="true"></i><div><b>Kobo Viewer</b></div></div>
+    <label class="f" for="gateUser">Utilizador</label>
+    <input class="in" id="gateUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label class="f" for="gatePass">Palavra-passe</label>
+    <input class="in" id="gatePass" type="password" autocomplete="current-password" required>
+    <button class="btn primary" id="gateBtn" type="submit">Entrar</button>
+    <div class="error" id="gateError" role="alert" hidden></div>
+  </form>
+</section>
 
 <header class="top">
   <div class="wrap">
@@ -266,6 +280,7 @@
       <h3>Este computador</h3>
       <div class="opt"><div><b>Cópia local</b><p><span id="storageText"></span> Limpar os dados do navegador apaga-a sempre.</p></div><button class="btn" id="storageBtn" type="button" hidden>Proteger</button></div>
       <div class="opt"><div><b>Token e chaves</b><p>Remove deste navegador o token do KoboToolbox e as chaves de IA. As cópias e as análises ficam.</p></div><button class="btn" id="forgetAll" type="button">Remover</button></div>
+      <div class="opt"><div><b>Sessão</b><p>Ao sair, a página volta a pedir o login. O token, as chaves e as cópias ficam neste navegador.</p></div><button class="btn" id="leaveBtn" type="button">Sair</button></div>
     </section>
   </div>
 </dialog>

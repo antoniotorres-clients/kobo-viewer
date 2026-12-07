@@ -34,6 +34,8 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
   submission, an Excel file with the data and the charts of the page as native charts (`xlsx.js`, no
   library), the list of submissions to review, the map points and the complete local copy. The PDF
   report (`print.js`) prints the sections ticked in a dialog.
+- A login screen (`site/js/gate.js`) asks for a shared user and password once per browser. It is a
+  deterrent, not security: the code is public and the check runs in the browser.
 - API tokens and keys are pasted into the page by the user and stay in that browser. They are never
   committed. This repository is public and holds code only: no survey data, no secrets.
 
@@ -64,6 +66,18 @@ Start it with `MOCK_DELETED=aTestForm02` to see how a project deleted in Kobo is
 copy stays, in the collapsed group of archived, deleted and draft projects. Editing
 `tests/fixtures/submissions.json` and syncing again shows how edited and missing submissions are
 kept.
+
+The login screen also shows locally, with the same credentials.
+
+### Change the login
+
+Open the page locally, run this in its console with the new user and password, and put the result
+in `LOGIN` in `site/js/config.js`. Never commit the credentials themselves. Every browser is asked again.
+
+```js
+const salt = crypto.randomUUID();
+({ salt, hash: await (await import('/js/gate.js')).digest('user', 'password', salt) })
+```
 
 ## Deploy
 

@@ -5,3 +5,9 @@
 export const RELAY_URL = 'https://kobo-relay.atorresferreira.workers.dev';
 
 export const KOBO_SERVER_LABEL = 'Servidor UE do KoboToolbox';
+
+// Shared login of the page (gate.js): only a salted hash, never the credentials. README says how to change it.
+export const LOGIN = {
+  salt: 'eca696aaa451c2f6aeb6a17c2c6f8676',
+  hash: 'f87a5c74253c9bbebfc2e099f35713595ef95e9c5ec3f416f6984ab55899876c',
+};

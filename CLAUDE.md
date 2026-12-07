@@ -79,6 +79,10 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
 - **Open map backgrounds, no Esri.** The owner may use this commercially later (2026-12-06).
   OpenFreeMap allows it; of the EOX Sentinel-2 cloudless mosaics only 2016 is CC BY 4.0, the 2018 and
   later ones are non-commercial. Neither has an SLA: without a background the points still show.
+- **Login screen as a deterrent.** Owner decision of 2026-12-07: a shared user and password, asked once
+  per browser (`site/js/gate.js`), to be improved later. It is not security: the code is public and the
+  check runs in the browser. Only a salted hash is committed (`LOGIN` in `site/js/config.js`). Real
+  protection would be hosting behind Cloudflare Access; a new address starts without the local copies.
 - **EU server.** Data stays in the EU (Ireland, Germany). Accounts cannot move between Kobo servers
   later.
 - **Kobo Community plan.** The researcher qualifies as a volunteer of a nonprofit association. Any use
@@ -106,7 +110,7 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
 
 - No survey data in the repository, ever: no real submissions, exports, screenshots of real data,
   names or coordinates. Tests and examples use invented data only.
-- No tokens or keys in the repository, the page source or the Worker source. They are pasted by the
+- No tokens, keys or plain login credentials in the repository, the page source or the Worker source. They are pasted by the
   user at runtime and stay in that browser.
 - The page and the relay never call a Kobo endpoint that writes or deletes, unless a later feature is
   explicitly approved for one (validation status is the only candidate).
