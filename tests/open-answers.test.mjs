@@ -45,6 +45,12 @@ test('hides contacts and coordinates, and keeps amounts', () => {
     ['x.y@exemplo.org', '[…]'],
     ['estou em -14.6585, 17.6910', 'estou em […], […]'],
     ['pago 10.000 kwanzas, antes 1500', 'pago 10.000 kwanzas, antes 1500'],
+    ['seca de 2019-2020', 'seca de 2019-2020'],
+    ['perdi 1.500.000 kwanzas e 12 000 000,50 Kz', 'perdi 1.500.000 kwanzas e 12 000 000,50 Kz'],
+    ['923456789 - 1500000 de kwanzas', '[…] - 1500000 de kwanzas'],
+    // in doubt, hidden
+    ['1.500.000', '[…]'], ['2020-2019', '[…]'], ['tel. 2019-2020', 'tel. […]'], ['o número é 9234567 euros', 'o número é […] euros'],
+    ['923456789 kz', '[…] kz'], ['923.456.789 kz', '[…] kz'], ['ao 923456789 500 kz', 'ao […] kz'], ['dei 9234567 kz 500', 'dei […] kz 500'],
   ]) assert.equal(hideContacts(raw), shown);
 });
 
