@@ -1,7 +1,9 @@
-// "Análise com IA": the provider and key, the general analysis, and the open answers (open-answers.js).
+// "Análise com IA": the provider, key and cost (in the settings), the general analysis, and the open answers (open-answers.js).
 // Nothing is sent until one of the two analysis buttons is pressed.
 import { $, el, NF, toast } from './charts.js';
 import { ask, PROVIDERS } from './ai.js';
+import { addCost, costOf, showCost, totalCost } from './cost.js';
+import { closeSettings, openSettings } from './settings.js';
 import { projectContext, readReport, reportStep, REPORT_SCHEMA, REPORT_TASK, surveyData } from './report.js';
 import { isGroupSession, OPEN } from './themes.js';
 import { drawAnswers, initOpenAnswers, openInput, renderOpenAnswers } from './open-answers.js';
@@ -9,7 +11,9 @@ import { drawAnswers, initOpenAnswers, openInput, renderOpenAnswers } from './op
 const view = { uid: null, form: null, subs: [], busy: false };
 const safe = (fn, fallback = null) => { try { return fn(); } catch { return fallback; } };
 
-/* ---------- kept in this browser: API keys, the researcher's question and results ---------- */
+/* ---------- kept in this browser: provider, API keys, cost, the researcher's question and results ---------- */
+const PROVIDER = 'kc.provider';
+const SPENT = 'kc.spent';
 const keyName = (provider) => `kc.ai.${provider}`;
 const getKey = (provider) => safe(() => sessionStorage.getItem(keyName(provider))) || safe(() => localStorage.getItem(keyName(provider))) || '';
 const getSaved = (name) => safe(() => JSON.parse(localStorage.getItem(name)));
@@ -27,6 +31,35 @@ function showKey() {
   $('#aiKey').value = '';
   $('#aiKey').placeholder = getKey(name) ? 'Chave guardada neste navegador' : '';
   $('#aiRemember').checked = !!safe(() => localStorage.getItem(keyName(name)));
+  $('#aiUsing').textContent = `Fornecedor: ${PROVIDERS[name].label}`;
+}
+
+// Keeps the key typed in the settings, or the one already there, as "Lembrar" says. Returns whether there is one.
+function saveKey() {
+  const name = $('#aiProvider').value;
+  const key = $('#aiKey').value.trim() || getKey(name);
+  if (!key) return false;
+  const remember = $('#aiRemember').checked;
+  safe(() => sessionStorage.setItem(keyName(name), key));
+  safe(() => (remember ? localStorage.setItem(keyName(name), key) : localStorage.removeItem(keyName(name))));
+  showKey();
+  return true;
+}
+
+export function forgetKeys() {
+  for (const name of Object.keys(PROVIDERS)) {
+    safe(() => sessionStorage.removeItem(keyName(name)));
+    safe(() => localStorage.removeItem(keyName(name)));
+  }
+  showKey();
+}
+
+function showSpent() {
+  const spent = getSaved(SPENT);
+  $('#costProject').textContent = view.uid ? showCost(spent?.projects?.[view.uid] ?? 0) : '–';
+  $('#costTotal').textContent = showCost(totalCost(spent));
+  const from = spent ? `desde ${new Date(spent.since).toLocaleDateString('pt-PT')}` : 'a contar da próxima análise';
+  $('#costNote').textContent = `Estimativa em dólares, ${from}, neste navegador. O valor certo está na sua conta do fornecedor.`;
 }
 
 const duration = (ms) => {
@@ -58,16 +91,20 @@ function showProgress(button, reading, last) {
 async function run({ name, button, error, request, reading, step, read, draw }) {
   if (view.busy) return;
   const provider = $('#aiProvider').value;
-  const key = $('#aiKey').value.trim() || getKey(provider);
+  const key = getKey(provider);
   if (!key) {
-    $('#aiSettings').open = true;
-    $('#aiKey').focus();
+    openSettings('#aiKey');
     toast('Cole primeiro a chave da API.');
     return;
   }
-  safe(() => sessionStorage.setItem(keyName(provider), key));
-  safe(() => ($('#aiRemember').checked ? localStorage.setItem(keyName(provider), key) : localStorage.removeItem(keyName(provider))));
   const { uid } = view;
+  let cost = null;
+  const charge = (attempts) => {
+    if (!attempts.length) return;
+    cost = costOf(attempts, PROVIDERS[provider].model);
+    save(SPENT, addCost(getSaved(SPENT), uid, cost, new Date().toISOString()));
+    showSpent();
+  };
   const label = button.textContent;
   const buttons = [$('#aiRun'), $('#openRun')];
   view.busy = true;
@@ -76,14 +113,11 @@ async function run({ name, button, error, request, reading, step, read, draw }) 
   error.hidden = true;
   const progress = showProgress(button, reading, getSaved(timeName(provider, button)));
   try {
-    const result = read(await ask(provider, key, request, (text) => progress.say(step(text) ?? reading)));
+    const result = read(await ask(provider, key, request, (text) => progress.say(step(text) ?? reading), charge));
     if (!result) throw new Error('A resposta da IA não trouxe uma análise utilizável. Tente de novo.');
-    const kept = { ...result, provider: PROVIDERS[provider].label, at: new Date().toISOString() };
+    const kept = { ...result, provider: PROVIDERS[provider].label, at: new Date().toISOString(), cost };
     results.set(name, kept);
     save(timeName(provider, button), progress.elapsed());
-    $('#aiKey').value = '';
-    $('#aiKey').placeholder = getKey($('#aiProvider').value) ? 'Chave guardada neste navegador' : '';
-    $('#aiSettings').open = false;
     if (!save(name, kept)) toast('O navegador não tem espaço para guardar a análise. Fica visível até fechar a página.');
   } catch (err) {
     if (view.uid === uid) {
@@ -128,6 +162,7 @@ export function quote({ text, n }) {
 }
 
 export const madeBy = (r, now, unit) => `Feita a ${new Date(r.at).toLocaleDateString('pt-PT')} por ${r.provider}, com ${NF.format(r.count)} ${unit}.` +
+  (typeof r.cost === 'number' ? ` Custo estimado: ${showCost(r.cost)}.` : '') +
   (now !== r.count ? ` Há agora ${NF.format(now)}: repita a análise para a atualizar.` : '');
 
 function drawReport() {
@@ -178,6 +213,7 @@ export function renderInsights(uid, form, subs) {
     $('#openError').hidden = true;
   }
   Object.assign(view, { uid, form, subs });
+  showSpent();
   const group = isGroupSession(form);
   const blocked = group || subs.length < OPEN.minAnswers;
   $('#aiPanel').hidden = blocked;
@@ -196,12 +232,21 @@ export function initInsights() {
     o.value = value;
     $('#aiProvider').append(o);
   }
-  const used = Object.keys(PROVIDERS).find(getKey);
+  const names = Object.keys(PROVIDERS);
+  const used = names.find((name) => name === getSaved(PROVIDER)) ?? names.find(getKey);
   if (used) $('#aiProvider').value = used;
   showKey();
-  $('#aiSettings').open = !used;
-  $('#aiProvider').addEventListener('change', showKey);
-  $('#aiRemember').addEventListener('change', (e) => { if (!e.target.checked) safe(() => localStorage.removeItem(keyName($('#aiProvider').value))); });
+  showSpent();
+  $('#aiProvider').addEventListener('change', () => { save(PROVIDER, $('#aiProvider').value); showKey(); });
+  $('#aiRemember').addEventListener('change', saveKey);
+  $('#aiForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!saveKey()) { $('#aiKey').focus(); toast('Cole primeiro a chave da API.'); return; }
+    closeSettings();
+    toast('Chave guardada neste navegador.');
+  });
+  $('#settings').addEventListener('close', saveKey); // also keeps a key typed without pressing the button
+  $('#aiChange').addEventListener('click', () => openSettings('#aiProvider'));
   $('#aiFocus').addEventListener('change', () => { save(focusName(view.uid), $('#aiFocus').value); drawSent(); });
   $('#aiSent').addEventListener('toggle', drawSent);
   $('#aiRun').addEventListener('click', runGeneral);

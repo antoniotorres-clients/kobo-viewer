@@ -1,4 +1,4 @@
-// Classifies projects for the list on the Connect section. Pure: no DOM, no network.
+// Classifies projects for the "Projetos ativos" list. Pure: no DOM, no network.
 //
 // Sources: the project list from Kobo (null when it could not be read), the local copies in this
 // browser, and the last state seen for each project. Active (deployed) projects are shown first;

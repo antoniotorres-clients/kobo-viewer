@@ -17,6 +17,9 @@
       <span id="syncText" aria-live="polite">Ainda não sincronizado</span>
       <button class="btn" id="syncBtn" type="button" disabled title="Sincroniza o projeto aberto">Sincronizar Inquérito</button>
       <button class="btn" id="syncAllBtn" type="button" disabled title="Sincroniza todos os projetos publicados da conta">Sincronizar tudo</button>
+      <button class="btn gear" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Definições" title="Definições">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5.6" stroke-width="3.6"/><circle cx="12" cy="12" r="9" stroke-width="3.4" pathLength="16" stroke-dasharray="1 1" stroke-dashoffset=".5"/></svg>
+      </button>
     </div>
   </div>
 </header>
@@ -38,36 +41,24 @@
 </section>
 
 <nav class="areas" aria-label="Secções">
-  <div class="wrap"><a href="#connect">Ligação</a><a class="needs-data" href="#overview" hidden>Visão Geral</a><a class="needs-data" href="#ai" hidden>Análise com IA</a><a class="needs-data" href="#collection" hidden>Acompanhamento da recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#crosstabs" hidden>Cruzamentos</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
+  <div class="wrap"><a href="#projects">Projetos</a><a class="needs-data" href="#overview" hidden>Visão Geral</a><a class="needs-data" href="#collection" hidden>Acompanhamento da recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#crosstabs" hidden>Cruzamentos</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#ai" hidden>Análise com IA</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
 </nav>
 
 <main class="wrap">
-  <section class="block" id="connect">
-    <div class="shead"><div><h2>Ligação</h2><p>Cole uma vez o seu token da API do KoboToolbox. A página mostra os seus projetos e guarda neste computador uma cópia datada de cada submissão.</p></div></div>
-    <div class="g">
-      <form class="card s5" id="connectForm" autocomplete="off">
-        <label class="f" for="relay">Endereço da ponte</label>
-        <input class="in" id="relay" type="url" inputmode="url" placeholder="https://kobo-relay.example.workers.dev" required>
-        <p class="help">A pequena ponte entre esta página e o KoboToolbox. Não guarda nada.</p>
-        <label class="f" for="token">Token da API do KoboToolbox</label>
-        <input class="in" id="token" type="password" spellcheck="false">
-        <p class="help">No KoboToolbox: o seu perfil, Account Settings, Security, API Key. Nunca o partilhe por email ou mensagem.</p>
-        <label class="check"><input id="remember" type="checkbox"> Lembrar o token neste computador</label>
-        <div class="row"><button class="btn primary" type="submit">Ligar</button><button class="btn" id="forget" type="button">Esquecer token</button></div>
-        <div class="error" id="connectError" role="alert" hidden></div>
-      </form>
-      <div class="card s7">
-        <div class="phead"><h3>Projetos ativos</h3><span id="activeCount"></span></div>
-        <input class="in" id="psearch" type="search" placeholder="Pesquisar projetos" aria-label="Pesquisar projetos" autocomplete="off" hidden>
-        <p class="muted" id="pfound" role="status"></p>
-        <div class="plist" id="activeList"><p class="muted">Ligue-se para ver os seus projetos.</p></div>
-        <p class="pkey" id="pkey" hidden><i class="saved" aria-hidden="true"></i>com cópia neste computador</p>
-        <details class="more" id="moreProjects" hidden>
-          <summary>Arquivados, apagados e rascunhos <span id="moreCount"></span></summary>
-          <p class="help">As cópias locais destes projetos continuam guardadas neste computador e podem ser abertas e exportadas.</p>
-          <div class="plist" id="otherList"></div>
-        </details>
-      </div>
+  <section class="block" id="projects">
+    <div class="shead"><div><h2>Projetos ativos</h2><p>Escolha um projeto para ver os resultados.</p></div><span class="muted" id="activeCount"></span></div>
+    <div class="card">
+      <input class="in" id="psearch" type="search" placeholder="Pesquisar projetos" aria-label="Pesquisar projetos" autocomplete="off" hidden>
+      <p class="muted" id="pfound" role="status"></p>
+      <div class="plist" id="activeList"></div>
+      <div class="error" id="projectsError" role="alert" hidden></div>
+      <button class="btn primary" id="pconnect" type="button" aria-haspopup="dialog" hidden>Ligar ao KoboToolbox</button>
+      <p class="pkey" id="pkey" hidden><i class="saved" aria-hidden="true"></i>com cópia neste computador</p>
+      <details class="more" id="moreProjects" hidden>
+        <summary>Arquivados, apagados e rascunhos <span id="moreCount"></span></summary>
+        <p class="help">As cópias locais destes projetos continuam guardadas neste computador e podem ser abertas e exportadas.</p>
+        <div class="plist" id="otherList"></div>
+      </details>
     </div>
   </section>
 
@@ -77,43 +68,6 @@
     <div class="card findings">
       <div class="chead"><div><h3>Principais resultados</h3><p>Escolhidos por regras fixas a partir dos números calculados pela página, sem IA. Clique num tema para ver todas as perguntas.</p></div></div>
       <div id="findings"></div>
-    </div>
-  </section>
-
-  <section class="block needs-data" id="ai" hidden>
-    <div class="shead"><div><h2>Análise com IA</h2><p>O que os resultados significam para o projeto. Os números e as citações vêm dos dados desta página.</p></div><div class="auto">Só a seu pedido</div></div>
-    <div class="card">
-      <p class="muted" id="aiBlocked" hidden></p>
-      <div id="aiPanel">
-        <details class="more" id="aiSettings">
-          <summary>Fornecedor e chave da API</summary>
-          <div class="mapbar"><label>Fornecedor <select id="aiProvider"></select></label></div>
-          <label class="f" for="aiKey">Chave da API</label>
-          <input class="in" id="aiKey" type="password" spellcheck="false" autocomplete="off">
-          <p class="help">É sua e paga à parte ao fornecedor. Fica neste navegador e só é enviada ao fornecedor escolhido.</p>
-          <label class="check"><input id="aiRemember" type="checkbox"> Lembrar a chave neste computador</label>
-        </details>
-        <div class="aipart">
-          <h3>Análise geral do inquérito</h3>
-          <label class="f" for="aiFocus">O que quer saber? (opcional)</label>
-          <textarea id="aiFocus" rows="2" maxlength="1000" placeholder="Por exemplo: quem pode ficar sem acesso à água, e porquê"></textarea>
-          <button class="btn primary" id="aiRun" type="button">Analisar inquérito</button>
-          <div class="error" id="aiError" role="alert" hidden></div>
-          <div id="aiReport"></div>
-        </div>
-        <div class="aipart" id="openPart">
-          <h3>Respostas abertas</h3>
-          <div class="mapbar"><label>Pergunta <select id="openQuestion"></select></label></div>
-          <button class="btn primary" id="openRun" type="button">Analisar respostas</button>
-          <div class="error" id="openError" role="alert" hidden></div>
-          <div id="openResult"></div>
-        </div>
-        <details class="more" id="aiSent">
-          <summary>Ver o que é enviado</summary>
-          <p class="help">Seguem os resultados calculados, as respostas abertas e os textos do formulário. Não seguem GPS, códigos, contas, notas do inquiridor nem nomes pedidos em perguntas de identificação. O fornecedor pode guardar o pedido até 30 dias, ou mais se os seus filtros o assinalarem.</p>
-          <pre id="aiSentText"></pre>
-        </details>
-      </div>
     </div>
   </section>
 
@@ -181,6 +135,36 @@
     </div>
   </section>
 
+  <section class="block needs-data" id="ai" hidden>
+    <div class="shead"><div><h2>Análise com IA</h2><p>O que os resultados significam para o projeto. Os números e as citações vêm dos dados desta página.</p></div><div class="auto">Só a seu pedido</div></div>
+    <div class="card">
+      <p class="muted" id="aiBlocked" hidden></p>
+      <div id="aiPanel">
+        <p class="aiusing"><span id="aiUsing"></span><button class="textbtn" id="aiChange" type="button" aria-haspopup="dialog">Mudar nas Definições</button></p>
+        <div class="aipart">
+          <h3>Análise geral do inquérito</h3>
+          <label class="f" for="aiFocus">O que quer saber? (opcional)</label>
+          <textarea id="aiFocus" rows="2" maxlength="1000" placeholder="Por exemplo: quem pode ficar sem acesso à água, e porquê"></textarea>
+          <button class="btn primary" id="aiRun" type="button">Analisar inquérito</button>
+          <div class="error" id="aiError" role="alert" hidden></div>
+          <div id="aiReport"></div>
+        </div>
+        <div class="aipart" id="openPart">
+          <h3>Respostas abertas</h3>
+          <div class="mapbar"><label>Pergunta <select id="openQuestion"></select></label></div>
+          <button class="btn primary" id="openRun" type="button">Analisar respostas</button>
+          <div class="error" id="openError" role="alert" hidden></div>
+          <div id="openResult"></div>
+        </div>
+        <details class="more" id="aiSent">
+          <summary>Ver o que é enviado</summary>
+          <p class="help">Seguem os resultados calculados, as respostas abertas e os textos do formulário. Não seguem GPS, códigos, contas, notas do inquiridor nem nomes pedidos em perguntas de identificação. O fornecedor pode guardar o pedido até 30 dias, ou mais se os seus filtros o assinalarem.</p>
+          <pre id="aiSentText"></pre>
+        </details>
+      </div>
+    </div>
+  </section>
+
   <section class="block needs-data" id="quality" hidden>
     <div class="shead"><div><h2>Qualidade dos dados</h2><p>A página aponta o que rever, mas nunca altera nem apaga uma submissão: as correções fazem-se no KoboToolbox.</p></div><div class="auto">Verificado automaticamente</div></div>
     <div class="g">
@@ -230,10 +214,63 @@
   </div>
 </footer>
 
-<!-- The limits quoted here are checked against the code by tests/methods.test.mjs. -->
-<dialog id="methods" aria-labelledby="methodsTitle">
+<dialog id="settings" class="modal" aria-labelledby="settingsTitle">
   <div class="sheet">
-    <form method="dialog"><h2 id="methodsTitle">Ficha técnica</h2><button class="btn">Fechar</button></form>
+    <form class="sheethead" method="dialog"><h2 id="settingsTitle">Definições</h2><button class="btn">Fechar</button></form>
+
+    <section class="set">
+      <h3>Ligação ao KoboToolbox</h3>
+      <form id="connectForm" autocomplete="off">
+        <label class="f" for="token">Token da API do KoboToolbox</label>
+        <input class="in" id="token" type="password" spellcheck="false">
+        <p class="help">No KoboToolbox: o seu perfil, Account Settings, Security, API Key. Nunca o partilhe por email ou mensagem.</p>
+        <label class="f" for="relay">Endereço da ponte</label>
+        <input class="in" id="relay" type="url" inputmode="url" placeholder="https://kobo-relay.example.workers.dev" required>
+        <p class="help">A pequena ponte entre esta página e o KoboToolbox. Não guarda nada.</p>
+        <label class="check"><input id="remember" type="checkbox"> Lembrar o token neste computador</label>
+        <div class="row"><button class="btn primary" type="submit">Ligar</button><button class="btn" id="forget" type="button">Esquecer token</button></div>
+        <div class="error" id="connectError" role="alert" hidden></div>
+      </form>
+    </section>
+
+    <section class="set">
+      <h3>Análise com IA</h3>
+      <form id="aiForm" autocomplete="off">
+        <label class="f" for="aiProvider">Fornecedor</label>
+        <select class="in" id="aiProvider"></select>
+        <label class="f" for="aiKey">Chave da API</label>
+        <input class="in" id="aiKey" type="password" spellcheck="false" autocomplete="off">
+        <p class="help">É sua e paga à parte ao fornecedor. Fica neste navegador e só é enviada ao fornecedor escolhido.</p>
+        <label class="check"><input id="aiRemember" type="checkbox"> Lembrar a chave neste computador</label>
+        <button class="btn primary" type="submit">Guardar chave</button>
+      </form>
+      <div class="facts costs">
+        <div><b id="costProject"></b><span>Gasto neste projeto</span></div>
+        <div><b id="costTotal"></b><span>Gasto total</span></div>
+      </div>
+      <p class="help" id="costNote"></p>
+    </section>
+
+    <section class="set">
+      <h3>Preferências</h3>
+      <div class="opt"><div><b>Idioma</b><p>A versão em inglês chega em breve.</p></div><div class="row"><button class="btn" type="button" aria-pressed="true">Português</button><button class="btn" type="button" disabled>English</button></div></div>
+      <label class="opt"><span><b>Sincronizar ao abrir</b><span>Atualiza cada projeto com o KoboToolbox quando o abre.</span></span><input id="optAutosync" type="checkbox"></label>
+      <label class="opt"><span><b>Modo apresentação</b><span>Mostra «Inquiridor 1», «Inquiridor 2» em vez das contas do KoboToolbox. As respostas continuam à vista.</span></span><input id="optPresentation" type="checkbox"></label>
+      <div class="opt"><div><b>Visita guiada</b><p>Chega em breve.</p></div><button class="btn" id="tourBtn" type="button" disabled>Repetir tour</button></div>
+    </section>
+
+    <section class="set">
+      <h3>Este computador</h3>
+      <div class="opt"><div><b>Cópia local</b><p><span id="storageText"></span> Limpar os dados do navegador apaga-a sempre.</p></div><button class="btn" id="storageBtn" type="button" hidden>Proteger</button></div>
+      <div class="opt"><div><b>Token e chaves</b><p>Remove deste navegador o token do KoboToolbox e as chaves de IA. As cópias e as análises ficam.</p></div><button class="btn" id="forgetAll" type="button">Remover</button></div>
+    </section>
+  </div>
+</dialog>
+
+<!-- The limits quoted here are checked against the code by tests/methods.test.mjs. -->
+<dialog id="methods" class="modal" aria-labelledby="methodsTitle">
+  <div class="sheet">
+    <form class="sheethead" method="dialog"><h2 id="methodsTitle">Ficha técnica</h2><button class="btn">Fechar</button></form>
     <p>Os números são calculados neste navegador, por regras fixas: os mesmos dados dão sempre os mesmos resultados. A IA não faz os cálculos.</p>
     <h3>Normas e formatos internacionais</h3>
     <ul class="norms">

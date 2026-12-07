@@ -1,4 +1,4 @@
-// The project list on the Connect section: one line per project, in short groups, with search.
+// The project list ("Projetos ativos"): one line per project, in short groups, with search.
 // Grouping and search rules live in projects.js.
 import { $, $$, el, NF } from './charts.js';
 import { projectGroups, shownCount } from './projects.js';
@@ -52,11 +52,12 @@ function draw() {
   const shown = typed ? [...groups.active, ...groups.other] : groups.active;
   fill($('#activeList'), shown);
   fill($('#otherList'), typed ? [] : groups.other);
-  if (!active.length && !typed) $('#activeList').append(el('p', 'muted', view.connected ? 'Não há projetos publicados nesta conta.' : 'Ligue-se para ver os seus projetos.'));
+  if (!active.length && !typed) $('#activeList').append(el('p', 'muted', view.connected ? 'Não há projetos publicados nesta conta.' : 'Ligue a sua conta para ver os seus projetos.'));
+  $('#pconnect').hidden = view.connected;
   const found = shown.reduce((n, g) => n + g.projects.length, 0);
   $('#pfound').textContent = !typed ? '' : found ? `${NF.format(found)} ${found === 1 ? 'projeto encontrado' : 'projetos encontrados'}` : 'Nenhum projeto com esse nome.';
   $('#psearch').hidden = !total;
-  $('#activeCount').textContent = active.length ? NF.format(active.length) : '';
+  $('#activeCount').textContent = active.length ? `${NF.format(active.length)} ${active.length === 1 ? 'projeto' : 'projetos'}` : '';
   $('#pkey').hidden = !view.connected || !shown.some((g) => g.projects.some((p) => p.hasLocal));
   $('#moreCount').textContent = `(${NF.format(other.length)})`;
   $('#moreProjects').hidden = !other.length || !!typed;
@@ -73,6 +74,7 @@ export function showProjects(projects, { connected, open }) {
 }
 
 export function showLoading() {
+  $('#pconnect').hidden = true;
   $('#activeList').replaceChildren(el('p', 'muted', 'A carregar projetos…'));
 }
 

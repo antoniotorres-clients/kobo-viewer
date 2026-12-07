@@ -10,14 +10,15 @@ import { mapPoints, colourQuestions, colourPoints, pointsGeoJSON } from './geo.j
 import { qualityChecks, LIMITS } from './quality.js';
 import { crossQuestions, crosstab, CROSS } from './crosstab.js';
 import { createMap } from './map.js';
-import { initInsights, renderInsights } from './insights.js';
+import { forgetKeys, initInsights, renderInsights } from './insights.js';
+import { closeSettings, initSettings, isOn, openSettings } from './settings.js';
 import * as db from './store.js';
 import { classifyProjects, knownStates, lastArrival } from './projects.js';
 import { initProjectList, showProjects, showLoading, markOpen } from './project-list.js';
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
 
 const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project', known: 'kc.known' };
-const state = { uid: null, form: null, records: [], syncs: [], remote: null, busy: false };
+const state = { uid: null, form: null, records: [], syncs: [], remote: null, people: [], busy: false };
 
 /* ---------- settings: token stays in this browser only ---------- */
 function safe(fn, fallback = null) { try { return fn(); } catch { return fallback; } }
@@ -72,13 +73,16 @@ async function renderProjects() {
   } catch (e) { toast(e.message); }
   if (state.remote) safe(() => localStorage.setItem(KEYS.known, JSON.stringify(knownStates(state.remote, local, getKnown()))));
   showProjects(classifyProjects(state.remote, local, getKnown()), { connected: !!state.remote, open: state.uid });
+  if (!state.form) $('#heroTitle').textContent = state.remote ? 'Escolha um projeto' : 'Ligue a sua conta do KoboToolbox';
 }
 
 const syncable = (a) => a.has_deployment === true || a.deployment_status === 'deployed' || a.deployment_status === 'archived';
 
+// Runs from the form in the settings, and by itself when the page opens with a saved token.
 async function connect(e) {
   e?.preventDefault();
   $('#connectError').hidden = true;
+  $('#projectsError').hidden = true;
   const relay = $('#relay').value.trim();
   const token = $('#token').value.trim() || getToken();
   saveSettings(relay, token, $('#remember').checked);
@@ -87,15 +91,34 @@ async function connect(e) {
   setBusy(state.busy);
   showLoading();
   try {
-    state.remote = await client().listAssets();
+    const listed = await client().listAssets();
+    if (getToken() === token) { // unless it was removed or replaced meanwhile
+      state.remote = listed;
+      if (e) closeSettings();
+    }
   } catch (err) {
     showError('#connectError', err);
+    showError('#projectsError', err);
   }
   await renderProjects();
 }
 
+function disconnect() {
+  forgetToken();
+  state.remote = null;
+  $('#token').value = '';
+  $('#token').placeholder = '';
+  $('#remember').checked = false;
+  $('#connectError').hidden = true;
+  $('#projectsError').hidden = true;
+  setBusy(state.busy);
+  renderProjects();
+}
+
 /* ---------- open, sync, render ---------- */
-async function openProject(uid) {
+const syncsOnOpen = () => isOn('autosync') && !!getToken() && getKnown()[state.uid] !== 'deleted';
+
+async function openProject(uid, atStart = false) {
   state.uid = uid;
   safe(() => localStorage.setItem(KEYS.project, uid));
   markOpen(uid);
@@ -107,8 +130,9 @@ async function openProject(uid) {
     state.syncs = await db.getSyncs(uid);
   } catch (err) { toast(err.message); }
   render();
-  if (!state.records.length) await sync();
-  else document.getElementById('overview').scrollIntoView();
+  if (atStart) window.scrollTo(0, 0);
+  else if (state.records.length) document.getElementById('overview').scrollIntoView();
+  if (!state.records.length || syncsOnOpen()) await sync();
 }
 
 // Pulls one project into the local copy. Only adds and updates; never deletes.
@@ -139,9 +163,10 @@ async function reloadCurrent() {
 
 async function sync() {
   if (!state.uid || state.busy) return;
+  const { uid } = state; // another project can be opened while this one syncs
   setBusy(true);
   try {
-    const { counts } = await syncProject(client(), state.uid);
+    const { counts } = await syncProject(client(), uid);
     await reloadCurrent();
     render();
     renderProjects();
@@ -150,7 +175,7 @@ async function sync() {
     setStatus('A sincronização falhou. A cópia local ficou como estava.');
     if (err.status === 404) {
       const known = getKnown();
-      known[state.uid] = 'deleted';
+      known[uid] = 'deleted';
       safe(() => localStorage.setItem(KEYS.known, JSON.stringify(known)));
       toast('Este projeto já não existe no KoboToolbox. A cópia local continua guardada e pode ser exportada.');
       render();
@@ -159,6 +184,7 @@ async function sync() {
   } finally {
     setBusy(false);
   }
+  if (state.uid !== uid && syncsOnOpen()) await sync();
 }
 
 async function syncAll() {
@@ -207,6 +233,7 @@ function render() {
   const missing = state.records.filter((r) => r.missingSince).length;
   const a = analyse(present, state.form);
   const s = a.summary;
+  state.people = s.perPerson.map((p) => p.who);
 
   $('#heroTitle').textContent = state.form.name;
   const meta = $('#heroMeta');
@@ -317,6 +344,9 @@ function themeRow(t, themes) {
   return row;
 }
 
+// The account that sent a submission, or a number in its place in presentation mode.
+const person = (who) => (isOn('presentation') ? `Inquiridor ${state.people.indexOf(who) + 1}` : who);
+
 function renderCollection(s) {
   const days = s.perDay.map((d) => ({ label: fmtShortDay(d.day), value: d.n, tip: [{ v: plural(d.n, 'entrevista', 'entrevistas'), l: fmtDay(d.day) }] }));
   columns($('#daily'), days, 200);
@@ -325,7 +355,7 @@ function renderCollection(s) {
   tables.daily = () => ({ head: ['Dia', 'Entrevistas'], rows: s.perDay.map((d) => [fmtDay(d.day), NF.format(d.n)]) });
   const people = $('#people');
   if (!s.perPerson.length) { people.textContent = ''; people.append(el('p', 'muted', 'As submissões foram enviadas sem nome de conta do KoboToolbox.')); return; }
-  hbars(people, s.perPerson.map((p) => ({ label: p.who, value: p.n, display: NF.format(p.n), tip: [{ v: plural(p.n, 'submissão', 'submissões'), l: p.who }] })));
+  hbars(people, s.perPerson.map((p) => ({ label: person(p.who), value: p.n, display: NF.format(p.n), tip: [{ v: plural(p.n, 'submissão', 'submissões'), l: person(p.who) }] })));
 }
 
 /* ---------- questions: closed by section, because a form can have a hundred ---------- */
@@ -778,7 +808,7 @@ function alertRow(c, byId) {
   row.append(ico, mid, side, tv);
   tableToggle(btn, tv, () => ({ head: ['Código', 'Dia', 'Conta', 'Motivo'], rows: c.hits.map((h) => {
     const s = byId.get(h.id);
-    return [String(h.id), fmtDay(dayOf(s[state.form.meta.start]) || dayOf(s._submission_time)), s._submitted_by || '–', why(h)];
+    return [String(h.id), fmtDay(dayOf(s[state.form.meta.start]) || dayOf(s._submission_time)), s._submitted_by ? person(s._submitted_by) : '–', why(h)];
   }) }));
   return row;
 }
@@ -838,13 +868,16 @@ function exportPoints() {
 const tables = {};
 function start() {
   initTooltip();
+  initSettings({ presentationChanged: render });
   initInsights();
   initProjectList(openProject);
   $('#relay').value = getRelay();
   if (getToken()) $('#token').placeholder = 'Token guardado neste navegador';
   $('#remember').checked = !!safe(() => localStorage.getItem(KEYS.token));
   $('#connectForm').addEventListener('submit', connect);
-  $('#forget').addEventListener('click', () => { forgetToken(); $('#token').placeholder = ''; setBusy(state.busy); toast('Token removido deste navegador.'); });
+  $('#forget').addEventListener('click', () => { disconnect(); toast('Token removido deste navegador.'); });
+  $('#forgetAll').addEventListener('click', () => { disconnect(); forgetKeys(); toast('Token e chaves removidos deste navegador.'); });
+  $('#pconnect').addEventListener('click', () => openSettings('#token'));
   $('#syncBtn').addEventListener('click', sync);
   $('#syncAllBtn').addEventListener('click', syncAll);
   $('#exportBtn').addEventListener('click', exportCopy);
@@ -852,8 +885,8 @@ function start() {
   $('#qtoggle').addEventListener('click', toggleQuestions);
   $('#mapExport').addEventListener('click', exportPoints);
   $('#methodsBtn').addEventListener('click', () => $('#methods').showModal());
-  // The dialog has no padding of its own, so a click that lands on it is a click outside the sheet.
-  $('#methods').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  // The dialogs have no padding of their own, so a click that lands on one is a click outside the sheet.
+  for (const id of ['#methods', '#settings']) $(id).addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   for (const id of ['#crossAnswer', '#crossGroup']) $(id).addEventListener('change', drawCross);
   $('#mapColour').addEventListener('change', () => mapState.view?.setPoints(colouredPoints()));
   $('#mapBase').addEventListener('change', () => mapState.view?.setBase($('#mapBase').value));
@@ -863,6 +896,6 @@ function start() {
   renderProjects();
   const last = safe(() => localStorage.getItem(KEYS.project));
   if (getRelay() && getToken()) connect();
-  if (last) openProject(last).then(() => window.scrollTo(0, 0));
+  if (last) openProject(last, true);
 }
 start();
