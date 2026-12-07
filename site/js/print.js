@@ -1,0 +1,171 @@
+// The PDF report: a dialog to choose the sections, and a printed copy of what the page shows. The browser's
+// print window saves it as PDF. Only clones are changed, and nothing is requested from any server or AI.
+import { $, $$, el } from './charts.js';
+
+const chosen = new Map(); // ticks by section, kept while the same project is open
+let source = null;        // { uid, title, mapImage }
+
+/* ---------- what can go in the report ---------- */
+const shown = (id) => !$(id).hidden;
+const heading = (id) => $(`${id} h2`).textContent;
+const clone = (selector) => [$(selector).cloneNode(true)];
+
+// off: not ticked at first. The map shows where the houses are, and a PDF tends to be passed on.
+function parts() {
+  const themes = $$('#qgroups > .qgroup').map((group, i) => ({ key: `theme ${i} ${group.querySelector('b').textContent}`, label: group.querySelector('b').textContent,
+    note: `${group.querySelectorAll('.qgrid > .card').length}`, build: () => [themeCopy(group)] }));
+  return [
+    { key: 'overview', label: heading('#overview'), build: () => clone('#overview') },
+    { key: 'collection', label: heading('#collection'), build: () => clone('#collection') },
+    themes.length && { key: 'questions', label: heading('#questions'), children: themes, build: () => [el('h2', 'ptitle', heading('#questions'))] },
+    shown('#members') && { key: 'members', label: heading('#members'), build: () => clone('#members') },
+    shown('#crosstabs') && shown('#crossResult') && { key: 'crosstabs', label: heading('#crosstabs'), note: 'o que está escolhido na página', build: crossCopy },
+    shown('#map') && shown('#mapPanel') && { key: 'map', label: heading('#map'), note: 'mostra a localização das entrevistas', off: true, build: mapCopy },
+    shown('#ai') && $('#aiReport').hasChildNodes() && { key: 'report', label: 'Análise com IA: análise geral', build: () => aiCopy('Análise com IA', '#aiReport') },
+    shown('#ai') && shown('#openPart') && $('#openResult').hasChildNodes() && { key: 'answers', label: 'Análise com IA: respostas abertas', note: 'a pergunta escolhida na página',
+      build: () => aiCopy(`Respostas abertas: ${optionText('#openQuestion').replace(/ \([^()]*\)$/, '')}`, '#openResult') },
+    { key: 'quality', label: heading('#quality'), build: () => clone('#quality') },
+    { key: 'copy', label: heading('#copy'), off: true, build: () => clone('#copy') },
+  ].filter(Boolean);
+}
+
+const optionText = (select) => $(select).selectedOptions[0]?.textContent ?? '';
+
+// Closed themes are printed open, and a search on the page leaves nothing out.
+function themeCopy(group) {
+  const box = el('div', 'ptheme');
+  const grid = group.querySelector('.qgrid').cloneNode(true);
+  for (const card of grid.children) card.hidden = false;
+  box.append(el('h3', null, group.querySelector('b').textContent), grid);
+  return box;
+}
+
+// The lists used to choose the two questions are not printed, so their names go in the text.
+function crossCopy() {
+  const copy = $('#crosstabs').cloneNode(true);
+  copy.querySelector('.shead p').textContent = `«${optionText('#crossAnswer')}» por «${optionText('#crossGroup')}»`;
+  return [copy];
+}
+
+async function mapCopy() {
+  const copy = $('#map').cloneNode(true);
+  const image = el('img');
+  image.alt = '';
+  image.src = await source.mapImage();
+  await image.decode();
+  const colour = $('#mapColour').value;
+  copy.querySelector('#mapCanvas').replaceWith(image, ...[...copy.querySelectorAll('.mapcredits')].map((c) => el('p', 'pcredits', c.textContent)),
+    ...(colour ? [el('p', 'note', `Cor dos pontos: ${optionText('#mapColour')}`)] : []));
+  return [copy];
+}
+
+function aiCopy(title, host) {
+  const card = el('div', 'card');
+  card.append($(host).cloneNode(true));
+  return [el('h2', 'ptitle', title), card];
+}
+
+/* ---------- printing ---------- */
+// Controls and tables opened on the page stay out; the crosstab is a table by nature.
+function tidy(node) {
+  for (const n of node.querySelectorAll('[hidden], .noprint, button:not(.theme button), .mapbar, .tv:not(#crossTable), .auto')) n.remove();
+  for (const b of node.querySelectorAll('.theme button')) b.replaceWith(b.textContent);
+  for (const d of node.querySelectorAll('details')) d.open = true;
+  for (const n of node.querySelectorAll('[tabindex]')) n.removeAttribute('tabindex');
+}
+
+let pageTitle = null;
+function clear() {
+  $('.printout')?.remove();
+  document.body.classList.remove('reporting');
+  if (pageTitle !== null) document.title = pageTitle;
+  pageTitle = null;
+}
+
+async function printReport(list) {
+  clear();
+  const { uid, title } = source;
+  const out = el('div', 'printout');
+  const head = el('header');
+  head.append(el('h1', null, title), $('#heroMeta').cloneNode(true),
+    el('p', null, `${$('#heroNum').textContent} ${$('#heroLbl').textContent}, ${$('#heroSub').textContent}. Relatório de ${new Date().toLocaleDateString('pt-PT')}.`));
+  out.append(head);
+  for (const part of list) out.append(...await part.build());
+  if (source.uid !== uid) return; // another project was opened while the map was drawn
+  tidy(out);
+  document.body.append(out);
+  document.body.classList.add('reporting');
+  pageTitle = document.title;
+  document.title = `${title} - relatório`; // the name suggested for the file
+  window.print();
+}
+
+/* ---------- dialog ---------- */
+function tick(part, isChild) {
+  const label = el('label', isChild ? 'check sub' : 'check');
+  const box = el('input');
+  box.type = 'checkbox';
+  box.checked = chosen.get(part.key) ?? !part.off;
+  const text = el('span', null, part.label);
+  if (part.note) text.append(el('small', null, isChild ? ` (${part.note})` : ` · ${part.note}`));
+  label.append(box, text);
+  part.box = box;
+  return label;
+}
+
+let offered = [];
+// A section with themes follows them: ticked when all are, half ticked when only some are.
+function update() {
+  for (const part of offered.filter((p) => p.children)) {
+    const on = part.children.filter((c) => c.box.checked).length;
+    part.box.checked = on === part.children.length;
+    part.box.indeterminate = on > 0 && on < part.children.length;
+  }
+  for (const part of offered.flatMap((p) => p.children ?? [p])) chosen.set(part.key, part.box.checked);
+  $('#printRun').disabled = !offered.some((p) => p.box.checked || p.box.indeterminate);
+}
+
+const setAll = (on) => { for (const p of offered.flatMap((x) => x.children ?? [x])) p.box.checked = on; update(); };
+
+// given: { uid, title, mapImage }. mapImage returns the map on the screen as an image address.
+export function openReport(given) {
+  if (source?.uid !== given.uid) chosen.clear();
+  source = given;
+  offered = parts();
+  const host = $('#printParts');
+  host.textContent = '';
+  for (const part of offered) {
+    host.append(tick(part));
+    if (!part.children) continue;
+    part.box.addEventListener('change', () => { for (const c of part.children) c.box.checked = part.box.checked; });
+    const group = el('div', 'subs');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', part.label);
+    group.append(...part.children.map((c) => tick(c, true)));
+    host.append(group);
+  }
+  $('#printError').hidden = true;
+  update();
+  $('#print').showModal();
+}
+
+export function initReport() {
+  $('#printParts').addEventListener('change', update); // after the listener of a section with themes
+  $('#printAll').addEventListener('click', () => setAll(true));
+  $('#printNone').addEventListener('click', () => setAll(false));
+  $('#printRun').addEventListener('click', async () => {
+    const list = offered.filter((p) => p.box.checked || p.box.indeterminate).flatMap((p) => [p, ...(p.children ?? []).filter((c) => c.box.checked)]);
+    $('#printRun').disabled = true;
+    try {
+      await printReport(list);
+      $('#print').close();
+    } catch {
+      clear();
+      $('#printError').textContent = 'Não foi possível preparar o relatório. Se escolheu o mapa, espere que acabe de carregar ou tire-o da lista.';
+      $('#printError').hidden = false;
+    } finally {
+      $('#printRun').disabled = false;
+    }
+  });
+  addEventListener('afterprint', clear);
+}

@@ -78,8 +78,10 @@ export function drawAnswers() {
     }
     host.append(box);
   }
-  host.append(el('p', 'note', `${madeBy(r, o.answers, dataOf(o.question, answers), 'respostas')} É a IA que escolhe as respostas de cada tema; a página só as conta. Uma resposta pode estar em mais de um tema. Os números a vermelho foram escritos pela IA.` +
-    (r.left ? ` ${NF.format(r.left)} textos diferentes ficaram de fora, por limite de tamanho.` : '')), sentLink('answers', r));
+  const note = el('p', 'note');
+  note.append(...madeBy(r, o.answers, dataOf(o.question, answers), 'respostas'), ` É a IA que escolhe as respostas de cada tema; a página só as conta. Uma resposta pode estar em mais de um tema. Os números a vermelho foram escritos pela IA.` +
+    (r.left ? ` ${NF.format(r.left)} textos diferentes ficaram de fora, por limite de tamanho.` : ''));
+  host.append(note, sentLink('answers', r));
 }
 
 export function initOpenAnswers(given) {

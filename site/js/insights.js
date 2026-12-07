@@ -166,10 +166,13 @@ export function quote({ text, n }) {
 }
 
 // now, data: the count and the fingerprint of today's data. Older analyses have no fingerprint.
-export const madeBy = (r, now, data, unit) => `Feita a ${new Date(r.at).toLocaleDateString('pt-PT')} por ${r.provider}, com ${NF.format(r.count)} ${unit}.` +
-  (typeof r.cost === 'number' ? ` Custo estimado: ${showCost(r.cost)}.` : '') +
-  (now !== r.count ? ` Há agora ${NF.format(now)}: repita a análise para a atualizar.`
-    : r.data && r.data !== data ? ' Os dados mudaram desde então: repita a análise para a atualizar.' : '');
+// Returns the parts of a note. What it cost is not for who reads the PDF report (print.js).
+export const madeBy = (r, now, data, unit) => [
+  `Feita a ${new Date(r.at).toLocaleDateString('pt-PT')} por ${r.provider}, com ${NF.format(r.count)} ${unit}.`,
+  el('span', 'noprint', typeof r.cost === 'number' ? ` Custo estimado: ${showCost(r.cost)}.` : ''),
+  now !== r.count ? ` Há agora ${NF.format(now)}: repita a análise para a atualizar.`
+    : r.data && r.data !== data ? ' Os dados mudaram desde então: repita a análise para a atualizar.' : '',
+];
 
 function drawReport() {
   const host = $('#aiReport');
@@ -203,7 +206,10 @@ function drawReport() {
     list.append(...r.limits.map((l) => rich('li', null, l)));
     host.append(el('h4', null, 'Cuidados na leitura'), list);
   }
-  host.append(el('p', 'note', `${madeBy(r, view.subs.length, r.data && fingerprint(surveyData(view.subs, view.form).text), 'submissões')} Passe o rato num número para ver de onde vem; os que estão a vermelho foram escritos pela IA. A interpretação é da IA: confirme-a antes de decidir.`), sentLink('general', r));
+  const note = el('p', 'note');
+  note.append(...madeBy(r, view.subs.length, r.data && fingerprint(surveyData(view.subs, view.form).text), 'submissões'), el('span', 'noprint', ' Passe o rato num número para ver de onde vem.'),
+    ' Os números a vermelho foram escritos pela IA. A interpretação é da IA: confirme-a antes de decidir.');
+  host.append(note, sentLink('general', r));
 }
 
 /* ---------- section ---------- */

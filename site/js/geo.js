@@ -1,6 +1,8 @@
 // Map data: which submissions have coordinates, how points are coloured, and what the map may
 // request from outside. Pure functions: no DOM, no network.
 import { dayOf } from './analysis.js';
+import { listsPeople, namesSomeone } from './anonymise.js';
+import { answerOf } from './export.js';
 
 // Categorical order checked for colour-blind separation, all pairs, on white.
 export const POINT_COLORS = ['#de791c', '#2a6fb0', '#a8327a', '#2f9e6e'];
@@ -72,22 +74,31 @@ export function colourPoints(points, question, choices = []) {
   };
 }
 
+// Closed and numeric questions, without names, codes or contacts: the file has the exact place of each
+// interview (owner decision, 2026-12-07). Same rule as for the AI (report.js): when in doubt, leave out.
+const mapFields = (form) => form.questions.filter((q) => !q.inRepeat
+  && (/^select_(one|multiple)$/.test(q.type) ? !listsPeople(q) : /^(integer|decimal|range)$/.test(q.type) && !namesSomeone(q)));
+
 // GeoJSON (RFC 7946, WGS 84) of the points on the map, for ArcGIS ("JSON To Features" in Pro, or
 // added directly to a map in ArcGIS Online). Coordinates are [longitude, latitude]. Each feature
-// carries the submission id, the day and, when a question colours the map, its answer under the
-// question name. Built and downloaded in the browser only.
-export function pointsGeoJSON(points, question, choices = []) {
-  const labels = new Map(choices.map((c) => [c.name, c.label]));
+// carries the submission id, the day and the answers of mapFields, under the question names. Built and
+// downloaded in the browser only.
+export function pointsGeoJSON(points, form) {
+  const used = new Set(['id', 'date']);
+  const fields = mapFields(form).map((question) => {
+    let key = question.name;
+    if (used.has(key)) key = question.path.replaceAll('/', '_'); // the same name in two groups
+    for (let n = 2; used.has(key); n++) key = `${question.name}_${n}`;
+    used.add(key);
+    return { question, key };
+  });
   return {
     type: 'FeatureCollection',
-    features: points.map((p) => {
-      const properties = { id: p.sub._id ?? null, date: p.day || null };
-      if (question) {
-        const a = p.sub[question.path];
-        properties[question.name] = isBlank(a) ? null : labels.get(String(a)) ?? String(a);
-      }
-      return { type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties };
-    }),
+    features: points.map((p) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+      properties: { id: p.sub._id ?? null, date: p.day || null, ...Object.fromEntries(fields.map(({ question, key }) => [key, answerOf(p.sub[question.path], question, form.choices)])) },
+    })),
   };
 }
 

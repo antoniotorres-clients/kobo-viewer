@@ -93,6 +93,11 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   computed tables and open answers, and only interprets. In the general analysis it cites results by
   reference, the page puts the figures in, and a figure typed by the AI, in digits or in words, is
   shown in red unless the form or the answers have it (`site/js/figures.js`).
+- **Exports without a library.** Owner decisions of 2026-12-07: the PDF comes from the browser's print
+  window, with the map unticked at first because it shows where the houses are; the GeoJSON for ArcGIS
+  carries closed and numeric answers, never names, codes or contacts. `site/js/xlsx.js` writes the Excel
+  files by hand, native charts included, so there is nothing to install. CSV, Excel and JSON are complete,
+  names included, and keep the accounts even in presentation mode.
 - **AI cost is an estimate.** The page multiplies the tokens each reply reports by the list prices in
   `site/js/cost.js` (checked on 2026-12-07; update them when a model or price changes). The real balance
   needs an admin key, which the page never asks for.

@@ -311,6 +311,13 @@ dl.stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-n
 .tl span { color: var(--ink-2); display: block; }
 .tl em { font-style: normal; font-size: 12px; color: var(--ok); font-weight: 700; }
 
+/* export */
+.exp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.ex { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 20px; background: #fff; border: 1px solid var(--line); }
+.ex svg { width: 34px; height: 34px; }
+.ex h3 { margin: 4px 0 0; font-size: 16px; line-height: 1.3; }
+.ex p { flex: 1; margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
+
 footer { margin-top: 64px; background: var(--beige-2); border-top: 1px solid var(--beige); padding: 36px 0 30px; font-size: 13.5px; }
 footer .wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
 footer h5 { margin: 0 0 6px; font-size: 13px; color: var(--orange-dk); letter-spacing: .06em; text-transform: uppercase; }
@@ -348,6 +355,17 @@ select.in { display: block; width: 100%; font-size: 16px; padding: 10px 12px; bo
 label.opt { cursor: pointer; }
 .opt input { width: 22px; height: 22px; accent-color: var(--orange-dk); }
 .opt .btn[aria-pressed="true"] { background: var(--beige-3); cursor: default; }
+
+/* the sections of the PDF report */
+.pall { gap: 18px; margin: 10px 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.pall .textbtn { min-height: 32px; font-weight: 700; }
+#printParts .check { min-height: 34px; margin: 0; cursor: pointer; }
+#printParts .check input { flex: none; }
+#printParts small { font-size: 13px; color: var(--ink-2); }
+#printParts .subs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; margin: 0 0 6px 26px; }
+.pfoot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 8px 16px; margin-top: 12px; padding: 14px 0; background: #fff; border-top: 1px solid var(--line); }
+.pfoot .btn { flex: none; }
+.pfoot .help { margin: 0; }
 
 /* guided tour: a lit area, the logo's dot with its trail, and one card */
 .tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: var(--ink); }
@@ -401,6 +419,7 @@ nav.areas.preview a[hidden] { display: block !important; }
   .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 28px; padding-bottom: 28px; }
   .hero svg.contours { opacity: .45; }
   .g > * { grid-column: 1 / -1; }
+  .exp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
   footer .wrap { grid-template-columns: minmax(0, 1fr); }
 }
@@ -410,6 +429,8 @@ nav.areas.preview a[hidden] { display: block !important; }
   .syncbtns .btn { flex: 1; padding: 8px; font-size: 11.5px; letter-spacing: .01em; }
   .hb { grid-template-columns: minmax(90px, 40%) 1fr 52px; }
   #mapCanvas { height: 400px; }
+  .exp, #printParts .subs { grid-template-columns: minmax(0, 1fr); }
+  .pfoot { flex-wrap: wrap; }
   .tourcard { padding: 20px 20px 10px; }
   .tourfoot { flex-wrap: wrap; gap: 2px 18px; margin-top: 14px; }
   .tourfoot .btn { order: -1; flex: 1 0 100%; }
@@ -432,3 +453,52 @@ nav.areas.preview a[hidden] { display: block !important; }
   .qgroup > summary span { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html, nav.areas .wrap { scroll-behavior: auto; } }
+
+/* the PDF report (print.js): copies of the chosen sections, seen only on paper */
+.printout { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm 13mm; }
+  body.reporting { background: #fff; }
+  .reporting > :not(.printout) { display: none !important; }
+  .reporting .printout { display: block; font-size: 12px; line-height: 1.4; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .printout * { transition: none !important; }
+  .printout header { padding-bottom: 12px; border-bottom: 2px solid var(--gold); }
+  .printout header h1 { margin: 0 0 6px; font-size: 26px; font-weight: 300; line-height: 1.2; }
+  .printout header p { margin: 6px 0 0; }
+  .printout .meta { font-size: 12px; }
+  .printout section.block { padding: 20px 0 0; }
+  .printout .ptitle, .printout .shead h2 { margin: 0; font-size: 21px; font-weight: 400; color: var(--orange-dk); }
+  .printout .ptitle { margin: 20px 0 8px; }
+  .printout .shead { margin-bottom: 10px; }
+  .printout h2, .printout h3, .printout h4, .printout h5, .printout .shead, .printout .chead { break-after: avoid; break-inside: avoid; }
+  .printout .ptheme > h3 { margin: 14px 0 8px; font-size: 15px; }
+  .printout .card { padding: 12px 14px; }
+  .printout .qgrid .card, .printout .kpi, .printout .alert, .printout .finding, .printout .theme, .printout tr, .printout li, .printout .crosstest, .printout #daily, .printout .score { break-inside: avoid; }
+  .printout .qgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .printout .g, .printout .kpis, .printout #repeats { gap: 10px; }
+  .printout .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .printout .kpi { padding: 10px 12px; }
+  .printout .kpi .v { font-size: 24px; }
+  .printout .kpi .l, .printout .kpi .d, .printout .chead p, .printout .note { font-size: 11px; }
+  .printout .chead { margin-bottom: 6px; }
+  .printout .chead h3 { font-size: 13px; }
+  .printout .findings { margin-top: 10px; }
+  .printout .flist li, .printout .res { font-size: 12.5px; }
+  .printout .theme { grid-template-columns: 170px minmax(0, 1fr); padding: 6px 0; }
+  .printout .theme h4 { font-size: 12.5px; break-after: auto; } /* else the whole list moves to the next page */
+  .printout .res { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 60px; }
+  .printout .res span { grid-column: auto; font-size: 11px; white-space: normal; }
+  .printout .hb { grid-template-columns: 42% minmax(0, 1fr) 52px; gap: 8px; padding: 2px 0; }
+  .printout .hb .lab, .printout .hb .val { font-size: 11.5px; }
+  .printout .hb .track { height: 10px; }
+  .printout .bars:has(> :nth-child(13)) .col:nth-child(even) .xl { visibility: hidden; }
+  .printout dl.stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; }
+  .printout dl.stats dd { font-size: 15px; }
+  .printout dl.stats dt { font-size: 11px; }
+  .printout #map img { display: block; width: 100%; max-height: 190mm; object-fit: contain; }
+  .printout .pcredits { margin: 4px 0 0; font-size: 10px; }
+  .printout .report { margin: 0; }
+  .printout .report .headline { font-size: 17px; }
+  .printout .report .lead, .printout .report h5 { font-size: 14px; }
+  .printout .timeline { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

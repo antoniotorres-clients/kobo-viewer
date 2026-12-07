@@ -30,6 +30,10 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
   texts, and returns a summary, findings, actions and limits. The AI cites results by reference and the page puts
   the figures in. The open answers (`open-answers.js`, `themes.js`) are grouped into themes, which the
   page counts and quotes.
+- "Exportar e guardar" builds every file in the browser (`site/js/export.js`): a CSV with one row per
+  submission, an Excel file with the data and the charts of the page as native charts (`xlsx.js`, no
+  library), the list of submissions to review, the map points and the complete local copy. The PDF
+  report (`print.js`) prints the sections ticked in a dialog.
 - API tokens and keys are pasted into the page by the user and stay in that browser. They are never
   committed. This repository is public and holds code only: no survey data, no secrets.
 
@@ -43,7 +47,7 @@ npm test
 
 Runs `tests/smoke.mjs` (the page exists, has a title, every JavaScript file parses) and the unit
 tests in `tests/*.test.mjs` (relay allowlist, append-only merge, form parsing, analysis, repeat
-groups, map data, crosstabs, key results and AI analysis). Tests use invented data only.
+groups, map data, crosstabs, key results, exported files and AI analysis). Tests use invented data only.
 
 ### Try the page locally without a Kobo account
 

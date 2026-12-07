@@ -86,13 +86,26 @@ test('no background source may request tiles beyond zoom 14', () => {
   assert.deepEqual(s.layers[0].layout['text-field'][1], ['get', 'name:pt']);
 });
 
-test('GeoJSON export: [lon, lat] order, id, day and the colour answer as a label', () => {
+test('GeoJSON export: [lon, lat] order, id, day and the answers as labels', () => {
   const { points } = mapPoints(subs, form);
-  const [q] = colourQuestions(points, form);
-  const fc = pointsGeoJSON(points, q, form.choices.water);
+  const fc = pointsGeoJSON(points, form);
   assert.equal(fc.type, 'FeatureCollection');
   assert.equal(fc.features.length, points.length);
   assert.deepEqual(fc.features[0].geometry.coordinates, [-7.904, 38.574]);
   assert.deepEqual(fc.features[0].properties, { id: 501, date: '2026-04-01', water: 'Well' });
-  assert.deepEqual(Object.keys(pointsGeoJSON(points, null).features[0].properties), ['id', 'date']);
+});
+
+test('GeoJSON export: closed and numeric answers only, without names, codes or contacts', () => {
+  const list = { list_name: 'l', name: 'a', label: ['Option A'] };
+  const asset = { content: { choices: [list], survey: [
+    { type: 'select_one', select_from_list_name: 'l', name: 'bairro', label: ['Bairro'] },
+    { type: 'select_one', select_from_list_name: 'l', name: 'who', label: ['Nome do inquiridor'] },
+    { type: 'integer', name: 'phone', label: ['Telefone'] },
+    { type: 'integer', name: 'date', label: ['Rooms'] },
+    { type: 'text', name: 'opinion', label: ['What do you think?'] },
+    { type: 'begin_group', name: 'g', label: ['G'] }, { type: 'select_multiple', select_from_list_name: 'l', name: 'bairro', label: ['Other places'] }, { type: 'end_group' },
+  ] } };
+  const sub = { _id: 1, bairro: 'a', who: 'a', phone: '923000000', date: '3', opinion: 'x', 'g/bairro': 'a', _submitted_by: 'account' };
+  const [f] = pointsGeoJSON([{ lat: 1, lon: 2, day: '2026-01-01', sub }], parseForm(asset)).features;
+  assert.deepEqual(f.properties, { id: 1, date: '2026-01-01', bairro: 'Option A', date_2: 3, g_bairro: 'Option A' });
 });

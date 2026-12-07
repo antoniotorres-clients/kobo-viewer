@@ -15,6 +15,9 @@ import { forgetKeys, initInsights, renderInsights } from './insights.js';
 import { share } from './report.js';
 import { closeSettings, initSettings, isOn, openSettings } from './settings.js';
 import { initNav } from './nav.js';
+import { openReport, initReport } from './print.js';
+import { completeTable, csv, dataSheets, reviewSheet } from './export.js';
+import { workbook } from './xlsx.js';
 import { initTour, startTour, tourSeen } from './tour.js';
 import * as db from './store.js';
 import { classifyProjects, knownStates, lastArrival } from './projects.js';
@@ -323,7 +326,7 @@ function renderFindings(f, flagged, total) {
       `Comparação por «${d.group.label}»${d.groups > 2 ? ', grupos com a maior e a menor percentagem' : ''} · ${NF.format(d.high.n)} e ${NF.format(d.low.n)} respostas`));
   }
   const alerts = sentence(flagged ? [[plural(flagged, 'submissão tem', 'submissões têm')], ' alertas de qualidade para rever antes da análise final. '] : ['Nenhuma submissão tem alertas de qualidade. ']);
-  const link = el('a', null, 'Ver qualidade dos dados');
+  const link = el('a', 'noprint', 'Ver qualidade dos dados');
   link.href = '#quality';
   alerts.firstChild.append(link);
   list.append(alerts);
@@ -375,15 +378,21 @@ function byMonth(perDay) {
   return [...months].map(([m, n]) => { const label = `${MONTH_UTC.format(new Date(`${m}-01T00:00:00Z`))} ${m.slice(0, 4)}`; return { label, full: label, n }; });
 }
 
-function renderCollection(s) {
+function dailyChart(s) {
   const monthly = s.perDay.length > MAX_DAYS;
   const bars = monthly ? byMonth(s.perDay) : s.perDay.map((d) => ({ label: fmtShortDay(d.day), full: fmtDay(d.day), n: d.n }));
-  columns($('#daily'), bars.map((b) => ({ label: b.label, value: b.n, tip: [{ v: plural(b.n, 'submissão', 'submissões'), l: b.full }] })), 200);
-  $('#dailyTitle').textContent = monthly ? 'Submissões por mês' : 'Submissões por dia';
   const basis = s.dayBasis === 'interview' ? 'pela data de recolha' : 'pela data de receção';
   const left = [s.refusals && plural(s.refusals, 'recusa', 'recusas'), s.oddDates && `${NF.format(s.oddDates)} com data improvável`].filter(Boolean);
-  $('#dailySub').textContent = !s.count ? 'Ainda sem submissões' : (s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}, ${basis}` : 'Sem datas') + (left.length ? ` · não contam ${left.join(' e ')}` : '');
-  tables.daily = () => ({ head: [monthly ? 'Mês' : 'Dia', 'Submissões'], rows: bars.map((b) => [b.full, NF.format(b.n)]) });
+  return { bars, head: monthly ? 'Mês' : 'Dia', title: monthly ? 'Submissões por mês' : 'Submissões por dia',
+    note: !s.count ? 'Ainda sem submissões' : (s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}, ${basis}` : 'Sem datas') + (left.length ? ` · não contam ${left.join(' e ')}` : '') };
+}
+
+function renderCollection(s) {
+  const { bars, head, title, note } = dailyChart(s);
+  columns($('#daily'), bars.map((b) => ({ label: b.label, value: b.n, tip: [{ v: plural(b.n, 'submissão', 'submissões'), l: b.full }] })), 200);
+  $('#dailyTitle').textContent = title;
+  $('#dailySub').textContent = note;
+  tables.daily = () => ({ head: [head, 'Submissões'], rows: bars.map((b) => [b.full, NF.format(b.n)]) });
   const people = $('#people');
   if (!s.perPerson.length) { people.textContent = ''; people.append(el('p', 'muted', 'As submissões foram enviadas sem nome de conta do KoboToolbox.')); return; }
   hbars(people, s.perPerson.map((p) => ({ label: person(p.who), value: p.n, display: NF.format(p.n), tip: [{ v: plural(p.n, 'submissão', 'submissões'), l: person(p.who) }] })));
@@ -722,6 +731,7 @@ function closeMap() {
 
 function renderMap(data) {
   showSection('map', data.relevant);
+  $('#exportMapCard').hidden = !data.points.length;
   if (mapState.uid !== state.uid || !data.points.length) closeMap();
   mapState.data = data;
   $('#mapCount').textContent = `${plural(data.points.length, 'submissão', 'submissões')} com coordenadas` +
@@ -888,34 +898,72 @@ function renderCopy(missing) {
   tl.lastElementChild?.classList.add('now');
 }
 
-/* ---------- export ---------- */
-function download(name, text, type = 'application/json') {
+/* ---------- export: every file is built and downloaded in the browser ---------- */
+function download(name, content, type = 'application/json') {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  const [, part, ext] = /^(.*)\.(\w+)$/.exec(name);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type }));
-  a.download = name;
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = `kobo-viewer_${state.uid}_${part ? `${part}_` : ''}${stamp}.${ext}`;
   document.body.append(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
+
+// One entry per alert of each submission. Accounts keep their names in the files, even in presentation
+// mode: they are needed to correct the data.
+function alertList({ checks }) {
+  return checks.filter((c) => c.severity !== 'log').flatMap((c) => c.hits.map((h) => ({ id: h.id, severity: c.severity, title: CHECKS[c.key].title, detail: CHECKS[c.key].why(h) })));
+}
+
+function exportCsv() {
+  const { present, form, names } = state;
+  download('dados.csv', csv(completeTable(present, form, names, alertList(checkQuality(present)))), 'text/csv;charset=utf-8');
+  toast(`CSV descarregado: ${plural(present.length, 'submissão', 'submissões')}.`);
+}
+
+async function exportExcel() {
+  const { uid, present, form, names } = state;
+  const quality = checkQuality(present);
+  const { bars, head, title, note } = dailyChart(analyse(present, form).summary);
+  const sheets = dataSheets({ subs: present, form, names, alerts: alertList(quality), flagged: quality.flagged, daily: { title, note, head, rows: bars.map((b) => [b.full, b.n]) } });
+  const file = await workbook(sheets);
+  if (state.uid !== uid) return; // another project was opened meanwhile
+  download('graficos.xlsx', file, file.type);
+  toast(`Excel descarregado: ${plural(present.length, 'submissão', 'submissões')} e ${plural(sheets[0].charts.length, 'gráfico', 'gráficos')}.`);
+}
+
+async function exportReview() {
+  const { uid, present, form } = state;
+  const quality = checkQuality(present);
+  if (!quality.flagged) { toast('Nenhuma submissão tem alertas de qualidade.'); return; }
+  const file = await workbook([reviewSheet(present, form, alertList(quality))]);
+  if (state.uid !== uid) return;
+  download('revisao.xlsx', file, file.type);
+  toast(`Lista de revisão descarregada: ${plural(quality.flagged, 'submissão', 'submissões')} com alertas.`);
+}
+
 async function exportCopy() {
-  if (!state.uid) return;
-  const form = await db.latestForm(state.uid);
-  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-  download(`kobo-viewer_${state.uid}_${stamp}.json`, JSON.stringify({
-    exportedAt: new Date().toISOString(), project: state.uid, form: form?.asset ?? null,
-    syncs: state.syncs, submissions: state.records,
+  const { uid, syncs, records } = state;
+  const form = await db.latestForm(uid);
+  if (state.uid !== uid) return;
+  download('.json', JSON.stringify({
+    exportedAt: new Date().toISOString(), project: uid, form: form?.asset ?? null,
+    syncs, submissions: records,
   }, null, 2));
-  toast('Cópia local exportada, com todas as versões de cada submissão.');
+  toast('Cópia completa descarregada, com todas as versões de cada submissão.');
 }
 
 function exportPoints() {
-  if (!state.uid || !mapState.data?.points.length) return;
-  const q = state.form.questions.find((x) => x.path === $('#mapColour').value);
-  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-  download(`kobo-viewer_${state.uid}_pontos_${stamp}.geojson`,
-    JSON.stringify(pointsGeoJSON(mapState.data.points, q, q ? state.form.choices[q.list] : []), null, 2), 'application/geo+json');
+  if (!mapState.data?.points.length) return;
+  download('pontos.geojson', JSON.stringify(pointsGeoJSON(mapState.data.points, state.form), null, 2), 'application/geo+json');
   toast(`${plural(mapState.data.points.length, 'ponto exportado', 'pontos exportados')} em GeoJSON, para abrir no ArcGIS.`);
 }
+
+const exporting = (run) => async () => {
+  if (!state.uid || !state.form) return;
+  try { await run(); } catch { toast('Não foi possível criar o ficheiro neste navegador.'); }
+};
 
 /* ---------- start ---------- */
 // The tour opens by itself only in a new browser: never seen, no token and no local copies.
@@ -943,13 +991,16 @@ function start() {
   $('#tourBtn').addEventListener('click', () => { closeSettings(); startTour(!!state.remote); });
   $('#syncBtn').addEventListener('click', sync);
   $('#syncAllBtn').addEventListener('click', syncAll);
-  $('#exportBtn').addEventListener('click', exportCopy);
+  for (const [id, run] of [['#exportCsv', exportCsv], ['#exportExcel', exportExcel], ['#exportBtn', exportCopy], ['#exportReview', exportReview], ['#exportMap', exportPoints], ['#mapExport', exportPoints]]) {
+    $(id).addEventListener('click', exporting(run));
+  }
+  initReport();
+  $('#exportPdf').addEventListener('click', () => openReport({ uid: state.uid, title: state.form.name, mapImage: () => mapState.view.image() }));
   $('#qsearch').addEventListener('input', searchQuestions);
   $('#qtoggle').addEventListener('click', toggleQuestions);
-  $('#mapExport').addEventListener('click', exportPoints);
   $('#methodsBtn').addEventListener('click', () => $('#methods').showModal());
   // The dialogs have no padding of their own, so a click that lands on one is a click outside the sheet.
-  for (const id of ['#methods', '#settings', '#sent']) $(id).addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  for (const id of ['#methods', '#settings', '#sent', '#print']) $(id).addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   for (const id of ['#crossAnswer', '#crossGroup']) $(id).addEventListener('change', drawCross);
   $('#mapColour').addEventListener('change', () => mapState.view?.setPoints(colouredPoints()));
   $('#mapBase').addEventListener('change', () => mapState.view?.setBase($('#mapBase').value));

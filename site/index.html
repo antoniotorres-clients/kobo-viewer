@@ -68,7 +68,7 @@
     <div class="shead"><div><h2>Visão Geral</h2><p id="analysisNote"></p></div><div class="auto">Calculado automaticamente</div></div>
     <div class="kpis" id="kpis"></div>
     <div class="card findings">
-      <div class="chead"><div><h3>Principais resultados</h3><p>Escolhidos por regras fixas a partir dos números calculados pela página, sem IA. Clique num tema para ver todas as perguntas.</p></div></div>
+      <div class="chead"><div><h3>Principais resultados</h3><p>Escolhidos por regras fixas a partir dos números calculados pela página, sem IA.<span class="noprint"> Clique num tema para ver todas as perguntas.</span></p></div></div>
       <div id="findings"></div>
     </div>
   </section>
@@ -128,7 +128,7 @@
         <div class="mapbar">
           <label>Cor dos pontos <select id="mapColour"></select></label>
           <label>Fundo <select id="mapBase"><option value="streets">Mapa</option><option value="satellite">Satélite (2016)</option></select></label>
-          <button class="btn" id="mapExport" type="button" title="Descarrega os pontos com coordenadas em GeoJSON, que o ArcGIS aceita">Exportar pontos para ArcGIS</button>
+          <button class="btn" id="mapExport" type="button" title="Descarrega os pontos em GeoJSON, que o ArcGIS aceita, com as respostas fechadas e numéricas">Exportar pontos para ArcGIS</button>
         </div>
         <div id="mapCanvas"></div>
         <div class="maplegend" id="mapLegend"></div>
@@ -196,8 +196,15 @@
   </section>
 
   <section class="block needs-data" id="export" hidden>
-    <div class="shead"><div><h2>Exportar</h2><p>Guarde a cópia local completa, com todas as versões de cada submissão, num ficheiro datado.</p></div></div>
-    <div class="card"><button class="btn primary" id="exportBtn" type="button">Descarregar cópia local (JSON)</button></div>
+    <div class="shead"><div><h2>Exportar e guardar</h2><p>Os ficheiros são criados neste computador. O CSV, o Excel e a cópia completa levam todas as respostas, incluindo nomes e localizações, se existirem.</p></div></div>
+    <div class="exp">
+      <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="3" width="24" height="28" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M10 10h14M10 15h14M10 20h14M10 25h9" stroke="#2fa39a" stroke-width="1.5"/></svg><h3>Dados completos (CSV)</h3><p>Uma linha por submissão, com todas as respostas e os alertas de qualidade. Abre no Excel e em programas de estatística.</p><button class="btn" id="exportCsv" type="button">Descarregar</button></div>
+      <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="3" width="24" height="28" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M10 10h14M10 14h14M17 7v10" stroke="#2fa39a" stroke-width="1.5"/><path d="M11 27v-4M16 27v-7M21 27v-5" stroke="#de791c" stroke-width="2.4"/></svg><h3>Excel com gráficos</h3><p>Todos os gráficos desta página, que pode editar no Excel, e as respostas em folhas de dados.</p><button class="btn" id="exportExcel" type="button">Descarregar</button></div>
+      <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="3" width="24" height="28" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M10 24v-5M15 24v-9M20 24v-7M25 24V11" stroke="#de791c" stroke-width="2.4"/></svg><h3>Relatório em PDF</h3><p>Escolha as secções que quer incluir, para imprimir ou anexar ao relatório de campo.</p><button class="btn" id="exportPdf" type="button" aria-haspopup="dialog">Escolher secções</button></div>
+      <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="12" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M11 17l4 4 8-8" fill="none" stroke="#2e7d4f" stroke-width="2"/></svg><h3>Lista de revisão</h3><p>Só as submissões com alertas e o motivo de cada um, em Excel, para enviar aos inquiridores.</p><button class="btn" id="exportReview" type="button">Descarregar</button></div>
+      <div class="ex" id="exportMapCard" hidden><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 31C11 23 8 18 8 13a9 9 0 0 1 18 0c0 5-3 10-9 18Z" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><circle cx="17" cy="13" r="3.4" fill="#de791c"/></svg><h3>Mapa para ArcGIS</h3><p>Os pontos em GeoJSON, com a localização exata e as respostas fechadas e numéricas. Sem nomes, códigos nem contactos.</p><button class="btn" id="exportMap" type="button">Descarregar</button></div>
+      <div class="ex"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="3" width="24" height="28" fill="#fff" stroke="#3a3633" stroke-width="1.5"/><path d="M13 11l-3 6 3 6M21 11l3 6-3 6" fill="none" stroke="#2a6fb0" stroke-width="1.5"/></svg><h3>Cópia completa (JSON)</h3><p>Tudo o que está guardado neste computador, com todas as versões de cada submissão, para arquivo.</p><button class="btn" id="exportBtn" type="button">Descarregar</button></div>
+    </div>
   </section>
 </main>
 
@@ -330,6 +337,17 @@
     <h3>O pedido completo</h3>
     <p class="help">Para quem quiser ver tudo, palavra por palavra.</p>
     <div class="request" id="sentRequest"></div>
+  </div>
+</dialog>
+
+<dialog id="print" class="modal" aria-labelledby="printTitle">
+  <div class="sheet">
+    <form class="sheethead" method="dialog"><h2 id="printTitle">Relatório em PDF</h2><button class="btn">Fechar</button></form>
+    <p>Escolha o que quer incluir.</p>
+    <div class="row pall"><button class="textbtn" id="printAll" type="button">Selecionar tudo</button><button class="textbtn" id="printNone" type="button">Limpar</button></div>
+    <div id="printParts"></div>
+    <div class="pfoot"><button class="btn primary" id="printRun" type="button">Gerar PDF</button><p class="help">Na janela que se abre, escolha «Guardar como PDF» como destino.</p></div>
+    <div class="error" id="printError" role="alert" hidden></div>
   </div>
 </dialog>
 
