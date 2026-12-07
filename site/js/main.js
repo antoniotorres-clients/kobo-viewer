@@ -3,7 +3,8 @@
 import { RELAY_URL, KOBO_SERVER_LABEL } from './config.js';
 import { KoboClient, KoboError } from './kobo.js';
 import { mergePull, latest } from './merge.js';
-import { parseForm, sectionTitle } from './form.js';
+import { sectionTitle } from './form.js';
+import { readWithHistory } from './history.js';
 import { analyse, analyseRepeats, dayOf, figure, words, DATES, NO_ANSWER } from './analysis.js';
 import { bySection, keyFindings, FINDINGS } from './findings.js';
 import { mapPoints, colourQuestions, colourPoints, pointsGeoJSON } from './geo.js';
@@ -19,7 +20,7 @@ import { initProjectList, showProjects, showLoading, markOpen } from './project-
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
 
 const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project', known: 'kc.known' };
-const state = { uid: null, form: null, records: [], syncs: [], remote: null, people: [], busy: false };
+const state = { uid: null, form: null, present: [], unknown: 0, records: [], syncs: [], remote: null, people: [], busy: false };
 
 /* ---------- settings: token stays in this browser only ---------- */
 function safe(fn, fallback = null) { try { return fn(); } catch { return fallback; } }
@@ -76,7 +77,9 @@ async function renderProjects() {
     const counts = await Promise.all(local.map((l) => db.countRecords(l.uid)));
     local = local.map((l, i) => ({ ...l, count: counts[i] }));
   } catch (e) { toast(e.message); }
+  const before = getKnown()[state.uid];
   if (state.remote) safe(() => localStorage.setItem(KEYS.known, JSON.stringify(knownStates(state.remote, local, getKnown()))));
+  if (state.form && getKnown()[state.uid] !== before) render(); // the open project was archived or deleted in Kobo
   showProjects(classifyProjects(state.remote, local, getKnown()), { connected: !!state.remote, open: state.uid });
   if (!state.form) $('#heroTitle').textContent = state.remote ? 'Escolha um projeto' : 'Ligue a sua conta do KoboToolbox';
 }
@@ -123,16 +126,22 @@ function disconnect() {
 /* ---------- open, sync, render ---------- */
 const syncsOnOpen = () => isOn('autosync') && !!getToken() && getKnown()[state.uid] !== 'deleted';
 
+// Reads the local copy. `present` is what Kobo held at the last sync, read with the current form.
+async function loadProject(uid) {
+  const [versions, records, syncs] = await Promise.all([db.formVersions(uid), db.getRecords(uid), db.getSyncs(uid)]);
+  if (state.uid !== uid) return; // another project was opened meanwhile
+  const present = records.filter((r) => !r.missingSince).map(latest);
+  const read = versions.length ? readWithHistory(versions.map((v) => v.asset), present) : { form: null, subs: present, unknown: 0 };
+  Object.assign(state, { records, syncs, form: read.form, present: read.subs, unknown: read.unknown });
+}
+
 async function openProject(uid, atStart = false) {
-  state.uid = uid;
+  Object.assign(state, { uid, form: null, present: [], unknown: 0, records: [], syncs: [] }); // never one project's data under another's name
   safe(() => localStorage.setItem(KEYS.project, uid));
   markOpen(uid);
   setBusy(state.busy);
   try {
-    const saved = await db.latestForm(uid);
-    state.form = saved ? parseForm(saved.asset) : null;
-    state.records = await db.getRecords(uid);
-    state.syncs = await db.getSyncs(uid);
+    await loadProject(uid);
   } catch (err) { toast(err.message); }
   render();
   if (atStart) window.scrollTo(0, 0);
@@ -160,10 +169,7 @@ async function syncProject(kc, uid, label = '') {
 
 async function reloadCurrent() {
   if (!state.uid) return;
-  const saved = await db.latestForm(state.uid);
-  state.form = saved ? parseForm(saved.asset) : null;
-  state.records = await db.getRecords(state.uid);
-  state.syncs = await db.getSyncs(state.uid);
+  await loadProject(state.uid);
 }
 
 async function sync() {
@@ -181,6 +187,7 @@ async function sync() {
     if (err.status === 404) {
       const known = getKnown();
       known[uid] = 'deleted';
+      if (state.remote) state.remote = state.remote.filter((a) => a.uid !== uid);
       safe(() => localStorage.setItem(KEYS.known, JSON.stringify(known)));
       toast('Este projeto já não existe no KoboToolbox. A cópia local continua guardada e pode ser exportada.');
       render();
@@ -234,7 +241,7 @@ function render() {
   setStatus(last ? `Última sincronização ${fmtTime(last.syncedAt)}` : 'Ainda não sincronizado');
   if (!has) { closeMap(); return; }
 
-  const present = state.records.filter((r) => !r.missingSince).map(latest);
+  const { present } = state;
   const missing = state.records.filter((r) => r.missingSince).length;
   const a = analyse(present, state.form);
   const s = a.summary;
@@ -411,6 +418,7 @@ function renderQuestions(a, n) {
   $('#questionsNote').textContent = a.items.length
     ? `${plural(a.items.length, 'pergunta', 'perguntas')} de escolha ou numéricas${sections.size > 1 ? `, em ${NF.format(sections.size)} temas` : ''}. Estão fechadas para poupar espaço: abra um tema, mostre todas ou pesquise.`
     : 'Este formulário não tem perguntas de escolha ou numéricas para analisar.';
+  if (state.unknown) $('#questionsNote').textContent += ` ${plural(state.unknown, 'campo com respostas não está', 'campos com respostas não estão')} no formulário atual nem nas versões guardadas neste navegador, por isso não aparece${state.unknown > 1 ? 'm' : ''} aqui.`;
   searchQuestions();
 }
 
@@ -479,7 +487,7 @@ const ENTRIES = { one: 'registo', many: 'registos', base: '% dos registos com re
 function blankText(unit, q, n) {
   if (unit !== SUBMISSIONS) return { text: `${NF.format(n)} ${unit.blank}`, row: unit.blankRow };
   const { conditional, required } = state.form.logic.get(q.path);
-  if (!conditional) return { text: `${NF.format(n)} sem resposta`, row: NO_ANSWER };
+  if (!conditional && !required) return { text: `${NF.format(n)} sem resposta`, row: NO_ANSWER };
   const why = required ? 'não foi feita' : 'não foi feita ou ficou sem resposta';
   return { text: `${why} em ${NF.format(n)}`, row: `(${why})` };
 }

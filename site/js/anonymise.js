@@ -24,7 +24,7 @@ const isAnswer = (q) => /^\s*(notas? sobre|notes? (on|about))\s/i.test(q.label) 
 // Text questions that say who or where someone is, or that the interviewer answers. A long label that
 // only mentions a place ("... sobre a vida no bairro?") asks for an opinion.
 export function isPrivateText(q, form) {
-  const section = words(form.sections.get(q.path)?.label);
+  const section = [...words(form.sections.get(q.path)?.label), ...words(q.section)]; // q.section: before it left the form
   return namesSomeone(q) || (q.label.trim().split(/\s+/).length <= 5 && mentions(q, PLACE)) || mentions(q, OBSERVER) || (mentions(q, NOTES) && !isAnswer(q))
     || section.some((w) => IDENTITY_SECTION.includes(w) || OBSERVER.includes(w) || NOTES.includes(w));
 }

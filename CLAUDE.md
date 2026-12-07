@@ -68,6 +68,10 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   Excel export by hand.
 - **Pull, not webhooks.** Kobo REST services fire only on new submissions, never on edits or
   deletions. A full pull per sync catches edits; proof-of-concept volumes make that cheap.
+- **Earlier answers are read with the current form.** Kobo's `content` is the draft, published or not
+  (checked in its source on 2026-12-07), so moving a question hid its answers. `site/js/history.js`
+  matches by question name, only when that name is unique, and keeps removed questions from the form
+  versions stored in the browser. It never guesses and never changes the stored copy.
 - **Public repository on GitHub Pages.** The client organisation is on the Free plan, where Pages
   publishes only from public repositories, and no essential feature may depend on a paid plan. The
   owner accepted public visibility (an exception to the private default in the kit) because the
