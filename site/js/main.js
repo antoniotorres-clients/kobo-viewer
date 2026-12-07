@@ -870,6 +870,9 @@ function start() {
   $('#qsearch').addEventListener('input', searchQuestions);
   $('#qtoggle').addEventListener('click', toggleQuestions);
   $('#mapExport').addEventListener('click', exportPoints);
+  $('#methodsBtn').addEventListener('click', () => $('#methods').showModal());
+  // The dialog has no padding of its own, so a click that lands on it is a click outside the sheet.
+  $('#methods').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   for (const id of ['#crossAnswer', '#crossGroup']) $(id).addEventListener('change', drawCross);
   $('#mapColour').addEventListener('change', () => mapState.view?.setPoints(colouredPoints()));
   $('#mapBase').addEventListener('change', () => mapState.view?.setBase($('#mapBase').value));

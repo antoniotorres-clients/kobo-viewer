@@ -15,6 +15,8 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
   EOX Sentinel-2 cloudless 2016 mosaic (CC BY 4.0). Both allow commercial use with attribution.
 - The project list (`site/js/project-list.js`, rules in `projects.js`) groups the active projects by last
   submission, newest first. Its search also finds archived, deleted and draft projects.
+- The technical sheet, opened from the footer, says how the numbers are calculated and which standards
+  and methods they follow. `tests/methods.test.mjs` checks the limits it quotes against the code.
 - The quality checks (`site/js/quality.js`, thresholds in `LIMITS`) point at submissions to review and
   work with any form. They never change a submission.
 - The crosstabs (`site/js/crosstab.js`, limits in `CROSS`) compare a single-choice question between
