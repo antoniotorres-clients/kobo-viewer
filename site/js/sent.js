@@ -78,7 +78,7 @@ export const nextShown = () => ($('#sent').open && $('#sent').dataset.next) || n
 
 // Under an analysis: opens the request that produced it, and names the model that answered.
 export function sentLink(kind, { sent, model }) {
-  if (!sent) return el('p', 'note', 'O pedido enviado à IA para esta análise não ficou guardado neste navegador. Repita a análise para o ver.');
+  if (!sent) return el('p', 'note noprint', 'O pedido enviado à IA para esta análise não ficou guardado neste navegador. Repita a análise para o ver.');
   const link = el('button', 'textbtn', 'O que foi enviado à IA?');
   link.type = 'button';
   link.setAttribute('aria-haspopup', 'dialog');

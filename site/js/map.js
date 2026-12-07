@@ -119,6 +119,11 @@ export async function createMap(host, { points, base, describe, onNotice }) {
       popup?.remove();
       map.getSource('submissions')?.setData(collection(next));
     },
+    // The map as it is on the screen, for the PDF report. A drawing can only be read right after it is made.
+    async image() {
+      if (!map.loaded()) await new Promise((done) => { map.once('idle', done); setTimeout(done, 5000); });
+      return new Promise((done) => { map.once('render', () => done(map.getCanvas().toDataURL())); map.triggerRepaint(); });
+    },
     remove() { turn++; map.remove(); credits.remove(); },
   };
 }

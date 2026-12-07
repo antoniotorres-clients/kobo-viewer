@@ -25,7 +25,7 @@ export const formNames = (assets) => new Set(assets.flatMap((a) => (a?.content?.
 
 // Kobo's own fields start with "_", "meta/" or "formhub/", but so can a question: Kobo names "1. Idade"
 // as _1_Idade. A matrix called _2_m is stored as _2_m_car/..., hence the second test.
-function isOwnField(key, names) {
+export function isOwnField(key, names) {
   if (key === '__version__') return true;
   if (!/^(_|meta\/|formhub\/)/.test(key)) return false;
   const first = key.split('/')[0];
