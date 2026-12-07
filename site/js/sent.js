@@ -7,7 +7,7 @@ const DATA = {
   what_the_researcher_wants_to_know: ['O que quer saber', 'O que escreveu na caixa «O que quer saber?».'],
   results: ['Resultados calculados pela página', 'Cada resultado tem uma referência, como Q12.3. A IA escreve a referência e a página põe o número.'],
   differences_between_groups: ['Diferenças entre grupos, calculadas pela página', 'No máximo 20, e só as que passam o teste estatístico.'],
-  open_answers: ['Respostas dos inquiridos (não são da IA)', 'O que as pessoas responderam nas perguntas abertas. As respostas iguais vão juntas: «(16 people)» quer dizer que 16 pessoas responderam isso.'],
+  open_answers: ['Respostas dos inquiridos (não são da IA)', 'O que foi escrito nas perguntas abertas, no trabalho de campo. As respostas iguais vão juntas, e o número entre parênteses diz quantas vezes foram dadas.'],
   question: ['A pergunta do formulário', ''],
 };
 DATA.answers = DATA.open_answers;

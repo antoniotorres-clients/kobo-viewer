@@ -81,9 +81,10 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   for for-profit work requires a paid Kobo plan.
 - **AI analysis: one click, no name masking.** Owner decisions of 2026-12-06, replacing the masking and
   the word-by-word review: interviewers do not write names in answers, only institutional or anonymised
-  information, so the page does not look for them. Real data may go to Anthropic or OpenAI. Focus
-  groups stay out, and 20 interviews or answers are the minimum. Results and API keys stay in that
-  browser's storage.
+  information, so the page does not look for them. Real data may go to Anthropic or OpenAI. Since
+  2026-12-07 every survey with data can be analysed, group sessions included and with no minimum, so
+  counts are of submissions and answers, never of people. Notes on a topic ("Notas sobre saúde") are
+  open answers. Results and API keys stay in that browser's storage.
 - **Numbers are deterministic.** All counts and statistics are computed by page code. The AI receives
   computed tables and open answers, and only interprets. In the general analysis it cites results by
   reference, the page puts the figures in, and a percentage typed by the AI is shown in red.
@@ -105,7 +106,7 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   request tiles beyond zoom 14 (about 2 km wide): the household form promises that the exact location
   is not sent to third parties.
 - An AI call happens only when the user presses an analysis button. It never carries GPS points,
-  submission ids, accounts, interviewer notes or the answers to name, code and contact questions, and
+  submission ids, accounts, interviewer or facilitator observations or the answers to name, code and contact questions, and
   contacts and coordinates typed inside answers are hidden. "Ver o que é enviado" shows the whole
   next request, and "Como foi gerada" the one behind each analysis, kept in that browser without the
   API key. `tests/open-answers.test.mjs` checks the content and that the request shown is the one sent.

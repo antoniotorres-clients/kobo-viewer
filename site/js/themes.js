@@ -1,26 +1,20 @@
 // Open-ended answers: which questions have them, and how the themes found by the AI are counted. The AI
 // returns theme names and answer numbers; counts and quotes come from the local data.
 // Pure functions: no DOM, no network.
-import { words } from './analysis.js';
 import { hideContacts, isPrivateText } from './anonymise.js';
 
 export const OPEN = {
-  minAnswers: 20,  // fewer make it easier to recognise who said what
-  minWords: 3,     // on average; shorter answers are labels, not opinions
+  minWords: 3,     // on average; shorter answers are labels or names, not opinions
   maxTexts: 1000,  // different answers per question
 };
 
-const GROUP_SESSION = ['participantes', 'participants', 'focal', 'focais', 'focus', 'fgd'];
 const textOf = (sub, q) => String(sub[q.path] ?? '').trim();
 
-// Focus groups are left out of every AI analysis (owner decision, 2026-12-06).
-export const isGroupSession = (form) => [form.name, ...[...form.sections.values()].filter(Boolean).map((s) => s.label)]
-  .some((label) => words(label).some((w) => GROUP_SESSION.includes(w)));
-
+// Any number of answers will do (owner decision, 2026-12-07).
 export function openQuestions(subs, form) {
   return form.questions.filter((q) => q.type === 'text' && !q.inRepeat && !isPrivateText(q, form) && !/^\s*(especifi|specif)/i.test(q.label))
     .map((question) => ({ question, texts: subs.map((s) => textOf(s, question)).filter(Boolean) }))
-    .filter(({ texts }) => texts.length >= OPEN.minAnswers && texts.reduce((t, x) => t + x.split(/\s+/).length, 0) / texts.length >= OPEN.minWords)
+    .filter(({ texts }) => texts.length && texts.reduce((t, x) => t + x.split(/\s+/).length, 0) / texts.length >= OPEN.minWords)
     .map(({ question, texts }) => ({ question, answers: texts.length }));
 }
 
@@ -35,21 +29,23 @@ export function groupedAnswers(subs, question) {
   return { answers: all.slice(0, OPEN.maxTexts), left: Math.max(0, all.length - OPEN.maxTexts) };
 }
 
-export const THEMES_TASK = `You are a senior social researcher. You read the answers to one open-ended survey question and tell the project team what people are saying.
+export const THEMES_TASK = `You are a senior researcher with experience of surveys in the social sciences, anthropology, biology and the environment. You do a thematic analysis of the answers to one open-ended survey question and tell the project team what they say.
 
-- Find the themes people actually raise, usually 3 to 7. A theme is a specific message ("Receio de que o preço da água suba"), not a topic label ("Água").
+Work out from the project texts what one answer is: one person's, a household's, the notes of a group session, or a field observation. Notes of a group session are the note-taker's record of what several people said, so never present them as the view of one person or of everyone.
+- Find the themes actually raised, usually 3 to 7, or fewer when there are few answers. A theme is a specific message ("Receio de que o preço da água suba"), not a topic label ("Água").
 - Put each answer number in every theme it clearly supports, normally one. Leave out answers that say nothing.
 - description: one sentence that adds the detail or nuance the theme name leaves out.
 - meaning: two or three sentences on what this implies for the project, concrete enough to act on.
-- summary: two or three sentences with the main message, including any disagreement between people.
+- summary: two or three sentences with the main message, including any disagreement and any minority view that matters. With few answers, say that they are few.
 - Write no figures: the page counts the answers itself.`;
 
 // THEMES_TASK in short, for the user. Never sent.
 export const THEMES_CRITERIA = [
-  'Encontrar os temas que as pessoas levantam, normalmente 3 a 7, escritos como mensagens concretas.',
+  'Perceber o que é cada resposta: de uma pessoa, de um agregado, de uma sessão de grupo ou de uma observação de campo.',
+  'Encontrar os temas das respostas, normalmente 3 a 7 ou menos se houver poucas, escritos como mensagens concretas.',
   'Pôr cada resposta nos temas que apoia claramente, normalmente um, e deixar de fora as que não dizem nada.',
-  'Resumir a mensagem principal, incluindo desacordos, e dizer o que implica para o projeto.',
-  'Não escrever números: é a página que conta as pessoas.',
+  'Resumir a mensagem principal, incluindo desacordos e opiniões minoritárias relevantes, e dizer o que implica para o projeto.',
+  'Não escrever números: é a página que conta as respostas.',
 ];
 
 export const THEMES_SCHEMA = {
@@ -62,7 +58,7 @@ export const THEMES_SCHEMA = {
 };
 
 export function themesInput(question, answers, context) {
-  return `${context}\n\n<question>${question.label}</question>\n\n<answers>\n${answers.map((a, i) => `${i + 1}. ${a.text}${a.n > 1 ? ` (${a.n} people)` : ''}`).join('\n')}\n</answers>`;
+  return `${context}\n\n<question>${question.label}</question>\n\n<answers>\n${answers.map((a, i) => `${i + 1}. ${a.text}${a.n > 1 ? ` (${a.n} answers)` : ''}`).join('\n')}\n</answers>`;
 }
 
 // What the AI is writing, from the part of its JSON reply that has arrived. Null before the first theme.
@@ -72,7 +68,7 @@ export function themesStep(partial) {
   return keys.at(-1) === 'name' ? `A escrever o tema ${keys.filter((k) => k === 'name').length}` : 'A escrever o resumo';
 }
 
-// Keeps only answer numbers that were sent, and counts people. Returns null when there is no usable theme.
+// Keeps only answer numbers that were sent, and counts answers. Returns null when there is no usable theme.
 export function readThemes(reply, answers) {
   const total = answers.reduce((t, a) => t + a.n, 0);
   const themes = (Array.isArray(reply?.themes) ? reply.themes : []).map((t) => {

@@ -10,7 +10,8 @@ import { groupedAnswers, openQuestions } from './themes.js';
 const DIFFERENCES = 20;
 const CONTEXT_LENGTH = 6000;
 const NF1 = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 });
-const share = (n, base) => (base < FINDINGS.smallBase ? `${n} de ${base}` : `${100 * n >= 10 * base || !n ? Math.round((100 * n) / base) : NF1.format((100 * n) / base)}%`);
+// Below FINDINGS.smallBase, "9 de 14".
+export const share = (n, base) => (base < FINDINGS.smallBase ? `${n} de ${base}` : `${100 * n >= 10 * base || !n ? Math.round((100 * n) / base) : NF1.format((100 * n) / base)}%`);
 
 // What the project is about: the form's own texts (the consent statement describes the study) and what
 // the researcher wrote.
@@ -44,12 +45,12 @@ export function surveyData(subs, form) {
     }
   };
   const a = analyse(subs, form);
-  out.push(`<results interviews="${subs.length}">`);
-  table(a.items, subs.length, 'interviews');
+  out.push(`<results submissions="${subs.length}">`);
+  table(a.items, subs.length, 'submissions');
   out.push('</results>');
   for (const g of analyseRepeats(subs, form)) {
     if (!g.count) continue;
-    out.push(`<results about="${g.repeat.label}" records="${g.count}" interviews="${g.withRows}">`);
+    out.push(`<results about="${g.repeat.label}" records="${g.count}" submissions="${g.withRows}">`);
     table(g.items, g.count, 'records');
     out.push('</results>');
   }
@@ -64,24 +65,30 @@ export function surveyData(subs, form) {
   out.push('</differences_between_groups>');
   openQuestions(subs, form).forEach(({ question, answers }, i) => {
     const { answers: texts, left } = groupedAnswers(subs, question);
-    out.push(`<open_answers question="${question.label}" people="${answers}"${left ? ` not_shown="${left}"` : ''}>`);
+    out.push(`<open_answers question="${question.label}" answers="${answers}"${left ? ` not_shown="${left}"` : ''}>`);
     texts.forEach((t, k) => {
       const ref = `T${i + 1}.${k + 1}`;
       quotes.set(ref, { text: t.text, n: t.n });
-      out.push(`  ${ref} ${t.text}${t.n > 1 ? ` (${t.n} people)` : ''}`);
+      out.push(`  ${ref} ${t.text}${t.n > 1 ? ` (${t.n} answers)` : ''}`);
     });
     out.push('</open_answers>');
   });
   return { text: out.join('\n'), facts, quotes };
 }
 
-export const REPORT_TASK = `You are a senior social researcher writing the analysis of a field survey for the team that has to decide on the project. Work out from the project texts what the project is and what the survey is for, and judge every result by one question: does this change what the project should do, for whom, or how?
+export const REPORT_TASK = `You are a senior researcher with experience of surveys in the social sciences, anthropology, biology and the environment. You write the analysis of a field survey for the team that has to decide on the project. Work out from the project texts what the project is, what the survey is for and which discipline it belongs to, and follow the good practice of that discipline. Judge every result by one question: does this change what the project should do, for whom, or how?
+
+Basis
+- Work out what one submission is: an interview, a household, a group session, a field observation. Use that unit in every sentence. A group session is one record of what several people said: never turn a count of sessions into a count or share of people.
+- sample: 2 or 3 sentences on what was collected, who or what it covers, and how far the results can stand for others. Do not assume a random sample unless the texts say so.
 
 Findings
-- Give the 5 to 8 findings that matter most to the project, the most important first. Leave out results that are merely true.
+- Give the 5 to 8 findings that matter most to the project, the most important first. Give fewer when there is little data. Leave out results that are merely true.
 - Connect evidence from different parts of the survey: who is affected, why, and what it leads to. A finding that restates one table is not enough.
 - title: the conclusion itself, as a full statement. text: 2 to 4 sentences of evidence and reasoning. meaning: 1 or 2 sentences on the consequence for this project.
 - Look for who is worse off or could be left out, for what could cause conflict or harm, and for results that contradict each other or common assumptions.
+- Combine the closed questions with the open answers, and say where they agree and where they do not. Keep minority views that matter, and people's own terms when they carry meaning.
+- A difference has to be large enough to matter, not only statistically significant. With few submissions, describe and do not generalise.
 - Say what the data show and, separately, what you infer from it. Do not claim causes that the data cannot show.
 - quotes: up to 2 references of open answers (such as T1.4) that truly support the finding, or none.
 
@@ -96,12 +103,14 @@ Then headline (the single most important message, one sentence) and summary (one
 Figures
 - Never write a figure from the results yourself. Write its reference in square brackets and the page shows the figure: "A água é carregada por mulheres adultas em [Q45.1] dos agregados" is shown as "... em 74% dos agregados". [Q12.3] becomes a share, [Q14] a median, and [D2] a phrase such as "89% em Urbana, contra 29% em Rural".
 - Use one reference per pair of brackets, only references that exist, and no more than 4 per finding. Use none in titles.
-- Mind the base: a question answered by part of the interviews describes only those people.`;
+- Mind the base: a question answered by part of the submissions describes only those.`;
 
 // REPORT_TASK in short, for the user. Never sent.
 export const REPORT_CRITERIA = [
-  'Escolher as 5 a 8 conclusões que mais importam para o projeto, da mais para a menos importante.',
-  'Ligar dados de várias partes do inquérito: quem é afetado, porquê e com que consequências.',
+  'Seguir as boas práticas da disciplina do inquérito: ciências sociais, antropologia, biologia, ambiente ou outra.',
+  'Perceber o que é cada submissão (entrevista, agregado, sessão de grupo, observação de campo), descrever a base dos dados e não generalizar para além dela.',
+  'Escolher as 5 a 8 conclusões que mais importam para o projeto, ou menos se houver poucos dados, da mais para a menos importante.',
+  'Ligar as perguntas fechadas às respostas abertas, e dados de várias partes do inquérito: quem é afetado, porquê e com que consequências.',
   'Procurar quem está pior ou pode ficar de fora, o que pode causar conflito ou dano, e resultados que se contradizem.',
   'Separar o que os dados mostram do que é interpretação, sem afirmar causas que os dados não provam.',
   'Propor 3 a 6 ações concretas, por prioridade, e indicar 2 a 4 limites dos dados.',
@@ -110,16 +119,16 @@ export const REPORT_CRITERIA = [
 
 const text = { type: 'string' };
 const list = (properties) => ({ type: 'array', items: { type: 'object', additionalProperties: false, required: Object.keys(properties), properties } });
-const REPORT = { findings: list({ title: text, text, meaning: text, quotes: { type: 'array', items: text } }), actions: list({ action: text, reason: text }),
+const REPORT = { sample: text, findings: list({ title: text, text, meaning: text, quotes: { type: 'array', items: text } }), actions: list({ action: text, reason: text }),
   limits: { type: 'array', items: text }, headline: text, summary: text };
 export const REPORT_SCHEMA = { type: 'object', additionalProperties: false, required: Object.keys(REPORT), properties: REPORT };
 
-// What the AI is writing, from the part of its JSON reply that has arrived. Null before the first finding.
+// What the AI is writing, from the part of its JSON reply that has arrived. Null before the first field.
 export function reportStep(partial) {
-  const keys = [...partial.matchAll(/[{,]\s*"(title|actions|limits|headline|summary)"\s*:/g)].map((m) => m[1]);
+  const keys = [...partial.matchAll(/[{,]\s*"(sample|title|actions|limits|headline|summary)"\s*:/g)].map((m) => m[1]);
   const last = keys.at(-1);
   if (last === 'title') return `A escrever a conclusão ${keys.filter((k) => k === 'title').length}`;
-  return { actions: 'A escrever o que fazer', limits: 'A escrever os cuidados na leitura', headline: 'A escrever o resumo', summary: 'A escrever o resumo' }[last] ?? null;
+  return { sample: 'A escrever a base da análise', actions: 'A escrever o que fazer', limits: 'A escrever os cuidados na leitura', headline: 'A escrever o resumo', summary: 'A escrever o resumo' }[last] ?? null;
 }
 
 // Splits a text into plain strings and figures. A percentage typed by the AI is marked as unchecked.
@@ -147,6 +156,6 @@ export function readReport(reply, { facts, quotes }) {
   const findings = items(reply?.findings).map((f) => ({ title: rich(f.title), text: rich(f.text), meaning: rich(f.meaning),
     quotes: items(f.quotes).map((r) => quotes.get(String(r).replace(/[[\]\s]/g, ''))).filter(Boolean).slice(0, 2) })).filter((f) => f.title.length && f.text.length);
   if (!findings.length) return null;
-  return { headline: rich(reply.headline), summary: rich(reply.summary), findings,
+  return { headline: rich(reply.headline), summary: rich(reply.summary), sample: rich(reply.sample), findings,
     actions: items(reply.actions).map((a) => ({ action: rich(a.action), reason: rich(a.reason) })), limits: items(reply.limits).map(rich) };
 }

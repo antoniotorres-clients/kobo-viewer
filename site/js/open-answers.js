@@ -1,7 +1,7 @@
-// The open answers part of "Análise com IA": choose a question, see what people say and what it means.
+// The open answers part of "Análise com IA": choose a question, see what the answers say and what it means.
 import { $, el, NF } from './charts.js';
 import { madeBy, quote } from './insights.js';
-import { projectContext } from './report.js';
+import { projectContext, share } from './report.js';
 import { howMade } from './sent.js';
 import { groupedAnswers, openQuestions, readThemes, themesInput, themesStep, THEMES_CRITERIA, THEMES_SCHEMA, THEMES_TASK } from './themes.js';
 
@@ -54,15 +54,14 @@ export function drawAnswers() {
   meaning.append(el('b', null, 'Para o projeto: '), r.meaning);
   const main = el('div', 'main-message');
   main.append(el('p', 'lead', r.summary));
-  host.append(main, meaning, el('h4', null, 'O que as pessoas dizem'));
+  host.append(main, meaning, el('h4', null, 'O que dizem as respostas'));
   for (const t of r.themes) {
-    const share = (100 * t.n) / r.total;
     const box = el('div', 'finding');
     const track = el('div', 'track');
     const bar = el('i');
-    bar.style.width = `${share}%`;
+    bar.style.width = `${(100 * t.n) / r.total}%`;
     track.append(bar);
-    box.append(el('h5', null, `${Math.round(share)}% · ${t.name}`), track, el('p', null, t.description), ...t.answers.slice(0, QUOTES).map(quote));
+    box.append(el('h5', null, `${share(t.n, r.total)} · ${t.name}`), track, el('p', null, t.description), ...t.answers.slice(0, QUOTES).map(quote));
     if (t.answers.length > QUOTES) {
       const more = el('details', 'more');
       more.append(el('summary', null, `Ver mais ${NF.format(t.answers.length - QUOTES)}`), ...t.answers.slice(QUOTES).map(quote));
