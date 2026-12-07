@@ -38,7 +38,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       # New folder names for each commit, so a browser never mixes two versions of the page.
@@ -56,6 +56,16 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # GitHub sometimes does not find the artifact uploaded seconds before (twice on 2026-12-07), so a
+      # failed deploy is tried once more. If that fails too, the run fails.
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Wait before the second try
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - name: Deploy to GitHub Pages, second try
+        id: retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
