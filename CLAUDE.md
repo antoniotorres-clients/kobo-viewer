@@ -91,7 +91,8 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   open answers. Results and API keys stay in that browser's storage.
 - **Numbers are deterministic.** All counts and statistics are computed by page code. The AI receives
   computed tables and open answers, and only interprets. In the general analysis it cites results by
-  reference, the page puts the figures in, and a percentage typed by the AI is shown in red.
+  reference, the page puts the figures in, and a figure typed by the AI, in digits or in words, is
+  shown in red unless the form or the answers have it (`site/js/figures.js`).
 - **AI cost is an estimate.** The page multiplies the tokens each reply reports by the list prices in
   `site/js/cost.js` (checked on 2026-12-07; update them when a model or price changes). The real balance
   needs an admin key, which the page never asks for.

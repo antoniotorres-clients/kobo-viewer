@@ -28,6 +28,14 @@ export function figure(x, decimals = 0) {
   return new Intl.NumberFormat('pt-PT', Number.isInteger(x) ? {} : { minimumFractionDigits: 1, maximumFractionDigits: decimals + 1 }).format(x);
 }
 
+// 100% always means everyone and 0% no one: 199 of 200 is 99,5%.
+export function percent(x) {
+  if (x > 0 && x < 0.05) return '<0,1%';
+  if (x >= 99.95 && x < 100) return '>99,9%';
+  const whole = x === 0 || x === 100 || (x >= 9.95 && x < 99.5);
+  return `${new Intl.NumberFormat('pt-PT', { minimumFractionDigits: whole ? 0 : 1, maximumFractionDigits: whole ? 0 : 1 }).format(x)}%`;
+}
+
 export function numericStats(values) {
   const v = values.filter((x) => typeof x === 'number' && Number.isFinite(x));
   if (!v.length) return { n: 0 };

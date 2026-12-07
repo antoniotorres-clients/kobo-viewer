@@ -6,7 +6,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parseForm } from '../site/js/form.js';
 import { hideContacts } from '../site/js/anonymise.js';
 import { ask, describeRequest, PROVIDERS, readStream } from '../site/js/ai.js';
-import { projectContext, readReport, reportStep, REPORT_CRITERIA, REPORT_SCHEMA, REPORT_TASK, surveyData, withFigures } from '../site/js/report.js';
+import { projectContext, readReport, reportStep, REPORT_CRITERIA, REPORT_SCHEMA, REPORT_TASK, surveyData } from '../site/js/report.js';
+import { knownTexts, withFigures } from '../site/js/figures.js';
 import { groupedAnswers, openQuestions, readThemes, themesInput, themesStep, THEMES_CRITERIA, THEMES_SCHEMA, THEMES_TASK } from '../site/js/themes.js';
 import { requestParts } from '../site/js/sent.js';
 
@@ -118,6 +119,27 @@ test('figures come from the data, and the ones that do not are marked', () => {
   assert.deepEqual(withFigures(`Em [${ref}] dos casos [T1.1].`, facts), ['Em ', facts.get(ref), ' dos casos.']);
   assert.equal(facts.get(ref).text, '75%');
   assert.deepEqual(withFigures('[Q99.1] e 80%', facts).map((p) => p.unchecked ?? p), [true, ' e ', true]);
+});
+
+test('figures typed by the AI are marked, in digits or in words, unless the form or the answers have them', () => {
+  const known = knownTexts(['Nos últimos 12 meses faltou água?', 'Quantos quartos tem a casa?']);
+  const marked = (text) => withFigures(text, new Map(), known).filter((p) => p.unchecked).map((p) => p.text);
+  for (const [text, ...figures] of [
+    ['Três quartos dos agregados e metade das mulheres.', 'Três quartos', 'metade'],
+    ['Cerca de 120 agregados, 18 de 24.', '120', '18 de 24'],
+    ['Sete em cada dez, vinte e cinco por cento, 80%.', 'Sete em cada dez', 'vinte e cinco por cento', '80%'],
+    ['Duas famílias, mil pessoas e quinhentas crianças.', 'Duas', 'mil', 'quinhentas'],
+    ['Faltou água durante 12 dias.', '12'],
+    ['Nos últimos 12 meses faltou água.'],
+    ['A casa tem três quartos e há duas prioridades.'],
+    ['Em 2026, na 2.ª fase, a COVID-19 e o 1.º furo.'],
+  ]) assert.deepEqual(marked(text), figures, text);
+});
+
+test('the AI can cite the number of submissions', () => {
+  const { text, facts } = surveyData(subs, form);
+  assert.equal(facts.get('N').text, String(subs.length));
+  assert.ok(text.includes(`N submissions: ${subs.length}`));
 });
 
 test('the report keeps only quotes that exist, and needs findings', () => {

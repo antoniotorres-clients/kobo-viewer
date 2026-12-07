@@ -2,16 +2,16 @@
 // with a reference such as Q12.3, and writes the reference instead of the figure. The page puts the
 // figure in, so every number in the report comes from the data.
 // Pure functions: no DOM, no network.
-import { analyse, analyseRepeats, figure } from './analysis.js';
+import { analyse, analyseRepeats, figure, percent } from './analysis.js';
 import { hideContacts, listsPeople, namesSomeone } from './anonymise.js';
+import { knownTexts, withFigures } from './figures.js';
 import { keyFindings, FINDINGS } from './findings.js';
 import { groupedAnswers, openQuestions } from './themes.js';
 
 const DIFFERENCES = 20;
 const CONTEXT_LENGTH = 6000;
-const NF1 = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 });
 // Below FINDINGS.smallBase, "9 de 14".
-export const share = (n, base) => (base < FINDINGS.smallBase ? `${n} de ${base}` : `${100 * n >= 10 * base || !n ? Math.round((100 * n) / base) : NF1.format((100 * n) / base)}%`);
+export const share = (n, base) => (base < FINDINGS.smallBase ? `${n} de ${base}` : percent((100 * n) / base));
 
 // What the project is about: the form's own texts (the consent statement describes the study) and what
 // the researcher wrote.
@@ -46,11 +46,17 @@ export function surveyData(subs, form) {
   };
   const a = analyse(subs, form);
   out.push(`<results submissions="${subs.length}">`);
+  facts.set('N', { text: String(subs.length), tip: 'Número de submissões' });
+  out.push(`  N submissions: ${subs.length}`);
   table(a.items, subs.length, 'submissions');
   out.push('</results>');
+  let groups = 0;
   for (const g of analyseRepeats(subs, form)) {
     if (!g.count) continue;
+    const ref = `N${++groups}`;
+    facts.set(ref, { text: String(g.count), tip: `Número de registos em «${g.repeat.label}»` });
     out.push(`<results about="${g.repeat.label}" records="${g.count}" submissions="${g.withRows}">`);
+    out.push(`  ${ref} records: ${g.count}`);
     table(g.items, g.count, 'records');
     out.push('</results>');
   }
@@ -73,7 +79,8 @@ export function surveyData(subs, form) {
     });
     out.push('</open_answers>');
   });
-  return { text: out.join('\n'), facts, quotes };
+  const labels = [...form.questions, ...form.repeats, ...form.sections.values(), ...Object.values(form.choices).flat()].map((x) => x?.label);
+  return { text: out.join('\n'), facts, quotes, known: knownTexts([form.name, ...form.notes, ...labels, ...[...quotes.values()].map((t) => t.text)]) };
 }
 
 export const REPORT_TASK = `You are a senior researcher with experience of surveys in the social sciences, anthropology, biology and the environment. You write the analysis of a field survey for the team that has to decide on the project. Work out from the project texts what the project is, what the survey is for and which discipline it belongs to, and follow the good practice of that discipline. Judge every result by one question: does this change what the project should do, for whom, or how?
@@ -101,7 +108,7 @@ Limits
 Then headline (the single most important message, one sentence) and summary (one paragraph of 3 to 5 sentences that a busy director could read alone).
 
 Figures
-- Never write a figure from the results yourself. Write its reference in square brackets and the page shows the figure: "A água é carregada por mulheres adultas em [Q45.1] dos agregados" is shown as "... em 74% dos agregados". [Q12.3] becomes a share, [Q14] a median, and [D2] a phrase such as "89% em Urbana, contra 29% em Rural".
+- Never write a figure from the results yourself, in digits or in words ("half", "three out of four"). Write its reference in square brackets and the page shows the figure: "A água é carregada por mulheres adultas em [Q45.1] dos agregados" is shown as "... em 74% dos agregados". [Q12.3] becomes a share, [Q14] a median, [N] the number of submissions, [N1] the records of the first group of records, and [D2] a phrase such as "89% em Urbana, contra 29% em Rural".
 - Use one reference per pair of brackets, only references that exist, and no more than 4 per finding. Use none in titles.
 - Mind the base: a question answered by part of the submissions describes only those.`;
 
@@ -114,7 +121,7 @@ export const REPORT_CRITERIA = [
   'Procurar quem está pior ou pode ficar de fora, o que pode causar conflito ou dano, e resultados que se contradizem.',
   'Separar o que os dados mostram do que é interpretação, sem afirmar causas que os dados não provam.',
   'Propor 3 a 6 ações concretas, por prioridade, e indicar 2 a 4 limites dos dados.',
-  'Não escrever números dos resultados: a IA indica a referência e a página põe o número.',
+  'Não escrever números dos resultados, nem por extenso: a IA indica a referência e a página põe o número.',
 ];
 
 const text = { type: 'string' };
@@ -131,27 +138,9 @@ export function reportStep(partial) {
   return { sample: 'A escrever a base da análise', actions: 'A escrever o que fazer', limits: 'A escrever os cuidados na leitura', headline: 'A escrever o resumo', summary: 'A escrever o resumo' }[last] ?? null;
 }
 
-// Splits a text into plain strings and figures. A percentage typed by the AI is marked as unchecked.
-export function withFigures(raw, facts) {
-  const parts = [];
-  let at = 0;
-  const source = String(raw ?? '').replace(/\s*\[T\d+\.\d+(?:\s*[,;]\s*T\d+\.\d+)*\]/g, ''); // quotes have their own place
-  for (const m of source.matchAll(/\[([QD]\d+(?:\.\d+)?(?:\s*[,;]\s*[QD]\d+(?:\.\d+)?)*)\]|\d+(?:[.,]\d+)?\s?%/g)) {
-    parts.push(source.slice(at, m.index));
-    at = m.index + m[0].length;
-    if (!m[1]) { parts.push({ text: m[0], tip: 'Número escrito pela IA: confirme-o nos quadros', unchecked: true }); continue; }
-    m[1].split(/\s*[,;]\s*/).forEach((ref, i) => {
-      if (i) parts.push('; ');
-      parts.push(facts.get(ref) ?? { text: '(sem dados)', tip: `A IA citou um resultado que não existe: ${ref}`, unchecked: true });
-    });
-  }
-  parts.push(source.slice(at));
-  return parts.filter((p) => p !== '');
-}
-
 // The report with figures and quotes in place, ready to keep and show. Null when it has no findings.
-export function readReport(reply, { facts, quotes }) {
-  const rich = (x) => withFigures(x, facts);
+export function readReport(reply, { facts, quotes, known }) {
+  const rich = (x) => withFigures(x, facts, known);
   const items = (x) => (Array.isArray(x) ? x.filter(Boolean) : []);
   const findings = items(reply?.findings).map((f) => ({ title: rich(f.title), text: rich(f.text), meaning: rich(f.meaning),
     quotes: items(f.quotes).map((r) => quotes.get(String(r).replace(/[[\]\s]/g, ''))).filter(Boolean).slice(0, 2) })).filter((f) => f.title.length && f.text.length);

@@ -1,6 +1,6 @@
 // Quality checks: which submissions deserve a second look, and why. Works with any form and never
 // changes a submission. Pure functions: no DOM, no network.
-import { durationOf, hasOddDate, median, numericStats } from './analysis.js';
+import { durationOf, hasOddDate, median, mentions, numericStats, repeatRows } from './analysis.js';
 import { coordinates } from './geo.js';
 
 export const LIMITS = {
@@ -10,6 +10,10 @@ export const LIMITS = {
   iqrFactor: 1.5,
   minValues: 10,        // fewer answers than this say nothing about what is unusual
   minMedian: 5,         // below it (rooms, for example) one unit more already looks unusual
+  farFactor: 3,         // of the interquartile range, for small numbers and repeat groups
+  smallCount: 10,
+  commonShare: 0.05,
+  maxAge: 100,
   partialShare: 0.5,    // of the median number of answers
 };
 
@@ -17,6 +21,8 @@ const ANSWERED_TYPES = new Set(['text', 'integer', 'decimal', 'range', 'select_o
   'date', 'time', 'datetime', 'dateTime', 'image', 'audio', 'video', 'file', 'barcode', 'acknowledge']);
 const NUMERIC = new Set(['integer', 'decimal', 'range']);
 const AGE = /(^|[^a-zà-ÿ])(idades?|ages?)([^a-zà-ÿ]|$)/i;
+
+const MONTHS = ['months', 'month', 'meses', 'mes'];
 
 const isBlank = (v) => v === undefined || v === null || String(v).trim() === '';
 
@@ -82,22 +88,54 @@ function requiredBlank(subs, form) {
   return { ran: asked.length > 0, hits: hits.filter((h) => h.questions.length) };
 }
 
+// The values of one numeric question that look like typing errors, and whether there were enough to judge.
+function unusual(values, q, inRepeat) {
+  const st = numericStats(values);
+  if (!st.n) return { ran: false, odd: () => false, st };
+  const enough = st.n >= LIMITS.minValues;
+  if (AGE.test(q.label) || AGE.test(q.name)) {
+    if (mentions(q, MONTHS)) return { ran: false, odd: () => false, st };
+    // Trees and buildings are often older than that: then a value must be far from the other answers.
+    const usual = enough && st.q3 > LIMITS.maxAge;
+    const high = usual ? st.q3 + LIMITS.iqrFactor * (st.q3 - st.q1) : LIMITS.maxAge;
+    return { ran: enough, odd: (v) => v < 0 || v > high, st };
+  }
+  if (!inRepeat && st.median >= LIMITS.minMedian) {
+    const iqr = st.q3 - st.q1;
+    return { ran: enough && iqr > 0, odd: (v) => v < st.q1 - LIMITS.iqrFactor * iqr || v > st.q3 + LIMITS.iqrFactor * iqr, st };
+  }
+  // Small counts, and the many answers of a repeat group, would give false alarms with the usual rule. Here
+  // a value must be much further out. In counts, zeros are set aside (most people have no goats) and
+  // fewer than ten of something is never strange.
+  const count = q.type === 'integer';
+  const part = count ? numericStats(values.filter((v) => v > 0)) : st;
+  if (!(part.n >= LIMITS.minValues)) return { ran: false, odd: () => false, st };
+  const iqr = count ? Math.max(1, part.q3 - part.q1) : part.q3 - part.q1;
+  const high = part.q3 + LIMITS.farFactor * iqr;
+  const low = part.q1 - LIMITS.farFactor * iqr;
+  const odd = (v) => (v > high && (!count || v >= LIMITS.smallCount)) || (v < low && v !== 0);
+  // Many far values are the shape of the data (a few large herds), not typing errors.
+  const common = values.filter(odd).length > Math.max(1, values.length * LIMITS.commonShare);
+  return { ran: iqr > 0 && !common, odd, st };
+}
+
 function outliers(subs, form) {
   const found = new Map();
   let ran = false;
-  for (const q of form.questions) {
-    if (!NUMERIC.has(q.type) || q.inRepeat || AGE.test(q.label) || AGE.test(q.name)) continue;
-    const answers = subs.filter((s) => !isBlank(s[q.path])).map((s) => ({ id: s._id, value: Number(s[q.path]) })).filter((x) => Number.isFinite(x.value));
-    const st = numericStats(answers.map((x) => x.value));
-    const iqr = st.q3 - st.q1;
-    if (st.n < LIMITS.minValues || st.median < LIMITS.minMedian || !(iqr > 0)) continue;
-    ran = true;
-    for (const { id, value } of answers) {
-      if (value >= st.q1 - LIMITS.iqrFactor * iqr && value <= st.q3 + LIMITS.iqrFactor * iqr) continue;
+  const check = (q, rowsOf) => {
+    const answers = subs.flatMap((s) => rowsOf(s).filter((r) => !isBlank(r[q.path])).map((r) => ({ id: s._id, value: Number(r[q.path]) }))).filter((x) => Number.isFinite(x.value));
+    const { ran: judged, odd, st } = unusual(answers.map((x) => x.value), q, q.inRepeat);
+    if (judged) ran = true;
+    if (!judged && !(AGE.test(q.label) || AGE.test(q.name))) return;
+    for (const { id, value } of answers.filter((x) => odd(x.value))) {
+      ran = true;
       if (!found.has(id)) found.set(id, { id, values: [] });
       found.get(id).values.push({ label: q.label, value, median: st.median, decimals: st.decimals });
     }
-  }
+  };
+  const numeric = (q) => NUMERIC.has(q.type);
+  for (const q of form.questions) if (numeric(q) && !q.inRepeat) check(q, (s) => [s]);
+  for (const repeat of form.repeats) for (const q of repeat.questions.filter(numeric)) check(q, (s) => repeatRows([s], repeat));
   return { ran, hits: [...found.values()] };
 }
 

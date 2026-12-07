@@ -5,7 +5,7 @@ import { KoboClient, KoboError } from './kobo.js';
 import { mergePull, latest } from './merge.js';
 import { sectionTitle } from './form.js';
 import { readWithHistory } from './history.js';
-import { analyse, analyseRepeats, dayOf, figure, words, DATES, NO_ANSWER } from './analysis.js';
+import { analyse, analyseRepeats, dayOf, figure, percent as pct, words, DATES, NO_ANSWER } from './analysis.js';
 import { bySection, keyFindings, FINDINGS } from './findings.js';
 import { mapPoints, colourQuestions, colourPoints, pointsGeoJSON } from './geo.js';
 import { qualityChecks, LIMITS } from './quality.js';
@@ -47,7 +47,6 @@ const HHMM = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit
 const fmtShortDay = (d) => { const t = new Date(d + 'T00:00:00Z'); return `${t.getUTCDate()} ${MONTH_UTC.format(t)}`; };
 const fmtDay = (d) => (d ? `${fmtShortDay(d)} ${d.slice(0, 4)}` : '–');
 const fmtTime = (iso) => { const t = new Date(iso); return `${t.getDate()} ${MONTH_LOCAL.format(t)}, ${HHMM.format(t)}`; };
-const pct = (x) => (x >= 10 || x === 0 ? Math.round(x) : NF1.format(x)) + '%';
 const plural = (n, one, many) => `${NF.format(n)} ${n === 1 ? one : many}`;
 
 function setStatus(text) { $('#syncText').textContent = text; }
@@ -790,7 +789,7 @@ const CHECKS = {
     text: () => 'Só conta as perguntas feitas a toda a gente. Também pode ser uma resposta recolhida antes de a pergunta existir.',
     why: (h) => h.questions.join('; ') },
   outliers: { title: 'Valores fora do habitual', passed: 'Números dentro do habitual',
-    text: () => 'Muito acima ou abaixo das outras respostas. Pode estar certo: confirmar se não houve erro de digitação.',
+    text: () => `Muito acima ou abaixo das outras respostas, ou idade acima de ${LIMITS.maxAge} anos. Pode estar certo: confirmar se não houve erro de digitação.`,
     why: (h) => h.values.map((v) => `${v.label}: ${figure(v.value, v.decimals)} (mediana ${figure(v.median, v.decimals)})`).join('; ') },
   gps: { title: 'Sem coordenadas GPS', passed: 'Todas com coordenadas', text: () => 'Não aparecem no mapa.', why: () => 'Sem coordenadas' },
   other: { title: '«Outro» sem especificação', passed: '«Outro» sempre especificado',
