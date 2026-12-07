@@ -57,8 +57,13 @@ function showError(where, err) {
 }
 function setBusy(on) {
   state.busy = on;
-  $('#syncBtn').disabled = on || !state.uid;
-  $('#syncAllBtn').disabled = on || !(getRelay() && getToken());
+  // Syncing needs an account, and "this survey" needs an open project: until then the header stays clean.
+  const connected = !!(getRelay() && getToken());
+  $('#syncBtns').hidden = !connected;
+  $('#syncText').hidden = !connected && !state.uid;
+  $('#syncBtn').hidden = !state.uid;
+  $('#syncBtn').disabled = on;
+  $('#syncAllBtn').disabled = on;
 }
 
 /* ---------- connect and projects ---------- */
@@ -209,7 +214,7 @@ async function syncAll() {
     }
     await reloadCurrent();
     render();
-    if (!state.uid) setStatus(`Tudo sincronizado ${fmtTime(new Date().toISOString())} · ${KOBO_SERVER_LABEL}`);
+    if (!state.uid) setStatus(`Tudo sincronizado ${fmtTime(new Date().toISOString())}`);
     renderProjects();
     const head = `${plural(done, 'projeto sincronizado', 'projetos sincronizados')}: ${total.new} novas, ${total.edited} alteradas, ${total.missing} deixaram de estar no KoboToolbox. Nada foi apagado.`;
     toast(failed.length ? `${head} Falharam: ${failed.join('; ')}` : head);
@@ -226,7 +231,7 @@ function render() {
   $$('.needs-data').forEach((s) => { s.hidden = !has; });
   $$('nav.areas a.needs-data').forEach((a) => { a.hidden = !has; });
   const last = state.syncs[state.syncs.length - 1];
-  setStatus(last ? `Última sincronização ${fmtTime(last.syncedAt)} · ${KOBO_SERVER_LABEL}` : 'Ainda não sincronizado');
+  setStatus(last ? `Última sincronização ${fmtTime(last.syncedAt)}` : 'Ainda não sincronizado');
   if (!has) { closeMap(); return; }
 
   const present = state.records.filter((r) => !r.missingSince).map(latest);

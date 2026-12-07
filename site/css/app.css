@@ -18,38 +18,46 @@ button, input, select { font: inherit; color: inherit; }
 
 /* header */
 header.top { background: #fff; border-bottom: 1px solid var(--beige); }
-.top .wrap { display: flex; align-items: center; gap: 22px; min-height: 76px; flex-wrap: wrap; }
-.brand { display: flex; align-items: center; gap: 10px; line-height: 1.25; }
+.top .wrap { display: flex; align-items: center; gap: 12px 16px; min-height: 76px; padding-top: 12px; padding-bottom: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; flex: none; line-height: 1.25; }
 .brand i { width: 12px; height: 12px; border-radius: 50%; background: var(--yellow); outline: 1px solid #e3d400; flex: none; }
 .brand b { display: block; font-size: 16px; letter-spacing: .02em; }
 .brand span { font-size: 12.5px; color: var(--ink-2); }
-.sync { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--ink-2); }
+.sync { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 16px; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.sync > span { text-align: right; overflow-wrap: anywhere; }
+.syncbtns { display: flex; flex: none; }
+.syncbtns .btn { white-space: nowrap; }
+.syncbtns .btn:not([hidden]) + .btn { margin-left: -1px; }
+.syncbtns .btn[disabled] { opacity: 1; color: var(--taupe); border-color: var(--beige); background: #fff; }
 .btn { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--ink); background: #fff; color: var(--ink); padding: 10px 16px; min-height: 40px; cursor: pointer; border-radius: 0; transition: background .15s, border-color .15s; }
 .btn:hover { background: var(--gold); border-color: var(--gold); }
 .btn.primary { background: var(--orange-dk); border-color: var(--orange-dk); color: #fff; }
 .btn.primary:hover { background: var(--ink); border-color: var(--ink); }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
-.btn.gear { display: grid; place-items: center; flex: none; width: 40px; padding: 0; }
+/* The icon, not its click area, lines up with the right edge of the page. */
+.gear { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin-right: -9px; padding: 0; border: 0; background: none; cursor: pointer; transition: color .15s; }
+.gear:hover { color: var(--orange-dk); }
 .textbtn { padding: 0; border: 0; background: none; font: inherit; color: var(--orange-dk); cursor: pointer; }
 .textbtn:hover { text-decoration: underline; }
 
 /* hero */
 .hero { background: var(--beige-2); position: relative; overflow: hidden; border-bottom: 1px solid var(--beige); }
 .hero svg.contours { position: absolute; right: -120px; top: -140px; width: 760px; height: 620px; pointer-events: none; }
-.hero .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 40px; padding-top: 40px; padding-bottom: 38px; align-items: end; }
+.hero .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 40px; padding-top: 40px; padding-bottom: 40px; align-items: center; }
 .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--orange-dk); }
 .hero h1 { font-weight: 300; font-size: clamp(28px, 4vw, 38px); line-height: 1.15; margin: 10px 0 12px; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--ink-2); }
 .meta span::before { content: ""; display: inline-block; width: 6px; height: 6px; background: var(--orange); margin-right: 8px; vertical-align: 2px; }
-.herofig { background: #fff; border: 1px solid var(--beige); padding: 22px 24px 20px; }
-.herofig .num { font-size: clamp(44px, 6vw, 64px); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
-.herofig .lbl { font-size: 15px; margin-top: 6px; }
-.herofig small { font-size: 12.5px; color: var(--ink-2); }
+.herofig { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 20px; background: #fff; border: 1px solid var(--beige); padding: 22px 24px; }
+.herofig .num { grid-row: span 2; font-size: clamp(44px, 5vw, 56px); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.herofig .lbl { align-self: end; font-size: 15px; line-height: 1.35; }
+.herofig small { align-self: start; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
 
 /* section bar */
 nav.areas { background: var(--beige); position: sticky; top: 0; z-index: 10; }
 nav.areas .wrap { display: flex; overflow-x: auto; scrollbar-width: none; }
 nav.areas a { flex: none; padding: 13px 8px; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #4c4c4c; text-decoration: none; }
+nav.areas a:first-child { margin-left: -8px; }
 nav.areas a:hover, nav.areas a.on { background: var(--gold); color: #2b2724; }
 
 /* sections and cards */
@@ -342,16 +350,21 @@ label.opt { cursor: pointer; }
 .toast.on { transform: none; opacity: 1; }
 
 @media (max-width: 900px) {
-  .hero .wrap { grid-template-columns: minmax(0, 1fr); }
+  .top .wrap { flex-wrap: wrap; }
+  .brand { flex: 1; }
+  .sync { order: 1; flex: 1 0 100%; justify-content: space-between; }
+  .sync:not(:has(> :not([hidden]))) { display: none; }
+  .sync > span { text-align: left; }
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 28px; padding-bottom: 28px; }
+  .hero svg.contours { opacity: .45; }
   .g > * { grid-column: 1 / -1; }
   .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
   footer .wrap { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
   .wrap { padding: 0 16px; }
-  .sync span { display: none; }
-  .sync { gap: 8px; }
-  .sync .btn { padding: 8px; font-size: 11.5px; letter-spacing: .01em; white-space: nowrap; }
+  .sync { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
+  .syncbtns .btn { flex: 1; padding: 8px; font-size: 11.5px; letter-spacing: .01em; }
   .hb { grid-template-columns: minmax(90px, 40%) 1fr 52px; }
   #mapCanvas { height: 400px; }
   .sheet { padding: 0 18px 22px; }
