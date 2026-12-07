@@ -50,7 +50,9 @@ export function drawAnswers() {
   if (!r) return;
   const meaning = el('p', 'meaning');
   meaning.append(el('b', null, 'Para o projeto: '), r.meaning);
-  host.append(el('p', 'lead', r.summary), meaning, el('h4', null, 'O que as pessoas dizem'));
+  const main = el('div', 'main-message');
+  main.append(el('p', 'lead', r.summary));
+  host.append(main, meaning, el('h4', null, 'O que as pessoas dizem'));
   for (const t of r.themes) {
     const share = (100 * t.n) / r.total;
     const box = el('div', 'finding');
