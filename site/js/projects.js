@@ -4,6 +4,7 @@
 // browser, and the last state seen for each project. Active (deployed) projects are shown first;
 // archived, deleted and draft projects go to a collapsed group. A local copy is never hidden
 // because of its state: it only moves to the collapsed group.
+import { words } from './analysis.js';
 
 export function koboState(asset) {
   if (asset.deployment_status === 'deployed' || asset.deployment_status === 'archived' || asset.deployment_status === 'draft') return asset.deployment_status;
@@ -12,7 +13,7 @@ export function koboState(asset) {
 }
 
 const ORDER = { archived: 1, deleted: 2, draft: 3 };
-const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'pt');
+const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'pt', { numeric: true });
 
 export function classifyProjects(remote, local, known = {}) {
   const items = new Map();
@@ -36,11 +37,37 @@ export function classifyProjects(remote, local, known = {}) {
   return { active, other };
 }
 
-// The number shown next to the name: Kobo's submission count while the project is in Kobo,
-// otherwise the submissions kept in the local copy.
+// The number shown next to the name: Kobo's submission count when its list was read, otherwise the
+// submissions kept in the local copy.
 export function shownCount(p) {
-  if (p.state === 'deployed' || p.state === 'archived' || p.state === 'draft') return { n: p.count ?? 0, source: 'kobo' };
-  return { n: p.localCount ?? 0, source: 'local' };
+  return p.count === null ? { n: p.localCount ?? 0, source: 'local' } : { n: p.count, source: 'kobo' };
+}
+
+// When the newest submission reached Kobo. Kobo writes _submission_time in UTC without saying so.
+export function lastArrival(subs) {
+  const last = subs.map((s) => s._submission_time).filter(Boolean).sort().pop();
+  return !last ? null : /(Z|[+-]\d\d:?\d\d)$/.test(last) ? last : `${last}Z`;
+}
+
+const DAY = 86400000;
+function activityOf(p, now) {
+  if (p.count === null) return 'local';
+  if (!p.last) return p.count ? 'older' : 'empty';
+  const age = now - Date.parse(p.last);
+  return age <= 7 * DAY ? 'week' : age <= 30 * DAY ? 'month' : 'older';
+}
+
+// Dozens of projects stay readable in short groups: the active ones by last submission, newest first,
+// the others by state. Every word typed must appear in the name, ignoring case and accents.
+export function projectGroups({ active, other }, typed = '', now = Date.now()) {
+  const wanted = words(typed).filter(Boolean);
+  const matches = (p) => { const name = words(p.name).join(' '); return wanted.every((w) => name.includes(w)); };
+  const split = (list, keys, keyOf) => keys.map((key) => ({ key, projects: list.filter((p) => matches(p) && keyOf(p) === key) })).filter((g) => g.projects.length);
+  const recent = active.slice().sort((a, b) => (Date.parse(b.last) || 0) - (Date.parse(a.last) || 0));
+  return {
+    active: split(recent, ['local', 'week', 'month', 'older', 'empty'], (p) => activityOf(p, now)),
+    other: split(other, ['archived', 'deleted', 'draft'], (p) => p.state),
+  };
 }
 
 // The states to remember after reading the Kobo list, so labels survive going offline.

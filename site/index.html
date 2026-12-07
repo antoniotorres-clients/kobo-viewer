@@ -45,7 +45,7 @@
   <section class="block" id="connect">
     <div class="shead"><div><h2>Ligação</h2><p>Cole uma vez o seu token da API do KoboToolbox. A página mostra os seus projetos e guarda neste computador uma cópia datada de cada submissão.</p></div></div>
     <div class="g">
-      <form class="card s6" id="connectForm" autocomplete="off">
+      <form class="card s5" id="connectForm" autocomplete="off">
         <label class="f" for="relay">Endereço da ponte</label>
         <input class="in" id="relay" type="url" inputmode="url" placeholder="https://kobo-relay.example.workers.dev" required>
         <p class="help">A pequena ponte entre esta página e o KoboToolbox. Não guarda nada.</p>
@@ -56,9 +56,12 @@
         <div class="row"><button class="btn primary" type="submit">Ligar</button><button class="btn" id="forget" type="button">Esquecer token</button></div>
         <div class="error" id="connectError" role="alert" hidden></div>
       </form>
-      <div class="card s6">
-        <div class="qhead">Projetos ativos</div>
+      <div class="card s7">
+        <div class="phead"><h3>Projetos ativos</h3><span id="activeCount"></span></div>
+        <input class="in" id="psearch" type="search" placeholder="Pesquisar projetos" aria-label="Pesquisar projetos" autocomplete="off" hidden>
+        <p class="muted" id="pfound" role="status"></p>
         <div class="plist" id="activeList"><p class="muted">Ligue-se para ver os seus projetos.</p></div>
+        <p class="pkey" id="pkey" hidden><i class="saved" aria-hidden="true"></i>com cópia neste computador</p>
         <details class="more" id="moreProjects" hidden>
           <summary>Arquivados, apagados e rascunhos <span id="moreCount"></span></summary>
           <p class="help">As cópias locais destes projetos continuam guardadas neste computador e podem ser abertas e exportadas.</p>
@@ -223,8 +226,40 @@
     <div><h5>Os dados nunca se perdem</h5><p>O KoboToolbox é a fonte de verdade. Esta página guarda cópias datadas que só crescem.</p></div>
     <div><h5>Os dados nunca são alterados</h5><p>A página lê e analisa. As correções fazem-se no KoboToolbox.</p></div>
     <div><h5>Privado por omissão</h5><p>As submissões ficam entre o KoboToolbox e este navegador. A ponte não guarda nem regista nada. Os resultados e as respostas abertas só seguem para uma IA quando pede uma análise.</p></div>
+    <div class="sheetlink"><button class="btn" id="methodsBtn" type="button" aria-haspopup="dialog">Ficha técnica</button><span>Como são feitos os cálculos e que normas e métodos seguem</span></div>
   </div>
 </footer>
+
+<!-- The limits quoted here are checked against the code by tests/methods.test.mjs. -->
+<dialog id="methods" aria-labelledby="methodsTitle">
+  <div class="sheet">
+    <form method="dialog"><h2 id="methodsTitle">Ficha técnica</h2><button class="btn">Fechar</button></form>
+    <p>Os números são calculados neste navegador, por regras fixas: os mesmos dados dão sempre os mesmos resultados. A IA não faz os cálculos.</p>
+    <h3>Normas e formatos internacionais</h3>
+    <ul class="norms">
+      <li><b>ISO 8601</b>datas nos ficheiros exportados</li>
+      <li><b>WGS 84</b>coordenadas GPS</li>
+      <li><b>RFC 7946</b>exportação de pontos em GeoJSON</li>
+      <li><b>XLSForm</b>estrutura dos formulários</li>
+    </ul>
+    <h3>Como se calcula</h3>
+    <dl>
+      <div><dt>Dados usados</dt><dd>As submissões que estavam no KoboToolbox na última sincronização, na versão mais recente de cada uma.</dd></div>
+      <div><dt>Percentagens</dt><dd>Sobre quem respondeu à pergunta, sem contar respostas em branco. Na resposta múltipla podem somar mais de 100%.</dd></div>
+      <div><dt>Perguntas numéricas</dt><dd>Média, mediana, desvio-padrão amostral (n&nbsp;−&nbsp;1) e quartis por interpolação linear: tipo 7 de Hyndman e Fan, o método habitual do R e do Excel.</dd></div>
+      <div><dt>Pirâmide etária</dt><dd>Grupos de cinco anos, por sexo, até 80 ou mais.</dd></div>
+      <div><dt>Cruzamentos</dt><dd>Teste a partir de 20 submissões com as duas respostas. Qui-quadrado de Pearson, se cumprir as condições de Cochran (nenhuma frequência esperada abaixo de 1 e, no máximo, 20% abaixo de 5). Se não, teste de permutação com 9999 repetições. Há diferença significativa quando p &lt; 0,05.</dd></div>
+      <div><dt>Força da associação</dt><dd>V de Cramér com a correção de Bergsma, lido pelos limiares de Cohen (0,1, 0,3 e 0,5) ajustados ao tamanho do quadro.</dd></div>
+      <div><dt>Diferenças em destaque</dt><dd>Só entre grupos com 10 ou mais respostas, por qui-quadrado com correção de Bonferroni.</dd></div>
+      <div><dt>Alertas de qualidade</dt><dd>Possível duplicado: as mesmas coordenadas com menos de 10 minutos de intervalo. Entrevista curta: menos de 25% da duração mediana. Valor invulgar: a mais de 1,5 amplitudes interquartis dos quartis (regra de Tukey). Também se verificam respostas obrigatórias, GPS e «outro» por especificar. Um alerta pede revisão, não prova um erro.</dd></div>
+    </dl>
+    <h3>Limites</h3>
+    <p>Os resultados não têm ponderação nem margens de erro, e os testes supõem uma amostra aleatória simples. Descrevem quem foi entrevistado: generalizar depende de como a amostra foi escolhida. Uma associação não prova uma causa.</p>
+    <h3>Referências</h3>
+    <p class="refs">Pearson (1900) · Cochran (1954) · Tukey (1977) · Cohen (1988) · Hyndman e Fan (1996) · Phipson e Smyth (2010) · Bergsma (2013)</p>
+    <p class="refs">São normas e métodos de referência. A página não tem certificação de nenhuma entidade.</p>
+  </div>
+</dialog>
 
 <script>
 {
