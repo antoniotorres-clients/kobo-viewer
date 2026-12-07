@@ -13,6 +13,7 @@ import { crossQuestions, crosstab, placeQuestion, CROSS } from './crosstab.js';
 import { createMap } from './map.js';
 import { forgetKeys, initInsights, renderInsights } from './insights.js';
 import { share } from './report.js';
+import { openQuestions } from './themes.js';
 import { closeSettings, initSettings, isOn, openSettings } from './settings.js';
 import { initNav } from './nav.js';
 import { openReport, initReport } from './print.js';
@@ -367,6 +368,8 @@ function renderFindings(f, flagged, total) {
     list.append(sentence([`${d.question.label.replace(/:$/, '')} `, [`«${d.answer}»`], ': ', [`${pct(d.high.pct)} em ${d.high.label}`], ', contra ', [`${pct(d.low.pct)} em ${d.low.label}`], '.'],
       `Comparação por «${d.group.label}»${d.groups > 2 ? ', grupos com a maior e a menor percentagem' : ''} · ${NF.format(d.high.n)} e ${NF.format(d.low.n)} respostas`));
   }
+  for (const r of f.answers) list.append(answerSentence(r, total));
+  if (!f.people && !f.differences.list.length && !f.answers.length) list.append(nothingToSum());
   const alerts = sentence(flagged ? [[plural(flagged, 'submissão tem', 'submissões têm')], ' alertas de qualidade para rever antes da análise final. '] : ['Nenhuma submissão tem alertas de qualidade. ']);
   const link = el('a', 'noprint', 'Ver qualidade dos dados');
   link.href = '#quality';
@@ -381,6 +384,34 @@ function renderFindings(f, flagged, total) {
   if (f.themes.some((t) => t.results.length)) notes.push(`Em cada tema aparecem até ${FINDINGS.perTheme} perguntas, com a resposta mais dada. São as de resposta mais clara entre as feitas a quase toda a gente, e não necessariamente as mais importantes para o estudo.`);
   if (f.differences.list.length) notes.push('As diferenças entre grupos dificilmente se devem só ao acaso (qui-quadrado, com correção por se testarem muitas).');
   if (notes.length) host.append(el('p', 'note', notes.join(' ')));
+}
+
+// "Como conseguem a água que usam? «Pagam a alguém»: 9 de 12 submissões." The base is named when some left it blank.
+function answerSentence(r, total) {
+  const label = r.question.label.replace(/:$/, '');
+  const who = `${r.base === 1 ? 'submissão' : 'submissões'}${r.base < total ? ' com resposta' : ''}`;
+  if (r.stats) {
+    const { n, median, q1, q3, decimals } = r.stats;
+    return sentence([`${label} `, [figure(median, decimals)], n > 1 ? ' é o valor do meio (mediana).' : '.'],
+      `${n > 3 ? `Metade das respostas está entre ${figure(q1, decimals)} e ${figure(q3, decimals)} · ` : ''}${NF.format(n)} ${who}`);
+  }
+  const few = r.base < FINDINGS.smallBase;
+  const tie = r.tied.length > 1;
+  const details = [];
+  if (r.next.length === 1 || r.next.length === 2) details.push(`A seguir: ${r.next.map((x) => `«${x.label}»`).join(' e ')} (${few ? NF.format(r.next[0].n) : pct(r.next[0].pct)}${r.next.length > 1 ? ' cada' : ''})`);
+  if (r.multiple) details.push('resposta múltipla');
+  const small = details.join(' · ');
+  return sentence([`${label} `, [tie ? topAnswers(r) : `«${r.top.label}»`], ': ', [share(r.top.n, r.base)], `${few ? ' ' : ` das ${NF.format(r.base)} `}${who}${tie ? ', cada resposta' : ''}.`],
+    small && small[0].toUpperCase() + small.slice(1));
+}
+
+function nothingToSum() {
+  const li = sentence(['Não há perguntas de escolha ou numéricas com respostas para resumir aqui. ']);
+  if (!openQuestions(state.present, state.form).length) return li;
+  const link = el('a', 'noprint', 'Resumir as respostas abertas com IA');
+  link.href = '#ai';
+  li.firstChild.append(link);
+  return li;
 }
 
 // Answers given equally often are all named, so that none looks like the winner.

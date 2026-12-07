@@ -1,5 +1,6 @@
 // Key results of any form, picked by fixed rules and without AI: the two clearest answers of each section,
-// who the people are, and the differences between groups that chance hardly explains.
+// who the people are, the differences between groups that chance hardly explains, and, when these are few,
+// the clearest answers of the survey, so that there is always something to read.
 // Pure functions: no DOM, no network.
 import { analyse, isRefusal, mentions, peopleQuestions, repeatRows, words } from './analysis.js';
 import { answerByPlace, association, crossQuestions, groupLabels, placeQuestion, placesP, CROSS, PLACE } from './crosstab.js';
@@ -12,6 +13,7 @@ export const FINDINGS = {
   minGroupBase: 0.8, // share of submissions that must answer the question that forms the groups
   minPerGroup: 10,   // answers; smaller groups are left out of a comparison
   differences: 3,
+  sentences: 4,      // people, differences and answers together
 };
 
 // Sections about the interview itself, not about what people answered: not compared between groups.
@@ -33,7 +35,9 @@ function choiceResult({ question, result }) {
   const rows = result.rows.filter((r) => r.n).sort((a, b) => b.n - a.n);
   // A clear answer among many options says more than the same share in a yes or no question.
   const score = (rows[0].pct / 100) * Math.log2(Math.max(2, result.rows.length));
-  return { question, base: result.answered, multiple: result.multiple, top: rows[0], tied: rows.filter((r) => r.n === rows[0].n), score };
+  const tied = rows.filter((r) => r.n === rows[0].n);
+  const next = rows.filter((r) => r.n === rows[tied.length]?.n);
+  return { question, base: result.answered, multiple: result.multiple, top: rows[0], tied, next, score };
 }
 
 // Questions by form section, in form order. The Perguntas section of the page uses the same grouping.
@@ -124,14 +128,34 @@ function peopleSummary(subs, form) {
   return null;
 }
 
+// The clearest answers, at most one per section, or a median where no answer of the section stands out. Small
+// surveys, such as group sessions, have no groups to compare. Ties are shown only when there is nothing else.
+function clearAnswers(items, usable, form, skip, limit) {
+  if (limit <= 0) return [];
+  const answered = items.filter((i) => isUsable(i, form, 0) && i.question.path !== form.consent?.path && !skip.includes(i.question));
+  const about = answered.filter((i) => !isAdmin(form.sections.get(i.question.path)));
+  const pool = [about.filter((i) => usable.includes(i)), about, answered].find((p) => p.length) ?? [];
+  const sections = [...bySection(pool, form)].filter(([section]) => section).map(([, own]) => own);
+  const groups = sections.length ? sections : pool.map((i) => [i]); // without sections, each question stands for itself
+  const picked = groups.map((own) => pickResults(choiceResults(own)).sort((a, b) => b.score - a.score));
+  const clear = picked.map((results) => results.find((r) => r.tied.length === 1));
+  const medians = groups.filter((_, i) => !clear[i]).map((own) => own.find((i) => i.kind === 'num')).filter(Boolean)
+    .map(({ question, result }) => ({ question, base: result.n, stats: result }));
+  const found = [...clear.filter(Boolean).sort((a, b) => b.score - a.score), ...medians];
+  return (found.length ? found : picked.flatMap((results) => results.slice(0, 1))).slice(0, limit);
+}
+
 export function keyFindings(all, form, items = analyse(all, form).items, limit = FINDINGS.differences) {
   const subs = all.filter((s) => !isRefusal(s, form)); // many refusals would leave no question answered by almost everyone
   const usable = items.filter((i) => isUsable(i, form, subs.length));
   const about = usable.filter((i) => !isAdmin(form.sections.get(i.question.path)));
   const compared = [...bySection(about.length ? about : usable, form).values()].flat();
+  const people = peopleSummary(subs, form);
+  const differences = groupDifferences(subs, form, choiceResults(compared), limit);
   return {
-    people: peopleSummary(subs, form),
-    differences: groupDifferences(subs, form, choiceResults(compared), limit),
+    people,
+    differences,
+    answers: clearAnswers(items, usable, form, differences.list.map((d) => d.question), FINDINGS.sentences - (people ? 1 : 0) - differences.list.length),
     themes: [...bySection(items, form)].map(([section, own]) => (
       { section, questions: own.length, results: pickResults(choiceResults(own.filter((i) => usable.includes(i)))) })),
   };
