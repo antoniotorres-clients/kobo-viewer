@@ -259,7 +259,7 @@
       <div class="opt"><div><b>Idioma</b><p>A versão em inglês chega em breve.</p></div><div class="row"><button class="btn" type="button" aria-pressed="true">Português</button><button class="btn" type="button" disabled>English</button></div></div>
       <label class="opt"><span><b>Sincronizar ao abrir</b><span>Atualiza cada projeto com o KoboToolbox quando o abre.</span></span><input id="optAutosync" type="checkbox"></label>
       <label class="opt"><span><b>Modo apresentação</b><span>Mostra «Conta 1», «Conta 2» em vez das contas do KoboToolbox. As respostas continuam à vista.</span></span><input id="optPresentation" type="checkbox"></label>
-      <div class="opt"><div><b>Visita guiada</b><p>Três passos: antes de começar, navegar e encontrar a informação.</p></div><button class="btn" id="tourBtn" type="button">Repetir tour</button></div>
+      <div class="opt"><div><b>Visita guiada</b><p>O que há em cada secção e o que pode ajustar.</p></div><button class="btn" id="tourBtn" type="button">Repetir tour</button></div>
     </section>
 
     <section class="set">
@@ -270,7 +270,8 @@
   </div>
 </dialog>
 
-<!-- The section names quoted in the last step are checked against the menu by tests/tour.test.mjs. -->
+<!-- tests/tour.test.mjs checks that the tour covers the whole menu and that the buttons and settings it quotes exist.
+     tour.js fills in the section names from the menu. -->
 <dialog id="tour" class="tour" aria-labelledby="tourTitle1">
   <div class="lit" id="tourLit"></div>
   <svg class="trail" aria-hidden="true"><path id="tourLine" pathLength="1"/></svg>
@@ -287,7 +288,7 @@
           <p>Só falta o token: a chave que deixa esta página ler os seus inquéritos.</p>
           <ol>
             <li><span>Abra a <a href="https://eu.kobotoolbox.org/#/account/security" target="_blank" rel="noopener noreferrer">página do token</a> no KoboToolbox e copie a «Chave de API» (API Key).</span></li>
-            <li><span>Volte aqui e cole-a nas Definições.</span></li>
+            <li><span>Volte aqui e cole-a nas <button class="textbtn" id="tourToken" type="button">Definições</button>.</span></li>
           </ol>
           <p>A conta tem de ser do servidor UE. Não partilhe o token.</p>
         </div>
@@ -305,18 +306,45 @@
       <section hidden>
         <h2 id="tourTitle2">Escolha um projeto</h2>
         <p>Os seus inquéritos aparecem aqui. Clique num e a página descarrega as respostas e calcula os resultados.</p>
-        <p>Quando houver respostas novas, use «Sincronizar», no topo.</p>
+        <p>Quando houver respostas novas, atualize no topo da página.</p>
+        <dl>
+          <div><dt>O projeto aberto</dt><dd>Sincronizar Inquérito</dd></div>
+          <div><dt>Todos os projetos</dt><dd>Sincronizar tudo</dd></div>
+        </dl>
       </section>
       <section hidden>
-        <h2 id="tourTitle3">Encontre o que procura</h2>
-        <p>Com um projeto aberto, este menu leva a cada secção.</p>
+        <h2 id="tourTitle3">Veja os resultados</h2>
+        <p>Com um projeto aberto, este menu leva a cada secção e acompanha-o ao longo da página.</p>
         <dl>
-          <div><dt>O essencial</dt><dd>Visão Geral</dd></div>
-          <div><dt>O ritmo do trabalho</dt><dd>Acompanhamento da recolha</dd></div>
-          <div><dt>Cada resposta em detalhe</dt><dd>Perguntas</dd></div>
-          <div><dt>Diferenças entre grupos</dt><dd>Cruzamentos</dd></div>
-          <div><dt>Os locais das entrevistas</dt><dd>Mapa</dd></div>
-          <div><dt>O que convém rever</dt><dd>Qualidade</dd></div>
+          <div data-tab="#overview"><dt>O essencial</dt><dd></dd></div>
+          <div data-tab="#collection"><dt>O ritmo do trabalho</dt><dd></dd></div>
+          <div data-tab="#questions"><dt>Cada resposta em detalhe</dt><dd></dd></div>
+          <div data-tab="#members"><dt>Membros do agregado e outros grupos</dt><dd></dd></div>
+          <div data-tab="#crosstabs"><dt>Diferenças entre grupos</dt><dd></dd></div>
+          <div data-tab="#map"><dt>Os locais das entrevistas</dt><dd></dd></div>
+        </dl>
+      </section>
+      <section hidden>
+        <h2 id="tourTitle4">Aprofunde e guarde</h2>
+        <p>A IA só trabalha a seu pedido e com a sua chave. Tudo o resto funciona sem ela.</p>
+        <dl>
+          <div data-tab="#ai"><dt>Conclusões e respostas abertas</dt><dd></dd></div>
+          <div data-tab="#quality"><dt>O que convém rever</dt><dd></dd></div>
+          <div data-tab="#copy"><dt>Versões e sincronizações</dt><dd></dd></div>
+          <div data-tab="#export"><dt>Excel, PDF e outros ficheiros</dt><dd></dd></div>
+        </dl>
+        <p class="after">No fim da página, a «Ficha técnica» explica os cálculos.</p>
+      </section>
+      <section hidden>
+        <h2 id="tourTitle5">Ajuste a seu gosto</h2>
+        <p>As Definições estão sempre neste botão.</p>
+        <dl>
+          <div><dt>Token e ponte</dt><dd>Ligação ao KoboToolbox</dd></div>
+          <div><dt>Chave e gastos estimados</dt><dd>Análise com IA</dd></div>
+          <div><dt>Respostas novas sem clicar</dt><dd>Sincronizar ao abrir</dd></div>
+          <div><dt>Contas escondidas ao projetar</dt><dd>Modo apresentação</dd></div>
+          <div><dt>Espaço ocupado e proteção</dt><dd>Cópia local</dd></div>
+          <div><dt>Rever estes passos</dt><dd>Visita guiada</dd></div>
         </dl>
       </section>
     </div>

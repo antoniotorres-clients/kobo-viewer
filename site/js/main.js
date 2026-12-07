@@ -988,7 +988,7 @@ function start() {
   $('#forgetAll').addEventListener('click', () => { disconnect(); forgetKeys(); toast('Token e chaves removidos deste navegador.'); });
   $('#pconnect').addEventListener('click', () => openSettings('#token'));
   initTour(() => openSettings('#token'));
-  $('#tourBtn').addEventListener('click', () => { closeSettings(); startTour(!!state.remote); });
+  $('#tourBtn').addEventListener('click', () => { closeSettings(); startTour(!!state.remote || !!(getToken() && state.form)); }); // offline, a saved token and an open project are enough
   $('#syncBtn').addEventListener('click', sync);
   $('#syncAllBtn').addEventListener('click', syncAll);
   for (const [id, run] of [['#exportCsv', exportCsv], ['#exportExcel', exportExcel], ['#exportBtn', exportCopy], ['#exportReview', exportReview], ['#exportMap', exportPoints], ['#mapExport', exportPoints]]) {
