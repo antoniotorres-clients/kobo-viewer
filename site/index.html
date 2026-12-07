@@ -258,7 +258,7 @@
       <div class="opt"><div><b>Idioma</b><p>A versão em inglês chega em breve.</p></div><div class="row"><button class="btn" type="button" aria-pressed="true">Português</button><button class="btn" type="button" disabled>English</button></div></div>
       <label class="opt"><span><b>Sincronizar ao abrir</b><span>Atualiza cada projeto com o KoboToolbox quando o abre.</span></span><input id="optAutosync" type="checkbox"></label>
       <label class="opt"><span><b>Modo apresentação</b><span>Mostra «Inquiridor 1», «Inquiridor 2» em vez das contas do KoboToolbox. As respostas continuam à vista.</span></span><input id="optPresentation" type="checkbox"></label>
-      <div class="opt"><div><b>Visita guiada</b><p>Chega em breve.</p></div><button class="btn" id="tourBtn" type="button" disabled>Repetir tour</button></div>
+      <div class="opt"><div><b>Visita guiada</b><p>Três passos: antes de começar, navegar e encontrar a informação.</p></div><button class="btn" id="tourBtn" type="button">Repetir tour</button></div>
     </section>
 
     <section class="set">
@@ -266,6 +266,47 @@
       <div class="opt"><div><b>Cópia local</b><p><span id="storageText"></span> Limpar os dados do navegador apaga-a sempre.</p></div><button class="btn" id="storageBtn" type="button" hidden>Proteger</button></div>
       <div class="opt"><div><b>Token e chaves</b><p>Remove deste navegador o token do KoboToolbox e as chaves de IA. As cópias e as análises ficam.</p></div><button class="btn" id="forgetAll" type="button">Remover</button></div>
     </section>
+  </div>
+</dialog>
+
+<!-- The section names quoted in the last step are checked against the menu by tests/tour.test.mjs. -->
+<dialog id="tour" class="tour" aria-labelledby="tourTitle1">
+  <div class="lit" id="tourLit"></div>
+  <svg class="trail" aria-hidden="true"><path id="tourLine" pathLength="1"/></svg>
+  <div class="dot" id="tourDot" aria-hidden="true">
+    <svg viewBox="-60 -60 120 120"><path d="M22,1C21,14 10,20 -3,19C-16,18 -22,9 -20,-3C-18,-15 -8,-21 4,-20C15,-19 23,-11 22,1Z"/><path d="M39,-3C40,17 22,33 2,34C-19,35 -37,21 -37,1C-37,-19 -21,-36 1,-35C22,-34 38,-22 39,-3Z"/><path d="M55,4C53,32 28,51 -1,52C-31,53 -54,31 -55,2C-56,-28 -31,-52 -1,-54C30,-56 57,-27 55,4Z"/></svg>
+    <i></i>
+  </div>
+  <div class="tourcard" id="tourCard">
+    <div aria-live="polite">
+      <section>
+        <h2 id="tourTitle1">Antes de começar</h2>
+        <ol>
+          <li>No KoboToolbox, publique o seu formulário.</li>
+          <li>Copie o seu token: perfil, Account Settings, Security, API Key.</li>
+          <li>Cole-o aqui, nas Definições.</li>
+        </ol>
+        <p>Faz-se uma só vez, se escolher lembrar o token.</p>
+      </section>
+      <section hidden>
+        <h2 id="tourTitle2">Escolha um projeto</h2>
+        <p>Os seus inquéritos aparecem aqui. Clique num e a página descarrega as respostas e calcula os resultados.</p>
+        <p>Quando houver respostas novas, use «Sincronizar», no topo.</p>
+      </section>
+      <section hidden>
+        <h2 id="tourTitle3">Encontre o que procura</h2>
+        <p>Com um projeto aberto, este menu leva a cada secção.</p>
+        <dl>
+          <div><dt>O essencial</dt><dd>Visão Geral</dd></div>
+          <div><dt>O ritmo do trabalho</dt><dd>Acompanhamento da recolha</dd></div>
+          <div><dt>Cada resposta em detalhe</dt><dd>Perguntas</dd></div>
+          <div><dt>Diferenças entre grupos</dt><dd>Cruzamentos</dd></div>
+          <div><dt>Os locais das entrevistas</dt><dd>Mapa</dd></div>
+          <div><dt>O que convém rever</dt><dd>Qualidade</dd></div>
+        </dl>
+      </section>
+    </div>
+    <div class="tourfoot"><span id="tourCount"></span><button class="textbtn" id="tourSkip" type="button">Saltar</button><button class="textbtn" id="tourBack" type="button" hidden>Anterior</button><button class="btn primary" id="tourNext" type="button">Seguinte</button></div>
   </div>
 </dialog>
 
