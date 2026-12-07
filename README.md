@@ -23,8 +23,8 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
   groups: another one, or a short text that repeats, such as a locality. The test is chi-square when
   the expected counts allow it, otherwise a permutation test with a fixed seed.
 - The key results (`site/js/findings.js`, limits in `FINDINGS`) are picked by fixed rules, without AI:
-  the clearest answers of each form section and the differences between groups that pass a corrected
-  chi-square test.
+  up to two clear answers for each form section, whose name opens it in the questions list, and the
+  differences between groups that pass a corrected chi-square test.
 - The AI analysis (`site/js/insights.js`) runs on request, with the user's own Anthropic or OpenAI key.
   The general analysis (`report.js`) sends the computed results, the open answers and the form's own
   texts, and returns findings, actions and limits. The AI cites results by reference and the page puts

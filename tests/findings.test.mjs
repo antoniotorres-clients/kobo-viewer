@@ -43,15 +43,17 @@ test('section titles lose the numbering and the minutes, and labels show fixed t
   assert.equal(form.questions.at(-1).label, 'Já tinha ouvido falar do projecto Poço Novo ou de ${other}?');
 });
 
-test('each section shows its main question, its clearest answer and one number, in form order', () => {
-  // Left out: the identification section, a code, two follow-ups, and a question only 40 of 60 answered.
-  assert.deepEqual(found.themes.map((t) => [t.section.label, t.results.map((r) => r.question.name)]),
-    [['Água', ['cans', 'treat', 'pay', 'src']], ['Projecto', ['aware']]]);
-  // With four sections only two choice questions fit in each: "principal" comes first, then the clearest.
-  const four = { ...form, sections: new Map([...form.sections].map(([path, s]) => [path, s.label === 'Água' ? form.sections.get('g/src') : { label: path }])) };
-  assert.deepEqual(keyFindings(subs, four).themes.find((t) => t.section.label === 'Água').results.map((r) => r.question.name), ['cans', 'treat', 'src']);
-  const treat = found.themes[0].results.find((r) => r.question.name === 'treat');
-  assert.deepEqual([treat.base, treat.top.label, treat.top.pct, treat.next], [60, 'A', 100, null]);
+test('every section shows its main question and its clearest answer, in form order', () => {
+  // Left out of Água: two numbers, two follow-ups, a question only 40 of 60 answered, and the less clear "pay".
+  assert.deepEqual(found.themes.map((t) => [t.section.label, t.questions, t.results.map((r) => r.question.name)]),
+    [['Identificação', 2, ['area', 'ok']], ['Água', 8, ['treat', 'src']], ['Projecto', 1, ['aware']]]);
+  const treat = found.themes[1].results[0];
+  assert.deepEqual([treat.base, treat.top.label, treat.top.pct], [60, 'A', 100]);
+});
+
+test('a section with no question that stands alone is still listed', () => {
+  const few = keyFindings(subs.map(({ 'j/aware': _, ...s }) => s), form);
+  assert.deepEqual([few.themes[2].section.label, few.themes[2].questions, few.themes[2].results], ['Projecto', 1, []]);
 });
 
 test('a difference between groups is reported with both shares, and an even one is not', () => {
@@ -66,7 +68,8 @@ test('groups under 10 answers are not compared', () => {
 });
 
 test('no submissions and no sections are both fine', () => {
-  assert.deepEqual(keyFindings([], form).themes, []);
+  assert.ok(keyFindings([], form).themes.every((t) => !t.results.length));
   const flat = parseForm({ content: { survey: [one('ok', 'yn', 'OK?')], choices: options('yn', 'y', 'n') } });
+  assert.equal(keyFindings([{ ok: 'y' }], flat).themes[0].results.length, 1);
   assert.equal(keyFindings([{ ok: 'y' }], flat).themes[0].section, null);
 });
