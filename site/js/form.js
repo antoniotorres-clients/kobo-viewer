@@ -92,6 +92,7 @@ export function parseForm(asset, lang = 0) {
   const repeats = [];
   const notes = []; // texts shown to the interviewer, such as the consent statement
   const meta = {};
+  const paths = new Set(); // of everything that can hold a value, such as calculations (history.js)
   // By question path: is an answer required, when is it asked, and can it be skipped (a condition on
   // the question or on any group around it)?
   const logic = new Map();
@@ -118,6 +119,9 @@ export function parseForm(asset, lang = 0) {
       continue;
     }
     if (type === 'end_kobomatrix' && matrix) {
+      for (const item of choices[matrix.list] || []) {
+        for (const c of matrix.columns) paths.add([...stack.map((g) => g.name), `${matrix.name}_${item.name}`, `${matrix.name}_${item.name}_${c.name}`].filter(Boolean).join('/'));
+      }
       for (const { row: from, ...q } of matrixQuestions(matrix, matrix.columns, choices, stack.map((g) => g.name).filter(Boolean))) add(q, from, [matrix.relevant]);
       matrix = null;
       continue;
@@ -138,6 +142,7 @@ export function parseForm(asset, lang = 0) {
           questions: [],
         };
         repeats.push(group.node);
+        paths.add(group.node.path);
       }
       stack.push(group);
       continue;
@@ -145,6 +150,8 @@ export function parseForm(asset, lang = 0) {
     if (GROUP_CLOSE.has(type) || GROUP_CLOSE.has(String(row.type))) { stack.pop(); continue; }
     if (!name) continue;
     const path = row.$xpath || [...stack.map((g) => g.name), name].filter(Boolean).join('/');
+    paths.add(path);
+    if (row._or_other || /\sor_other$/.test(String(row.type))) paths.add(`${path}_other`);
     if (type === 'start' || type === 'end') { meta[type] = path; continue; }
     if (type === 'note' && row.label) notes.push(fill(labelOf(row.label, '', lang)));
     if (META.has(type)) continue;
@@ -153,6 +160,6 @@ export function parseForm(asset, lang = 0) {
   return {
     name: asset?.name || 'Formulário sem nome',
     languages: Array.isArray(content.translations) ? content.translations : [],
-    questions, repeats, choices, meta, logic, sections, notes, consent: consentQuestion(questions, conditions),
+    questions, repeats, choices, meta, logic, sections, notes, paths, consent: consentQuestion(questions, conditions),
   };
 }

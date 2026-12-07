@@ -43,12 +43,15 @@ export async function saveForm(asset, savedAt) {
   if (!existing) await req(s.add({ uid: asset.uid, versionId, savedAt, name: asset.name, asset }));
 }
 
-export async function latestForm(uid) {
+// Every version of the form kept here, oldest first.
+export async function formVersions(uid) {
   const s = await store('forms');
   const rows = await req(s.index('byUid').getAll(uid));
   rows.sort((a, b) => String(a.savedAt).localeCompare(String(b.savedAt)));
-  return rows[rows.length - 1] || null;
+  return rows;
 }
+
+export const latestForm = async (uid) => (await formVersions(uid)).at(-1) ?? null;
 
 export async function localProjects() {
   const s = await store('forms');
