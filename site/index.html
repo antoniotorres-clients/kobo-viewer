@@ -146,23 +146,17 @@
           <h3>Análise geral do inquérito</h3>
           <label class="f" for="aiFocus">O que quer saber? (opcional)</label>
           <textarea id="aiFocus" rows="2" maxlength="1000" placeholder="Por exemplo: quem pode ficar sem acesso à água, e porquê"></textarea>
-          <button class="btn primary" id="aiRun" type="button">Analisar inquérito</button>
+          <div class="row airun"><button class="btn primary" id="aiRun" type="button">Analisar inquérito</button><button class="textbtn" id="aiSent" type="button" aria-haspopup="dialog">O que vai ser enviado à IA?</button></div>
           <div class="error" id="aiError" role="alert" hidden></div>
           <div id="aiReport"></div>
         </div>
         <div class="aipart" id="openPart">
           <h3>Respostas abertas</h3>
           <div class="mapbar"><label>Pergunta <select id="openQuestion"></select></label></div>
-          <button class="btn primary" id="openRun" type="button">Analisar respostas</button>
+          <div class="row airun"><button class="btn primary" id="openRun" type="button">Analisar respostas</button><button class="textbtn" id="openSent" type="button" aria-haspopup="dialog">O que vai ser enviado à IA?</button></div>
           <div class="error" id="openError" role="alert" hidden></div>
           <div id="openResult"></div>
         </div>
-        <details class="more" id="aiSent">
-          <summary>Ver o que é enviado</summary>
-          <p class="help">O pedido completo, com as definições e os dados atuais. Seguem os resultados calculados, as respostas abertas e os textos do formulário. Não seguem GPS, códigos, contas, observações do inquiridor ou facilitador nem nomes pedidos em perguntas de identificação. Os nomes escritos dentro das respostas não são tapados. O fornecedor pode guardar o pedido até 30 dias, ou mais se os seus filtros o assinalarem.</p>
-          <details class="more" open><summary>Ao carregar em «Analisar inquérito»</summary><div class="request" id="sentGeneral"></div></details>
-          <details class="more"><summary>Ao carregar em «Analisar respostas»</summary><div class="request" id="sentAnswers"></div></details>
-        </details>
       </div>
     </div>
   </section>
@@ -320,6 +314,22 @@
       </section>
     </div>
     <div class="tourfoot"><span id="tourCount"></span><button class="textbtn" id="tourSkip" type="button">Saltar</button><button class="textbtn" id="tourBack" type="button" hidden>Anterior</button><button class="btn primary" id="tourNext" type="button">Seguinte</button></div>
+  </div>
+</dialog>
+
+<dialog id="sent" class="modal" aria-labelledby="sentTitle">
+  <div class="sheet">
+    <form class="sheethead" method="dialog"><h2 id="sentTitle"></h2><button class="btn">Fechar</button></form>
+    <p id="sentIntro"></p>
+    <h3>Em resumo</h3>
+    <dl>
+      <div><dt>Enviado</dt><dd id="sentData"></dd></div>
+      <div><dt>Não enviado</dt><dd>Localizações GPS, códigos, contas, observações do inquiridor ou facilitador e nomes pedidos em perguntas de identificação.</dd></div>
+      <div><dt>Tenha em conta</dt><dd>Os nomes escritos dentro das respostas não são tapados. O fornecedor da IA pode guardar o pedido até 30 dias, ou mais se os seus filtros o assinalarem.</dd></div>
+    </dl>
+    <h3>O pedido completo</h3>
+    <p class="help">Para quem quiser ver tudo, palavra por palavra.</p>
+    <div class="request" id="sentRequest"></div>
   </div>
 </dialog>
 

@@ -14,6 +14,7 @@ import { createMap } from './map.js';
 import { forgetKeys, initInsights, renderInsights } from './insights.js';
 import { share } from './report.js';
 import { closeSettings, initSettings, isOn, openSettings } from './settings.js';
+import { initNav } from './nav.js';
 import { initTour, startTour, tourSeen } from './tour.js';
 import * as db from './store.js';
 import { classifyProjects, knownStates, lastArrival } from './projects.js';
@@ -927,6 +928,7 @@ async function welcome() {
 const tables = {};
 function start() {
   initTooltip();
+  initNav();
   initSettings({ presentationChanged: render });
   initInsights();
   initProjectList(openProject);
@@ -947,7 +949,7 @@ function start() {
   $('#mapExport').addEventListener('click', exportPoints);
   $('#methodsBtn').addEventListener('click', () => $('#methods').showModal());
   // The dialogs have no padding of their own, so a click that lands on one is a click outside the sheet.
-  for (const id of ['#methods', '#settings']) $(id).addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  for (const id of ['#methods', '#settings', '#sent']) $(id).addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   for (const id of ['#crossAnswer', '#crossGroup']) $(id).addEventListener('change', drawCross);
   $('#mapColour').addEventListener('change', () => mapState.view?.setPoints(colouredPoints()));
   $('#mapBase').addEventListener('change', () => mapState.view?.setBase($('#mapBase').value));

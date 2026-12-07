@@ -55,10 +55,10 @@ header.top { background: #fff; border-bottom: 1px solid var(--beige); }
 
 /* section bar */
 nav.areas { background: var(--beige); position: sticky; top: 0; z-index: 10; }
-nav.areas .wrap { display: flex; overflow-x: auto; scrollbar-width: none; }
-nav.areas a { flex: none; padding: 13px 8px; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #4c4c4c; text-decoration: none; }
+nav.areas .wrap { display: flex; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+nav.areas a { flex: none; padding: 13px 8px; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #4c4c4c; text-decoration: none; transition: background .2s; }
 nav.areas a:first-child { margin-left: -8px; }
-nav.areas a:hover, nav.areas a.on { background: var(--gold); color: #2b2724; }
+nav.areas a:hover, nav.areas a[aria-current] { background: var(--gold); color: #2b2724; }
 
 /* sections and cards */
 section.block { padding: 48px 0 6px; }
@@ -263,7 +263,8 @@ dl.stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-n
 .aipart > h3 { margin: 0 0 12px; font-size: 20px; font-weight: 400; color: var(--orange-dk); }
 #aiFocus { display: block; width: 100%; padding: 10px 12px; border: 1px solid var(--beige); background: #fff; resize: vertical; font: inherit; margin-bottom: 12px; }
 .aiusing { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; font-size: 13px; color: var(--ink-2); }
-#aiSent { margin-top: 22px; }
+.airun { align-items: center; gap: 6px 18px; }
+.airun .textbtn, .report > .textbtn { min-height: 32px; font-size: 13.5px; }
 .request pre { max-height: 300px; margin: 0; overflow: auto; padding: 12px; background: var(--beige-3); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 14px; font-size: 14px; }
 .progress::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); animation: working 1.4s ease-in-out infinite alternate; }
@@ -290,11 +291,11 @@ dl.stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-n
 .report .track { height: 6px; background: var(--beige-2); margin: 6px 0 10px; }
 .report .track i { display: block; height: 100%; background: var(--orange); }
 
-/* a request to the AI, in parts; also inside .report */
+/* a request to the AI, in parts, in its dialog */
 .request h4 { margin: 20px 0 4px; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); }
 .request ul { margin: 0; padding-left: 20px; font-size: 13.5px; }
 .request li { margin-bottom: 4px; }
-details.more .request .help { margin: 0 0 6px; }
+.request .help { margin: 0 0 6px; }
 
 /* local copy */
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px; }
@@ -321,6 +322,7 @@ footer p { margin: 0; color: var(--ink-2); }
 .modal::backdrop { background: rgba(58, 54, 51, .5); }
 .sheet { padding: 0 32px 28px; font-size: 14px; }
 .sheethead { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 -32px; padding: 18px 32px 12px; background: #fff; }
+.sheethead .btn { flex: none; }
 .sheet h2 { margin: 0; font-size: 26px; font-weight: 400; color: var(--orange-dk); }
 .sheet h3 { margin: 24px 0 8px; font-size: 15px; }
 .sheet p { margin: 0; }
@@ -429,4 +431,4 @@ nav.areas.preview a[hidden] { display: block !important; }
   .qgroup > summary b { flex-basis: 100%; }
   .qgroup > summary span { flex: 1; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html, nav.areas .wrap { scroll-behavior: auto; } }

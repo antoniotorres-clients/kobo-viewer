@@ -1,6 +1,6 @@
 // Shows a request to an AI provider in full, in titled parts: what would be sent now, and what produced
 // each analysis. Every part is cut from the request itself, so the text shown is the text sent.
-import { el } from './charts.js';
+import { $, el } from './charts.js';
 
 const DATA = {
   project: ['O projeto', 'O nome e os textos do formulário, como o consentimento. Dizem à IA o que é o estudo.'],
@@ -34,7 +34,7 @@ export function requestParts({ url, headers, body }) {
   ];
 }
 
-export function drawRequest(host, sent) {
+function drawRequest(host, sent) {
   const criteria = el('ul');
   criteria.append(...sent.criteria.map((c) => el('li', null, c)));
   host.replaceChildren(el('h4', null, 'Critérios pedidos à IA, em resumo'), criteria);
@@ -49,16 +49,43 @@ export function drawRequest(host, sent) {
   }
 }
 
-// Under an analysis: the request that produced it, and the model that answered. Drawn when opened.
-export function howMade({ sent, model }) {
-  const box = el('details', 'more');
-  const host = el('div', 'request');
-  box.append(el('summary', null, 'Como foi gerada'));
-  if (!sent) {
-    box.append(el('p', 'help', 'O pedido desta análise não ficou guardado neste navegador. Repita a análise para o ver.'));
-    return box;
-  }
-  box.append(el('p', 'help', `Este é o pedido completo que deu origem a esta análise.${model ? ` Respondeu o modelo ${model}.` : ''} O raciocínio interno da IA não é conhecido, só o que lhe foi pedido e dado.`), host);
-  box.addEventListener('toggle', () => { if (box.open && !host.firstChild) drawRequest(host, sent); });
-  return box;
+const KINDS = {
+  general: { button: 'Analisar inquérito', data: 'Os resultados calculados pela página, as respostas abertas, os textos do formulário e o que escreveu em «O que quer saber?».' },
+  answers: { button: 'Analisar respostas', data: 'As respostas à pergunta escolhida, os textos do formulário e o que escreveu em «O que quer saber?».' },
+};
+
+function fill(kind, title, intro, sent) {
+  $('#sentTitle').textContent = title;
+  $('#sentIntro').textContent = intro;
+  $('#sentData').textContent = KINDS[kind].data;
+  drawRequest($('#sentRequest'), sent);
+}
+
+function open() {
+  const dialog = $('#sent');
+  if (dialog.open) return;
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
+// The request that the button would send now. `nextShown` says which one is open, so that new data redraws it.
+export function showNext(kind, sent) {
+  fill(kind, 'O que vai ser enviado à IA', `Isto só é enviado quando carregar em «${KINDS[kind].button}».`, sent);
+  $('#sent').dataset.next = kind;
+  open();
+}
+export const nextShown = () => ($('#sent').open && $('#sent').dataset.next) || null;
+
+// Under an analysis: opens the request that produced it, and names the model that answered.
+export function sentLink(kind, { sent, model }) {
+  if (!sent) return el('p', 'note', 'O pedido enviado à IA para esta análise não ficou guardado neste navegador. Repita a análise para o ver.');
+  const link = el('button', 'textbtn', 'O que foi enviado à IA?');
+  link.type = 'button';
+  link.setAttribute('aria-haspopup', 'dialog');
+  link.addEventListener('click', () => {
+    fill(kind, 'O que foi enviado à IA', `Esta análise foi feita a partir deste pedido.${model ? ` Respondeu o modelo ${model}.` : ''} O raciocínio interno da IA não é conhecido, só o que lhe foi pedido e dado.`, sent);
+    $('#sent').dataset.next = '';
+    open();
+  });
+  return link;
 }
