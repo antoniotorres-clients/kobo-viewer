@@ -38,7 +38,7 @@ export function classifyProjects(remote, local, known = {}) {
 }
 
 // The number shown next to the name: Kobo's submission count when its list was read, otherwise the
-// submissions kept in the local copy.
+// submissions it had at the last sync.
 export function shownCount(p) {
   return p.count === null ? { n: p.localCount ?? 0, source: 'local' } : { n: p.count, source: 'kobo' };
 }

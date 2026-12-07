@@ -2,11 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseForm } from '../site/js/form.js';
-import { analyse, analyseRepeats, figure, isRefusal, numericStats, summary } from '../site/js/analysis.js';
+import { analyse, analyseRepeats, figure, isRefusal, numericStats, peopleQuestions, summary } from '../site/js/analysis.js';
 import { answerByPlace, crosstab, placeQuestion } from '../site/js/crosstab.js';
 import { keyFindings } from '../site/js/findings.js';
 import { qualityChecks } from '../site/js/quality.js';
-import { surveyData } from '../site/js/report.js';
+import { fingerprint, share, surveyData } from '../site/js/report.js';
 
 const build = (survey, choices = []) => parseForm({ content: { survey, choices } });
 const option = (list_name, name, label) => ({ list_name, name, label });
@@ -139,4 +139,40 @@ test('key results show an urban and rural difference only when enough villages s
   const groups = (subs) => keyFindings(subs, placed, undefined, 9).differences.list.map((d) => d.group.name);
   assert.ok(!groups(village(4, (v) => (v < 2 ? 9 : 1))).includes('area'));
   assert.deepEqual(groups(village(24, (v) => (v < 12 ? 9 : 1))), ['area']); // too many villages to be groups themselves
+});
+
+test('one answer has no standard deviation', () => {
+  assert.deepEqual([numericStats([7]).sd, figure(numericStats([7]).sd), numericStats([7, 7]).sd], [null, '–', 0]);
+});
+
+test('fewer than 20 answers are shown as counts', () => {
+  assert.deepEqual([share(1, 16), share(19, 19), share(5, 20), share(199, 200)], ['1 de 16', '19 de 19', '25%', '99,5%']);
+});
+
+const SEXES = { s: [{ name: 'female', label: 'Female' }, { name: 'male', label: 'Male' }] };
+const asks = (label, ...ages) => peopleQuestions({ label, name: 'r', questions: [...ages.map((age, i) => ({ type: 'integer', name: `q${i}`, label: age })),
+  { type: 'select_one', list: 's', name: 'sex', label: 'Sexo' }] }, SEXES);
+
+test('animals with age and sex are not people', () => {
+  for (const label of ['Animais', 'Gado do agregado', 'Livestock']) assert.equal(asks(label, 'Idade'), null);
+  assert.equal(asks('Registo', 'Idade do animal'), null);
+  assert.equal(asks('Registo', 'Idade', 'Número de animais da espécie'), null);
+  for (const label of ['Membros do agregado', 'Pessoas que cuidam do gado', 'Agregado']) assert.ok(asks(label, 'Idade'));
+  assert.ok(asks('Trabalhadores', 'Idade', 'Quanto recebe em espécie?'));
+});
+
+test('the age at an event is not the age now', () => {
+  for (const label of ['Com que idade casou?', 'Idade do primeiro casamento', 'Age at first marriage']) {
+    assert.equal(asks('Membros', label), null);
+    assert.equal(asks('Membros', label, 'Idade').age.name, 'q1');
+  }
+  for (const label of ['Idade', 'Que idade tem?', 'Idade (anos completos)', 'Age at last birthday', 'Idade no último aniversário']) assert.equal(asks('Membros', label).age.name, 'q0');
+});
+
+test('an edited answer changes the fingerprint of an analysis, a technical field does not', () => {
+  const form = build([{ type: 'select_one yn', name: 'a', label: 'A?' }], YN);
+  const of = (subs) => fingerprint(surveyData(subs, form).text);
+  const subs = [{ _id: 1, a: 'y' }, { _id: 2, a: 'n' }];
+  assert.equal(of(subs), of(subs.map((s) => ({ ...s, _validation_status: { uid: 'x' } }))));
+  assert.notEqual(of(subs), of([subs[0], { _id: 2, a: 'y' }]));
 });
