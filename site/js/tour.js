@@ -8,7 +8,7 @@ const STOPS = ['gear', 'projects', 'menu', 'menu', 'gear'];
 const LAST = STOPS.length - 1;
 const MARGIN = 16; // space kept around the card
 const GAP = 24; // between the lit area and the card, where the dot rests
-const tour = { step: 0, first: 0, at: null, flight: null, connected: false, path: 'ready', onConnect: () => {} };
+const tour = { step: 0, steps: [], at: null, flight: null, connected: false, path: 'ready', onConnect: () => {} };
 
 // A browser that blocks storage counts as seen: the tour must never come back on every visit.
 export function tourSeen() { try { return localStorage.getItem(SEEN) !== null; } catch { return true; } }
@@ -104,13 +104,16 @@ function slideMenu() {
   bar.scrollTo({ left, behavior: 'instant' });
 }
 
+// The stop before (-1) or after (1) this one, undefined at either end.
+const beside = (by) => tour.steps[tour.steps.indexOf(tour.step) + by];
+
 function show(step) {
   tour.step = step;
   const last = step === LAST;
   $$('#tourCard section').forEach((s, i) => { s.hidden = i !== step; });
   $('#tour').setAttribute('aria-labelledby', `tourTitle${step + 1}`);
-  $('#tourCount').textContent = `${step + 1 - tour.first} de ${STOPS.length - tour.first}`;
-  $('#tourBack').hidden = step === tour.first;
+  $('#tourCount').textContent = `${tour.steps.indexOf(step) + 1} de ${tour.steps.length}`;
+  $('#tourBack').hidden = step === tour.steps[0];
   $('#tourSkip').hidden = last && !asksToken();
   $('#tourSkip').textContent = last ? 'Fechar' : 'Saltar';
   $('#tourNext').textContent = !last ? 'Seguinte' : asksToken() ? 'Ligar ao KoboToolbox' : 'Concluir';
@@ -120,17 +123,19 @@ function show(step) {
 }
 
 function next() {
-  if (tour.step < LAST) { show(tour.step + 1); return; }
+  if (tour.step < LAST) { show(beside(1)); return; }
   $('#tour').close();
   if (asksToken()) tour.onConnect();
 }
 
-// Someone already connected skips the first stop, which is about getting the token.
+// Someone already connected skips the first stop, which is about getting the token. The stop that says
+// to choose a project waits until there is one to choose.
 export function startTour(connected) {
   if ($('dialog[open]')) return;
   try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ }
   tour.connected = connected;
-  tour.first = connected ? 1 : 0;
+  const listed = !!$('#activeList .prow');
+  tour.steps = [...STOPS.keys()].filter((i) => (i > 0 || !connected) && (STOPS[i] !== 'projects' || listed));
   choosePath('ready');
   fillMenu();
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -138,19 +143,19 @@ export function startTour(connected) {
   tour.at = { x: home.left + home.width / 2, y: home.top + home.height / 2 };
   document.body.classList.add('touring');
   $('#tour').showModal();
-  show(tour.first);
+  show(tour.steps[0]);
 }
 
 export function initTour(onConnect) {
   tour.onConnect = onConnect;
   $$('#tourCard [data-path]').forEach((b) => b.addEventListener('click', () => { choosePath(b.dataset.path); follow(); }));
   $('#tourNext').addEventListener('click', next);
-  $('#tourBack').addEventListener('click', () => show(tour.step - 1));
+  $('#tourBack').addEventListener('click', () => show(beside(-1)));
   $('#tourToken').addEventListener('click', () => { $('#tour').close(); tour.onConnect(); });
   $('#tourSkip').addEventListener('click', () => $('#tour').close());
   $('#tour').addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' && tour.step < LAST) show(tour.step + 1);
-    if (e.key === 'ArrowLeft' && tour.step > tour.first) show(tour.step - 1);
+    if (e.key === 'ArrowRight' && tour.step < LAST) show(beside(1));
+    if (e.key === 'ArrowLeft' && tour.step > tour.steps[0]) show(beside(-1));
   });
   $('#tour').addEventListener('close', () => {
     document.body.classList.remove('touring');

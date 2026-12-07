@@ -70,6 +70,12 @@ export function projectGroups({ active, other }, typed = '', now = Date.now()) {
   };
 }
 
+// A first connection: the account has projects to sync and this browser has no copy of any of them.
+export function isFirstSync(targets, local) {
+  const saved = new Set(local.map((l) => l.uid));
+  return targets.length > 0 && !targets.some((a) => saved.has(a.uid));
+}
+
 // The states to remember after reading the Kobo list, so labels survive going offline.
 export function knownStates(remote, local, previous = {}) {
   const out = { ...previous };

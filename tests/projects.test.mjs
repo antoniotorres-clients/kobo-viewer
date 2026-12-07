@@ -1,7 +1,7 @@
 // Project list classification: active first, archived/deleted/draft collapsed, local copies kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyProjects, knownStates, koboState, lastArrival, projectGroups, shownCount } from '../site/js/projects.js';
+import { classifyProjects, isFirstSync, knownStates, koboState, lastArrival, projectGroups, shownCount } from '../site/js/projects.js';
 
 const remote = [
   { uid: 'aB', name: 'Beta', deployment_status: 'deployed', deployment__submission_count: 12 },
@@ -95,4 +95,12 @@ test('the last arrival is the newest _submission_time, read as UTC', () => {
   assert.equal(lastArrival([{ _submission_time: '2026-03-06T15:00:00' }, { _submission_time: '2026-03-07T08:00:00' }, {}]), '2026-03-07T08:00:00Z');
   assert.equal(lastArrival([{ _submission_time: '2026-03-06T15:00:00Z' }]), '2026-03-06T15:00:00Z');
   assert.equal(lastArrival([]), null);
+});
+
+test('the first sync runs only when this browser has no copy of any project of the account', () => {
+  const account = [{ uid: 'a' }, { uid: 'b' }];
+  assert.equal(isFirstSync(account, []), true);
+  assert.equal(isFirstSync(account, [{ uid: 'other-account' }]), true);
+  assert.equal(isFirstSync(account, [{ uid: 'b' }]), false);
+  assert.equal(isFirstSync([], []), false);
 });
