@@ -22,7 +22,7 @@ import { enter, leave } from './gate.js';
 import { initTour, startTour, tourSeen } from './tour.js';
 import * as db from './store.js';
 import { classifyProjects, isFirstSync, knownStates, koboState, lastArrival } from './projects.js';
-import { initProjectList, showProjects, showLoading, markOpen } from './project-list.js';
+import { initProjectList, showProjects, showListLoading, markOpen } from './project-list.js';
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
 
 const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project', known: 'kc.known' };
@@ -72,6 +72,14 @@ function setBusy(on) {
   $('#syncAllBtn').disabled = on;
 }
 
+// The small card in the corner, from the click on "Ligar" until the first sync ends.
+function showLoading(text, name = '', part = 0) {
+  const box = $('#loading');
+  box.querySelector('b').textContent = text;
+  box.querySelector('span').textContent = name;
+  box.style.setProperty('--part', part);
+}
+
 /* ---------- connect and projects ---------- */
 const getKnown = () => safe(() => JSON.parse(localStorage.getItem(KEYS.known) || '{}'), {}) || {};
 
@@ -103,21 +111,27 @@ async function connect(e) {
   $('#token').value = '';
   $('#token').placeholder = token ? 'Token guardado neste navegador' : '';
   setBusy(state.busy);
-  showLoading();
+  showListLoading();
+  if (e) {
+    closeSettings();
+    showLoading('A ligar ao KoboToolbox…', 'A ler a lista de projetos');
+    $('#loading').hidden = false;
+  }
   let connected = false;
   try {
     const listed = await client().listAssets();
     if (getToken() === token) { // unless it was removed or replaced meanwhile
       state.remote = listed;
       connected = true;
-      if (e) closeSettings();
     }
   } catch (err) {
     showError('#connectError', err);
     showError('#projectsError', err);
+    if (e) openSettings('#token'); // the error shows under the form
   }
   await renderProjects();
   if (e && connected) await firstSync();
+  if (!queue.length) $('#loading').hidden = true;
 }
 
 // Connecting an account for the first time brings its answers too, and opens the project when there is only one.
@@ -169,13 +183,16 @@ async function openProject(uid, atStart = false) {
 }
 
 // Pulls one project into the local copy. Only adds and updates; never deletes.
-async function syncProject(kc, uid, label = '') {
+async function syncProject(kc, uid, label = '', onPull = () => {}) {
   const syncedAt = new Date().toISOString();
   setStatus(`${label}A ler o formulário…`);
   const asset = await kc.getAsset(uid);
   await db.saveForm(asset, syncedAt);
   setStatus(`${label}A descarregar submissões…`);
-  const pulled = await kc.pullAll(uid, (got, total) => setStatus(`${label}A descarregar submissões… ${NF.format(got)} de ${NF.format(total)}`));
+  const pulled = await kc.pullAll(uid, (got, total) => {
+    setStatus(`${label}A descarregar submissões… ${NF.format(got)} de ${NF.format(total)}`);
+    onPull(total ? got / total : 1);
+  });
   // Keep the project list in step with what was just read, without another request.
   const listed = state.remote?.find((a) => a.uid === uid);
   if (listed) Object.assign(listed, { deployment__submission_count: pulled.length, deployment__last_submission_time: lastArrival(pulled) });
@@ -235,8 +252,10 @@ async function syncAll() {
     queue = targets;
     for (let i = 1; queue.length; i++) {
       const a = queue.find((t) => t.uid === state.uid) || queue[0];
+      const tell = (part) => showLoading(`A sincronizar ${i} de ${targets.length}`, a.name, (i - 1 + part) / targets.length);
+      tell(0);
       try {
-        const { counts } = await syncProject(kc, a.uid, `${i} de ${targets.length} · ${a.name}: `);
+        const { counts } = await syncProject(kc, a.uid, `${i} de ${targets.length} · ${a.name}: `, tell);
         total.new += counts.new; total.edited += counts.edited; total.missing += counts.missing;
         done++;
         if (a.uid === state.uid && !state.form) { await reloadCurrent(); render(); }
@@ -256,6 +275,7 @@ async function syncAll() {
     toast(err.message);
   } finally {
     queue = [];
+    $('#loading').hidden = true;
     setBusy(false);
   }
 }

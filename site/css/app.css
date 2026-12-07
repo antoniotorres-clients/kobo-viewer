@@ -422,6 +422,12 @@ nav.areas.preview a[hidden] { display: block !important; }
 #tip .l { color: var(--ink-2); }
 .toast { position: fixed; right: 24px; bottom: 24px; background: var(--ink); color: #fff; padding: 13px 18px; font-size: 14px; z-index: 30; transform: translateY(20px); opacity: 0; transition: all .3s; max-width: 380px; border-left: 4px solid var(--yellow); }
 .toast.on { transform: none; opacity: 1; }
+.loading { --part: 0; position: fixed; right: 24px; bottom: 24px; z-index: 30; width: min(300px, calc(100vw - 48px)); padding: 13px 18px 16px; background: #fff; border: 1px solid var(--beige); box-shadow: 0 6px 24px rgba(58, 54, 51, .14); font-size: 14px; }
+.loading b { display: flex; align-items: center; gap: 10px; }
+.loading b::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); animation: working 1.4s ease-in-out infinite alternate; }
+.loading span { display: block; height: 1.5em; padding-left: 20px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loading i { display: block; height: 3px; margin-top: 8px; background: linear-gradient(var(--gold), var(--gold)) 0 / calc(var(--part) * 100%) no-repeat var(--beige-2); transition: background-size .3s; }
+.loading:not([hidden]) ~ .toast { bottom: 128px; }
 
 @media (max-width: 900px) {
   .top .wrap { flex-wrap: wrap; }
