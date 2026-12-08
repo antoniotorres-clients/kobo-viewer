@@ -2,6 +2,7 @@
 // returns theme names and answer numbers; counts and quotes come from the local data.
 // Pure functions: no DOM, no network.
 import { hideContacts, isPrivateText } from './anonymise.js';
+import { tx } from './i18n.js';
 
 export const OPEN = {
   minWords: 3,     // on average; shorter answers are labels or names, not opinions
@@ -32,7 +33,7 @@ export function groupedAnswers(subs, question) {
 export const THEMES_TASK = `You are a senior researcher with experience of surveys in the social sciences, anthropology, biology and the environment. You do a thematic analysis of the answers to one open-ended survey question and tell the project team what they say.
 
 Work out from the project texts what one answer is: one person's, a household's, the notes of a group session, or a field observation. Notes of a group session are the note-taker's record of what several people said, so never present them as the view of one person or of everyone.
-- Find the themes actually raised, usually 3 to 7, or fewer when there are few answers. A theme is a specific message ("Receio de que o preço da água suba"), not a topic label ("Água").
+- Find the themes actually raised, usually 3 to 7, or fewer when there are few answers. A theme is a specific message ("${tx`Receio de que o preço da água suba`}"), not a topic label ("${tx`Água`}").
 - Put each answer number in every theme it clearly supports, normally one. Leave out answers that say nothing.
 - description: one sentence that adds the detail or nuance the theme name leaves out.
 - meaning: two or three sentences on what this implies for the project, concrete enough to act on.
@@ -41,11 +42,11 @@ Work out from the project texts what one answer is: one person's, a household's,
 
 // THEMES_TASK in short, for the user. Never sent.
 export const THEMES_CRITERIA = [
-  'Perceber o que é cada resposta: de uma pessoa, de um agregado, de uma sessão de grupo ou de uma observação de campo.',
-  'Encontrar os temas das respostas, normalmente 3 a 7 ou menos se houver poucas, escritos como mensagens concretas.',
-  'Pôr cada resposta nos temas que apoia claramente, normalmente um, e deixar de fora as que não dizem nada.',
-  'Resumir a mensagem principal, incluindo desacordos e opiniões minoritárias relevantes, e dizer o que implica para o projeto.',
-  'Não escrever números: é a página que conta as respostas.',
+  tx`Perceber o que é cada resposta: de uma pessoa, de um agregado, de uma sessão de grupo ou de uma observação de campo.`,
+  tx`Encontrar os temas das respostas, normalmente 3 a 7 ou menos se houver poucas, escritos como mensagens concretas.`,
+  tx`Pôr cada resposta nos temas que apoia claramente, normalmente um, e deixar de fora as que não dizem nada.`,
+  tx`Resumir a mensagem principal, incluindo desacordos e opiniões minoritárias relevantes, e dizer o que implica para o projeto.`,
+  tx`Não escrever números: é a página que conta as respostas.`,
 ];
 
 export const THEMES_SCHEMA = {
@@ -65,7 +66,7 @@ export function themesInput(question, answers, context) {
 export function themesStep(partial) {
   const keys = [...partial.matchAll(/[{,]\s*"(name|summary|meaning)"\s*:/g)].map((m) => m[1]);
   if (!keys.length) return null;
-  return keys.at(-1) === 'name' ? `A escrever o tema ${keys.filter((k) => k === 'name').length}` : 'A escrever o resumo';
+  return keys.at(-1) === 'name' ? tx`A escrever o tema ${keys.filter((k) => k === 'name').length}` : tx`A escrever o resumo`;
 }
 
 // Keeps only answer numbers that were sent, and counts answers. Returns null when there is no usable theme.

@@ -1,6 +1,7 @@
 // Writes Excel files (.xlsx) with native charts, without a library: an xlsx is a zip of XML files.
 // Text is always written as text, so an answer that starts with "=" never runs as a formula.
 // Pure functions: no DOM, no network.
+import { LOCALE, tx } from './i18n.js';
 
 /* ---------- zip ---------- */
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => {
@@ -59,7 +60,7 @@ const MAX_TEXT = 32767; // Excel refuses a file with a longer cell
 // Characters that XML does not allow would make the whole file unreadable.
 const clean = (text) => String(text).toWellFormed().replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, '');
 const escape = (text) => clean(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const cellText = (text) => { const t = clean(text).replace(/\r\n?/g, '\n'); return escape(t.length > MAX_TEXT ? `${t.slice(0, MAX_TEXT - 10)} [cortado]` : t).replace(/_(?=x[0-9a-f]{4}_)/gi, '_x005F_'); };
+const cellText = (text) => { const t = clean(text).replace(/\r\n?/g, '\n'); return escape(t.length > MAX_TEXT ? tx`${t.slice(0, MAX_TEXT - 10)} [cortado]` : t).replace(/_(?=x[0-9a-f]{4}_)/gi, '_x005F_'); };
 
 export function columnName(i) {
   return (i >= 26 ? columnName(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26));
@@ -128,7 +129,7 @@ function chartXml(chart, sheetName) {
     + (kind === 'column' && labels.length > 31 ? '' : `<c:dLbls><c:numFmt formatCode="${escape(format)}" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>`)
     + `<c:cat><c:strRef><c:f>${range(0)}</c:f><c:strCache>${points(labels)}</c:strCache></c:strRef></c:cat><c:val><c:numRef><c:f>${range(s.column)}</c:f><c:numCache><c:formatCode>General</c:formatCode>${points(s.values)}</c:numCache></c:numRef></c:val></c:ser>`).join('');
   return `${HEAD}<c:chartSpace xmlns:c="${DRAWING}/chart" xmlns:a="${DRAWING}/main" xmlns:r="${OFFICE}"><c:roundedCorners val="0"/><c:chart>`
-    + `<c:title><c:tx><c:rich>${text(1100, 1)}<a:r><a:rPr lang="pt-PT" sz="1100" b="1"/><a:t>${escape(title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>`
+    + `<c:title><c:tx><c:rich>${text(1100, 1)}<a:r><a:rPr lang="${LOCALE}" sz="1100" b="1"/><a:t>${escape(title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>`
     + `<c:plotArea><c:layout/><c:barChart><c:barDir val="${flat ? 'bar' : 'col'}"/><c:grouping val="clustered"/><c:varyColors val="0"/>${body}<c:gapWidth val="${kind === 'pyramid' ? 15 : 50}"/>${kind === 'pyramid' ? '<c:overlap val="100"/>' : ''}<c:axId val="1"/><c:axId val="2"/></c:barChart>`
     + `<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="${kind === 'bar' ? 'maxMin' : 'minMax'}"/></c:scaling><c:delete val="0"/><c:axPos val="${flat ? 'l' : 'b'}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:crossAx val="2"/><c:crosses val="autoZero"/></c:catAx>`
     + `<c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/>${kind === 'pyramid' ? '' : '<c:min val="0"/>'}</c:scaling><c:delete val="1"/><c:axPos val="${flat ? 'b' : 'l'}"/><c:numFmt formatCode="${escape(format)}" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="1"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx></c:plotArea>`
@@ -137,14 +138,14 @@ function chartXml(chart, sheetName) {
 
 const PIXEL = 9525; // EMU, the unit of drawings
 const anchor = (c, i) => `<xdr:oneCellAnchor><xdr:from><xdr:col>${c.column}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${c.row}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${c.width * PIXEL}" cy="${c.height * PIXEL}"/>`
-  + `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i + 2}" name="Gráfico ${i + 1}" descr="${escape(c.title)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${DRAWING}/chart"><c:chart xmlns:c="${DRAWING}/chart" r:id="rId${i + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>`;
+  + `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i + 2}" name="${tx`Gráfico ${i + 1}`}" descr="${escape(c.title)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${DRAWING}/chart"><c:chart xmlns:c="${DRAWING}/chart" r:id="rId${i + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>`;
 
 /* ---------- workbook ---------- */
 // Excel allows 31 characters, without []:*?/\ and without repeating a name.
 function sheetNames(wanted) {
   const used = new Set(['history']); // reserved by Excel
   return wanted.map((name) => {
-    const base = clean(name).replace(/[[\]:*?/\\\s]+/g, ' ').replace(/^[\s']+|[\s']+$/g, '') || 'Folha';
+    const base = clean(name).replace(/[[\]:*?/\\\s]+/g, ' ').replace(/^[\s']+|[\s']+$/g, '') || tx`Folha`;
     let out = base.slice(0, 31).trim();
     for (let n = 2; used.has(out.toLowerCase()); n++) out = `${base.slice(0, 27).trim()} ${n}`;
     used.add(out.toLowerCase());

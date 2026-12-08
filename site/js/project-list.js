@@ -3,16 +3,17 @@
 // Grouping and search rules live in projects.js.
 import { $, $$, el, NF } from './charts.js';
 import { projectMembers, shownCount, surveyGroups } from './projects.js';
+import { LOCALE, tx } from './i18n.js';
 
-const STATES = { archived: 'Arquivados no Kobo', deleted: 'Apagados do Kobo, só nesta cópia', draft: 'Rascunhos' };
-const MONTH = new Intl.DateTimeFormat('pt-PT', { month: 'short' });
+const STATES = { archived: tx`Arquivados no Kobo`, deleted: tx`Apagados do Kobo, só nesta cópia`, draft: tx`Rascunhos` };
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
 const view = { surveys: { active: [], other: [] }, connected: false, open: null, openProject: null, onOpen: () => {}, onProject: () => {} };
 
 function dayLabel(iso) {
   const t = new Date(iso);
   const today = new Date();
   const days = Math.round((new Date(today).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 86400000);
-  if (days === 0 || days === 1) return days ? 'ontem' : 'hoje';
+  if (days === 0 || days === 1) return days ? tx`ontem` : tx`hoje`;
   return `${t.getDate()} ${MONTH.format(t)}${t.getFullYear() === today.getFullYear() ? '' : ` ${t.getFullYear()}`}`;
 }
 
@@ -29,9 +30,9 @@ function row(p, title) {
   setCurrent(b, isOpen(b));
   const { n, source } = shownCount(p);
   const count = el('span', 'n', NF.format(n));
-  count.append(el('span', 'sr', `${n === 1 ? ' submissão' : ' submissões'}${source === 'local' ? ' à data da última sincronização' : ''}${p.hasLocal ? ', com cópia neste computador' : ''}`));
+  count.append(el('span', 'sr', `${n === 1 ? tx` submissão` : tx` submissões`}${source === 'local' ? tx` à data da última sincronização` : ''}${p.hasLocal ? tx`, com cópia neste computador` : ''}`));
   const when = el('span', 'when', p.last ? dayLabel(p.last) : '');
-  if (p.last) when.prepend(el('span', 'sr', 'última submissão: '));
+  if (p.last) when.prepend(el('span', 'sr', tx`última submissão: `));
   b.append(el('i', p.hasLocal ? 'saved' : null), el('b', null, title), when, count);
   b.addEventListener('click', () => view.onOpen(p.uid));
   return b;
@@ -51,9 +52,9 @@ function projectRow({ project }) {
   b.dataset.project = project.key;
   setCurrent(b, isOpen(b));
   const when = el('span', 'when', last ? dayLabel(last) : '');
-  if (last) when.prepend(el('span', 'sr', 'última submissão: '));
-  const count = el('span', 'n', countOf(members.length, 'inquérito', 'inquéritos'));
-  if (saved) count.append(el('span', 'sr', ', com cópia neste computador'));
+  if (last) when.prepend(el('span', 'sr', tx`última submissão: `));
+  const count = el('span', 'n', countOf(members.length, tx`inquérito`, tx`inquéritos`));
+  if (saved) count.append(el('span', 'sr', tx`, com cópia neste computador`));
   b.append(el('i', saved ? 'saved' : null), el('b', null, project.name), when, count);
   b.addEventListener('click', () => view.onProject(project.key));
   return b;
@@ -62,7 +63,7 @@ function projectRow({ project }) {
 // whole: nothing was searched, so a project is a single line.
 function fill(host, groups, whole = true) {
   host.replaceChildren(...groups.flatMap((g) => {
-    const head = g.project ? projectRow(g) : g.state ? el('h4', null, STATES[g.state]) : el('h4', null, 'Sem projeto');
+    const head = g.project ? projectRow(g) : g.state ? el('h4', null, STATES[g.state]) : el('h4', null, tx`Sem projeto`);
     if (g.project && whole) return [head];
     const list = el('ul', g.project ? 'in' : null);
     for (const p of g.surveys) { const li = el('li'); li.append(row(p, g.project ? p.title : p.name)); list.append(li); }
@@ -79,13 +80,13 @@ function draw() {
   const shown = typed ? [...groups.active, ...groups.other] : groups.active;
   fill($('#activeList'), shown, !typed);
   fill($('#otherList'), typed ? [] : groups.other);
-  if (!active.length && !typed) $('#activeList').append(el('p', 'muted', view.connected ? 'Não há inquéritos publicados nesta conta.' : 'Liga a tua conta para ver os teus projetos.'));
+  if (!active.length && !typed) $('#activeList').append(el('p', 'muted', view.connected ? tx`Não há inquéritos publicados nesta conta.` : tx`Liga a tua conta para ver os teus projetos.`));
   $('#pconnect').hidden = view.connected;
   const found = shown.reduce((n, g) => n + g.surveys.length, 0);
-  $('#pfound').textContent = !typed ? '' : found ? countOf(found, 'inquérito encontrado', 'inquéritos encontrados') : 'Nenhum projeto ou inquérito com esse nome.';
+  $('#pfound').textContent = !typed ? '' : found ? countOf(found, tx`inquérito encontrado`, tx`inquéritos encontrados`) : tx`Nenhum projeto ou inquérito com esse nome.`;
   $('#psearch').hidden = !total;
   const projects = new Set(active.map((s) => s.project?.key).filter(Boolean)).size;
-  $('#activeCount').textContent = [projects && countOf(projects, 'projeto', 'projetos'), active.length && countOf(active.length, 'inquérito', 'inquéritos')].filter(Boolean).join(' · ');
+  $('#activeCount').textContent = [projects && countOf(projects, tx`projeto`, tx`projetos`), active.length && countOf(active.length, tx`inquérito`, tx`inquéritos`)].filter(Boolean).join(' · ');
   $('#pcode').hidden = !!typed || active.every((s) => s.project);
   $('#pkey').hidden = !view.connected || !shown.some((g) => g.surveys.some((p) => p.hasLocal));
   $('#moreCount').textContent = `(${NF.format(other.length)})`;
@@ -104,7 +105,7 @@ export function showSurveys(surveys, { connected, open }) {
 
 export function showListLoading() {
   $('#pconnect').hidden = true;
-  $('#activeList').replaceChildren(el('p', 'muted', 'A carregar projetos…'));
+  $('#activeList').replaceChildren(el('p', 'muted', tx`A carregar projetos…`));
 }
 
 // project: the key of the open project.

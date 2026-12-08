@@ -100,6 +100,11 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   invented study and a guided visit that exists only there, with the owner's email as a discreet contact. "Sair" leaves the
   token and the copies in the browser, so `isolate` in `site/js/demo.js` puts every storage in memory and blocks Kobo and the
   AI providers before the page starts; only a reload undoes it. A new kind of storage or request must be covered there too.
+- **Languages.** Owner decisions of 2026-12-08: Portuguese and English (en-GB), chosen discreetly under the login or in
+  the settings. A first visit follows the browser; a browser that already used the page stays in Portuguese. The demo is
+  translated too, and a new AI analysis is written in the language of the page. Portuguese texts are the keys of
+  `site/js/en.js` and `demo-en.js` (see `site/js/i18n.js`): change both together. The results sent to the AI keep one format
+  in every language, and labels of the page inside them use `asData`, or kept analyses would say that the data changed.
 - **EU server.** Data stays in the EU (Ireland, Germany). Accounts cannot move between Kobo servers
   later.
 - **Kobo Community plan.** The researcher qualifies as a volunteer of a nonprofit association. Any use
@@ -147,8 +152,8 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   up to 8 digits followed by a currency are let through (owner decision of 2026-12-07); when in doubt, hide.
   "O que vai ser enviado à IA?" shows the whole next request, and "O que foi enviado à IA?" the one behind each analysis, kept in that
   browser without the API key. `tests/open-answers.test.mjs` checks the content and that the request shown is the one sent.
-- Global rules apply by ID: COM-01 (the page's interface text is European Portuguese, pt-PT, by
-  owner decision of 2026-12-05, and addresses the user as "tu" since 2026-12-07, except in texts that
+- Global rules apply by ID: COM-01 (the page's interface text is written in European Portuguese, pt-PT, by
+  owner decision of 2026-12-05, with an English translation since 2026-12-08, and addresses the user as "tu" since 2026-12-07, except in texts that
   reach the PDF report, which are impersonal; code, comments, docs, commits and PRs stay English), SEC-03 to
   SEC-08, GIT-01 to GIT-11, OUT-01. CLOSE-01 is the only closing block.
 

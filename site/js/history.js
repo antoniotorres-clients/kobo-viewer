@@ -3,8 +3,9 @@
 // one that left the form stays visible. Nothing stored is changed: the submissions returned are copies.
 // Pure functions: no DOM, no network.
 import { parseForm } from './form.js';
+import { asData } from './i18n.js';
 
-export const REMOVED = { label: 'Perguntas que já não estão no formulário' };
+export const REMOVED = { label: asData`Perguntas que já não estão no formulário` };
 
 const isBlank = (v) => v === undefined || v === null || v === '';
 const last = (path) => path.slice(path.lastIndexOf('/') + 1);
@@ -121,7 +122,7 @@ function addOldOptions(now, earlier, values) {
       if (list.some((c) => c.name === code)) continue;
       const option = earlier.flatMap((f) => f.items.filter((o) => o.id === x.id && o.q)
         .flatMap((o) => (f.form.choices[o.q.list] || []).filter((c) => c.name === code)))[0];
-      if (option) list.push({ name: code, label: list.some((c) => c.label === option.label) ? `${option.label} (opção antiga)` : option.label });
+      if (option) list.push({ name: code, label: list.some((c) => c.label === option.label) ? asData`${option.label} (opção antiga)` : option.label });
     }
   }
 }

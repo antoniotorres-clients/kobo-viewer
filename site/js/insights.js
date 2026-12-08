@@ -7,6 +7,7 @@ import { closeSettings, openSettings } from './settings.js';
 import { fingerprint, projectContext, readReport, reportStep, REPORT_CRITERIA, REPORT_SCHEMA, REPORT_TASK, surveyData } from './report.js';
 import { nextShown, sentLink, showNext } from './sent.js';
 import { initOpenAnswers, openRequest, renderOpenAnswers } from './open-answers.js';
+import { LOCALE, tx } from './i18n.js';
 
 const view = { uid: null, form: null, subs: [], busy: false };
 const safe = (fn, fallback = null) => { try { return fn(); } catch { return fallback; } };
@@ -29,9 +30,9 @@ const timeName = (provider, button) => `kc.time.${provider}.${button.id}`; // ho
 function showKey() {
   const name = $('#aiProvider').value;
   $('#aiKey').value = '';
-  $('#aiKey').placeholder = getKey(name) ? 'Chave guardada neste navegador' : '';
+  $('#aiKey').placeholder = getKey(name) ? tx`Chave guardada neste navegador` : '';
   $('#aiRemember').checked = !!safe(() => localStorage.getItem(keyName(name)));
-  $('#aiUsing').textContent = `Fornecedor: ${PROVIDERS[name].label}`;
+  $('#aiUsing').textContent = tx`Fornecedor: ${PROVIDERS[name].label}`;
 }
 
 // Keeps the key typed in the settings, or the one already there, as "Lembrar" says. Returns whether there is one.
@@ -58,8 +59,8 @@ function showSpent() {
   const spent = getSaved(SPENT);
   $('#costProject').textContent = view.uid ? showCost(spent?.projects?.[view.uid] ?? 0) : '–';
   $('#costTotal').textContent = showCost(totalCost(spent));
-  const from = spent ? `desde ${new Date(spent.since).toLocaleDateString('pt-PT')}` : 'a contar da próxima análise';
-  $('#costNote').textContent = `Estimativa em dólares, ${from}, neste navegador. O valor certo está na tua conta do fornecedor.`;
+  const from = spent ? tx`desde ${new Date(spent.since).toLocaleDateString(LOCALE)}` : tx`a contar da próxima análise`;
+  $('#costNote').textContent = tx`Estimativa em dólares, ${from}, neste navegador. O valor certo está na tua conta do fornecedor.`;
 }
 
 const duration = (ms) => {
@@ -77,7 +78,7 @@ function showProgress(button, reading, last) {
   step.setAttribute('role', 'status'); // read aloud when the step changes, unlike the clock
   box.append(step, time);
   button.parentElement.after(box);
-  const tick = () => { time.textContent = `${duration(Date.now() - started)} · ${last ? `a última demorou ${duration(last)}` : 'pode demorar alguns minutos'}`; };
+  const tick = () => { time.textContent = `${duration(Date.now() - started)} · ${last ? tx`a última demorou ${duration(last)}` : tx`pode demorar alguns minutos`}`; };
   tick();
   const clock = setInterval(tick, 1000);
   return {
@@ -94,7 +95,7 @@ async function run({ name, button, error, request, reading, step, read, draw }) 
   const key = getKey(provider);
   if (!key) {
     openSettings('#aiKey');
-    toast('Cola primeiro a chave da API.');
+    toast(tx`Cola primeiro a chave da API.`);
     return;
   }
   const { uid } = view;
@@ -111,17 +112,17 @@ async function run({ name, button, error, request, reading, step, read, draw }) 
   const buttons = [$('#aiRun'), $('#openRun')];
   view.busy = true;
   for (const b of buttons) b.disabled = true;
-  button.textContent = 'A analisar…';
+  button.textContent = tx`A analisar…`;
   error.hidden = true;
   const progress = showProgress(button, reading, getSaved(timeName(provider, button)));
   try {
     const result = read(await ask(provider, key, request, (text) => progress.say(step(text) ?? reading), charge));
-    if (!result) throw new Error('A resposta da IA não trouxe uma análise utilizável. Tenta de novo.');
+    if (!result) throw new Error(tx`A resposta da IA não trouxe uma análise utilizável. Tenta de novo.`);
     const kept = { ...result, provider: PROVIDERS[provider].label, at: new Date().toISOString(), cost, model, sent: describeRequest(provider, request) };
     results.set(name, kept);
     save(timeName(provider, button), progress.elapsed());
     // The request can be long. Without space for it, the analysis is kept alone.
-    if (!save(name, kept) && !save(name, { ...kept, sent: undefined })) toast('O navegador não tem espaço para guardar a análise. Fica visível até fechares a página.');
+    if (!save(name, kept) && !save(name, { ...kept, sent: undefined })) toast(tx`O navegador não tem espaço para guardar a análise. Fica visível até fechares a página.`);
   } catch (err) {
     if (view.uid === uid) {
       error.textContent = err.message;
@@ -144,7 +145,7 @@ function runGeneral() {
   const data = surveyData(view.subs, view.form);
   const count = view.subs.length;
   run({ name: reportName(view.uid), button: $('#aiRun'), error: $('#aiError'), draw: drawReport,
-    request: generalRequest(data), reading: 'A IA está a ler os resultados', step: reportStep,
+    request: generalRequest(data), reading: tx`A IA está a ler os resultados`, step: reportStep,
     read: (reply) => { const r = readReport(reply, data); return r && { ...r, count, data: fingerprint(data.text) }; } });
 }
 
@@ -160,18 +161,18 @@ export function rich(tag, cls, parts) {
 }
 
 export function quote({ text, n }) {
-  const node = el('blockquote', null, `«${text}»`);
-  if (n > 1) node.append(el('small', null, ` (${NF.format(n)} respostas)`));
+  const node = el('blockquote', null, tx`«${text}»`);
+  if (n > 1) node.append(el('small', null, tx` (${NF.format(n)} respostas)`));
   return node;
 }
 
 // now, data: the count and the fingerprint of today's data. Older analyses have no fingerprint.
 // Returns the parts of a note. What it cost is not for who reads the PDF report (print.js).
 export const madeBy = (r, now, data, unit) => [
-  `Feita a ${new Date(r.at).toLocaleDateString('pt-PT')} por ${r.provider}, com ${NF.format(r.count)} ${unit}.`,
-  el('span', 'noprint', typeof r.cost === 'number' ? ` Custo estimado: ${showCost(r.cost)}.` : ''),
-  now !== r.count ? ` Há agora ${NF.format(now)}: convém repetir a análise.`
-    : r.data && r.data !== data ? ' Os dados mudaram desde então: convém repetir a análise.' : '',
+  tx`Feita a ${new Date(r.at).toLocaleDateString(LOCALE)} por ${r.provider}, com ${NF.format(r.count)} ${unit}.`,
+  el('span', 'noprint', typeof r.cost === 'number' ? tx` Custo estimado: ${showCost(r.cost)}.` : ''),
+  now !== r.count ? tx` Há agora ${NF.format(now)}: convém repetir a análise.`
+    : r.data && r.data !== data ? tx` Os dados mudaram desde então: convém repetir a análise.` : '',
 ];
 
 function drawReport() {
@@ -183,12 +184,12 @@ function drawReport() {
   const main = el('div', 'main-message');
   main.append(rich('p', 'headline', r.headline), rich('p', null, r.summary));
   host.append(main);
-  if (r.sample?.length) host.append(el('h4', null, 'Base da análise'), rich('p', null, r.sample)); // not in analyses before 2026-12-07
-  host.append(el('h4', null, 'Principais conclusões'));
+  if (r.sample?.length) host.append(el('h4', null, tx`Base da análise`), rich('p', null, r.sample)); // not in analyses before 2026-12-07
+  host.append(el('h4', null, tx`Principais conclusões`));
   for (const f of r.findings) {
     const box = el('div', 'finding');
     const meaning = rich('p', 'meaning', f.meaning);
-    meaning.prepend(el('b', null, 'Para o projeto: '));
+    meaning.prepend(el('b', null, tx`Para o projeto: `));
     box.append(rich('h5', null, f.title), rich('p', null, f.text), ...f.quotes.map(quote), meaning);
     host.append(box);
   }
@@ -199,16 +200,16 @@ function drawReport() {
       item.append(rich('b', null, a.action), el('br'), rich('span', null, a.reason));
       list.append(item);
     }
-    host.append(el('h4', null, 'O que fazer'), list);
+    host.append(el('h4', null, tx`O que fazer`), list);
   }
   if (r.limits.length) {
     const list = el('ul');
     list.append(...r.limits.map((l) => rich('li', null, l)));
-    host.append(el('h4', null, 'Cuidados na leitura'), list);
+    host.append(el('h4', null, tx`Cuidados na leitura`), list);
   }
   const note = el('p', 'note');
-  note.append(...madeBy(r, view.subs.length, r.data && fingerprint(surveyData(view.subs, view.form).text), 'submissões'), el('span', 'noprint', ' Passa o rato num número para ver de onde vem.'),
-    ' Os números a vermelho foram escritos pela IA. A interpretação é da IA e convém confirmá-la antes de decidir.');
+  note.append(...madeBy(r, view.subs.length, r.data && fingerprint(surveyData(view.subs, view.form).text), tx`submissões`), el('span', 'noprint', tx` Passa o rato num número para ver de onde vem.`),
+    tx` Os números a vermelho foram escritos pela IA. A interpretação é da IA e convém confirmá-la antes de decidir.`);
   host.append(note, sentLink('general', r));
 }
 
@@ -251,9 +252,9 @@ export function initInsights() {
   $('#aiRemember').addEventListener('change', saveKey);
   $('#aiForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!saveKey()) { $('#aiKey').focus(); toast('Cola primeiro a chave da API.'); return; }
+    if (!saveKey()) { $('#aiKey').focus(); toast(tx`Cola primeiro a chave da API.`); return; }
     closeSettings();
-    toast('Chave guardada neste navegador.');
+    toast(tx`Chave guardada neste navegador.`);
   });
   $('#settings').addEventListener('close', saveKey); // also keeps a key typed without pressing the button
   $('#aiChange').addEventListener('click', () => openSettings('#aiProvider'));

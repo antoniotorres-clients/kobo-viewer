@@ -3,6 +3,7 @@
 // request.
 import { el } from './charts.js';
 import { limitStyle, MAX_TILE_ZOOM } from './geo.js';
+import { tx } from './i18n.js';
 
 const LIBRARY = '../vendor/maplibre-gl/maplibre-gl.mjs';
 const STREETS = 'https://tiles.openfreemap.org/styles/positron';
@@ -19,13 +20,13 @@ const CREDITS = {
 };
 
 const LOCALE = {
-  'NavigationControl.ZoomIn': 'Aproximar',
-  'NavigationControl.ZoomOut': 'Afastar',
-  'Popup.Close': 'Fechar',
-  'Map.Title': 'Mapa',
-  'CooperativeGesturesHandler.WindowsHelpText': 'Usa Ctrl + roda do rato para aproximar o mapa',
-  'CooperativeGesturesHandler.MacHelpText': 'Usa ⌘ + deslocamento para aproximar o mapa',
-  'CooperativeGesturesHandler.MobileHelpText': 'Usa dois dedos para mover o mapa',
+  'NavigationControl.ZoomIn': tx`Aproximar`,
+  'NavigationControl.ZoomOut': tx`Afastar`,
+  'Popup.Close': tx`Fechar`,
+  'Map.Title': tx`Mapa`,
+  'CooperativeGesturesHandler.WindowsHelpText': tx`Usa Ctrl + roda do rato para aproximar o mapa`,
+  'CooperativeGesturesHandler.MacHelpText': tx`Usa ⌘ + deslocamento para aproximar o mapa`,
+  'CooperativeGesturesHandler.MobileHelpText': tx`Usa dois dedos para mover o mapa`,
 };
 
 let library = null;
@@ -87,7 +88,7 @@ export async function createMap(host, { points, base, describe, onNotice }) {
     const mine = ++turn;
     onNotice('');
     let style = EMPTY;
-    try { style = await background(next); } catch { if (mine === turn) onNotice('O fundo do mapa não está disponível. Os pontos mantêm a posição.'); }
+    try { style = await background(next); } catch { if (mine === turn) onNotice(tx`O fundo do mapa não está disponível. Os pontos mantêm a posição.`); }
     if (mine !== turn) return;
     credits.textContent = '';
     if (style !== EMPTY) for (const [text, href] of CREDITS[next]) {
@@ -100,7 +101,7 @@ export async function createMap(host, { points, base, describe, onNotice }) {
     map.setStyle(withPoints(style), { diff: false });
   }
 
-  map.on('error', (e) => { if (e.sourceId && e.sourceId !== 'submissions') onNotice('Parte do fundo do mapa não carregou. Os pontos mantêm a posição.'); });
+  map.on('error', (e) => { if (e.sourceId && e.sourceId !== 'submissions') onNotice(tx`Parte do fundo do mapa não carregou. Os pontos mantêm a posição.`); });
   map.on('click', 'submissions', (e) => {
     const p = current[e.features[0].properties.i];
     const box = el('div', 'mappop');

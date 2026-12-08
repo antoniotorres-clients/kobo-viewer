@@ -3,6 +3,7 @@
 import { dayOf } from './analysis.js';
 import { listsPeople, namesSomeone } from './anonymise.js';
 import { answerOf } from './export.js';
+import { LANG, tx } from './i18n.js';
 
 // Categorical order checked for colour-blind separation, all pairs, on white.
 export const POINT_COLORS = ['#de791c', '#2a6fb0', '#a8327a', '#2f9e6e'];
@@ -62,14 +63,14 @@ export function colourPoints(points, question, choices = []) {
   const blank = answers.filter((a) => a === null).length;
   const colors = new Map(top.map(([name], i) => [name, POINT_COLORS[i]]));
   const legend = top.map(([name, n], i) => ({ label: labels.get(name) ?? name, color: POINT_COLORS[i], n }));
-  if (rest) legend.push({ label: 'Outras', color: OTHER_COLOR, n: rest });
-  if (question && blank) legend.push({ label: 'Sem resposta', color: BLANK_COLOR, n: blank });
+  if (rest) legend.push({ label: tx`Outras`, color: OTHER_COLOR, n: rest });
+  if (question && blank) legend.push({ label: tx`Sem resposta`, color: BLANK_COLOR, n: blank });
   return {
     legend,
     points: points.map((p, i) => ({
       lat: p.lat, lon: p.lon, day: p.day,
       color: !question ? POINT_COLORS[0] : answers[i] === null ? BLANK_COLOR : colors.get(answers[i]) ?? OTHER_COLOR,
-      answer: !question ? null : answers[i] === null ? 'Sem resposta' : labels.get(answers[i]) ?? answers[i],
+      answer: !question ? null : answers[i] === null ? tx`Sem resposta` : labels.get(answers[i]) ?? answers[i],
     })),
   };
 }
@@ -106,6 +107,6 @@ export function pointsGeoJSON(points, form) {
 export function limitStyle(style) {
   const sources = Object.fromEntries(Object.entries(style.sources).map(([id, s]) =>
     [id, { ...s, maxzoom: Math.min(s.maxzoom ?? MAX_TILE_ZOOM, MAX_TILE_ZOOM) }]));
-  const layers = JSON.parse(JSON.stringify(style.layers).replaceAll('["get","name_en"]', '["get","name:pt"]'));
+  const layers = JSON.parse(JSON.stringify(style.layers).replaceAll('["get","name_en"]', `["get","name:${LANG}"]`));
   return { ...style, sources, layers };
 }

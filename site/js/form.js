@@ -1,6 +1,7 @@
 // Reads a KoboToolbox form definition (asset.content) into a flat list of questions.
 // Pure functions: no DOM, no network.
 import { mentions } from './analysis.js';
+import { asData, tx } from './i18n.js';
 
 const GROUP_OPEN = new Set(['begin_group', 'begin repeat', 'begin_repeat', 'begin group']);
 const GROUP_CLOSE = new Set(['end_group', 'end repeat', 'end_repeat', 'end group']);
@@ -37,10 +38,14 @@ const innerRepeat = (stack) => stack.findLast((g) => g.repeat)?.node ?? null;
 
 // Lists that depend on another answer can use one code for two options (1 = Kalunda, 1 = Mbwela). The
 // answers cannot be told apart by code, so the option shows both labels instead of only the last.
+function either(labels) {
+  const some = labels.slice(0, 3).reduce((a, b) => asData`${a} ou ${b}`);
+  return labels.length > 3 ? asData`${some} ou outra` : some;
+}
 function uniqueChoices(list) {
   const labels = new Map();
   for (const c of list) labels.set(c.name, (labels.get(c.name) ?? new Set()).add(c.label));
-  return [...labels].map(([name, all]) => ({ name, label: [...all].slice(0, 3).join(' ou ') + (all.size > 3 ? ' ou outra' : '') }));
+  return [...labels].map(([name, all]) => ({ name, label: either([...all]) }));
 }
 
 // A matrix asks the same columns about each item of a list. Kobo stores each item as a group:
@@ -158,7 +163,7 @@ export function parseForm(asset, lang = 0) {
     add({ path, name, type, list, label: fill(labelOf(row.label, name, lang)) }, row);
   }
   return {
-    name: asset?.name || 'Formulário sem nome',
+    name: asset?.name || tx`Formulário sem nome`,
     languages: Array.isArray(content.translations) ? content.translations : [],
     questions, repeats, choices, meta, logic, sections, notes, paths, consent: consentQuestion(questions, conditions),
   };

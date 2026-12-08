@@ -2,6 +2,7 @@
 // print window saves it as PDF. Only clones are changed, and nothing is requested from any server or AI.
 import { $, $$, el } from './charts.js';
 import { OVERVIEW } from './project-view.js';
+import { LOCALE, tx } from './i18n.js';
 
 const chosen = new Map(); // ticks by section, kept while the same survey is open
 let source = null;        // { uid, title, mapImage }; title: the whole name, for the file
@@ -23,11 +24,11 @@ function parts() {
     { key: 'collection', label: heading('#collection'), build: () => clone('#collection') },
     themes.length && { key: 'questions', label: heading('#questions'), children: themes, build: () => [el('h2', 'ptitle', heading('#questions'))] },
     shown('#members') && { key: 'members', label: heading('#members'), build: () => clone('#members') },
-    shown('#crosstabs') && shown('#crossResult') && { key: 'crosstabs', label: heading('#crosstabs'), note: 'o que está escolhido na página', build: crossCopy },
-    shown('#map') && shown('#mapPanel') && { key: 'map', label: heading('#map'), note: 'mostra a localização das entrevistas', off: true, build: mapCopy },
-    shown('#ai') && $('#aiReport').hasChildNodes() && { key: 'report', label: 'Análise com IA: análise geral', build: () => aiCopy('Análise com IA', '#aiReport') },
-    shown('#ai') && shown('#openPart') && $('#openResult').hasChildNodes() && { key: 'answers', label: 'Análise com IA: respostas abertas', note: 'a pergunta escolhida na página',
-      build: () => aiCopy(`Respostas abertas: ${optionText('#openQuestion').replace(/ \([^()]*\)$/, '')}`, '#openResult') },
+    shown('#crosstabs') && shown('#crossResult') && { key: 'crosstabs', label: heading('#crosstabs'), note: tx`o que está escolhido na página`, build: crossCopy },
+    shown('#map') && shown('#mapPanel') && { key: 'map', label: heading('#map'), note: tx`mostra a localização das entrevistas`, off: true, build: mapCopy },
+    shown('#ai') && $('#aiReport').hasChildNodes() && { key: 'report', label: tx`Análise com IA: análise geral`, build: () => aiCopy(tx`Análise com IA`, '#aiReport') },
+    shown('#ai') && shown('#openPart') && $('#openResult').hasChildNodes() && { key: 'answers', label: tx`Análise com IA: respostas abertas`, note: tx`a pergunta escolhida na página`,
+      build: () => aiCopy(tx`Respostas abertas: ${optionText('#openQuestion').replace(/ \([^()]*\)$/, '')}`, '#openResult') },
     { key: 'quality', label: heading('#quality'), build: () => clone('#quality') },
     { key: 'copy', label: heading('#copy'), off: true, build: () => clone('#copy') },
   ].filter(Boolean);
@@ -56,7 +57,7 @@ function themeCopy(group) {
 // The lists used to choose the two questions are not printed, so their names go in the text.
 function crossCopy() {
   const copy = $('#crosstabs').cloneNode(true);
-  copy.querySelector('.shead p').textContent = `«${optionText('#crossAnswer')}» por «${optionText('#crossGroup')}»`;
+  copy.querySelector('.shead p').textContent = tx`«${optionText('#crossAnswer')}» por «${optionText('#crossGroup')}»`;
   return [copy];
 }
 
@@ -68,7 +69,7 @@ async function mapCopy() {
   await image.decode();
   const colour = $('#mapColour').value;
   copy.querySelector('#mapCanvas').replaceWith(image, ...[...copy.querySelectorAll('.mapcredits')].map((c) => el('p', 'pcredits', c.textContent)),
-    ...(colour ? [el('p', 'note', `Cor dos pontos: ${optionText('#mapColour')}`)] : []));
+    ...(colour ? [el('p', 'note', tx`Cor dos pontos: ${optionText('#mapColour')}`)] : []));
   return [copy];
 }
 
@@ -101,7 +102,7 @@ async function printReport(list) {
   const out = el('div', 'printout');
   const head = el('header');
   head.append($('#heroProject').cloneNode(true), el('h1', null, $('#heroTitle').textContent), $('#heroMeta').cloneNode(true),
-    el('p', null, `${$('#heroNum').textContent} ${$('#heroLbl').textContent}, ${$('#heroSub').textContent}. Relatório de ${new Date().toLocaleDateString('pt-PT')}.`));
+    el('p', null, tx`${$('#heroNum').textContent} ${$('#heroLbl').textContent}, ${$('#heroSub').textContent}. Relatório de ${new Date().toLocaleDateString(LOCALE)}.`));
   out.append(head);
   for (const part of list) out.append(...await part.build());
   if (source.uid !== uid) return; // another survey was opened while the map was drawn
@@ -109,7 +110,7 @@ async function printReport(list) {
   document.body.append(out);
   document.body.classList.add('reporting');
   pageTitle = document.title;
-  document.title = `${title} - relatório`; // the name suggested for the file
+  document.title = tx`${title} - relatório`; // the name suggested for the file
   window.print();
 }
 
@@ -174,7 +175,7 @@ export function initReport() {
       $('#print').close();
     } catch {
       clear();
-      $('#printError').textContent = 'Não foi possível preparar o relatório. Se escolheste o mapa, espera que acabe de carregar ou tira-o da lista.';
+      $('#printError').textContent = tx`Não foi possível preparar o relatório. Se escolheste o mapa, espera que acabe de carregar ou tira-o da lista.`;
       $('#printError').hidden = false;
     } finally {
       $('#printRun').disabled = false;

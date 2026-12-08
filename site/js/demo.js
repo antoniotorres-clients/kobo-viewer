@@ -12,6 +12,7 @@ import { formNames, mergePull } from './merge.js';
 import { setView } from './project-view.js';
 import * as db from './store.js';
 import { drawFlight } from './tour.js';
+import { tx } from './i18n.js';
 
 const CONTACT = ['atorresferreira', 'gmail.com'].join('@'); // joined here, so that simple address collectors miss it
 const RELAY = 'https://demo.invalid'; // a name that can never exist
@@ -105,10 +106,10 @@ export async function prepareDemo() {
   localStorage.setItem('kc.ai.anthropic', 'demo');
   localStorage.setItem('kc.project', HOUSEHOLDS);
   setView('project');
-  PROVIDERS.anthropic.label = 'um exemplo já escrito, sem IA'; // "Feita a ... por"
+  PROVIDERS.anthropic.label = tx`um exemplo já escrito, sem IA`; // "Feita a ... por"
   document.body.classList.add('demo');
   document.body.prepend(bar());
-  $('footer .wrap').append(contact('Queres usar isto no teu trabalho?'));
+  $('footer .wrap').append(contact(tx`Queres usar isto no teu trabalho?`));
 }
 
 function contact(text) {
@@ -128,9 +129,9 @@ function button(cls, text, run) {
 
 function bar() {
   const inside = el('div', 'wrap');
-  inside.append(el('span', null, 'Demonstração com dados fictícios'), button('textbtn', 'Repetir visita', startVisit), button('textbtn', 'Sair', () => location.reload()));
+  inside.append(el('span', null, tx`Demonstração com dados fictícios`), button('textbtn', tx`Repetir visita`, startVisit), button('textbtn', tx`Sair`, () => location.reload()));
   const box = el('aside', 'demobar');
-  box.setAttribute('aria-label', 'Demonstração');
+  box.setAttribute('aria-label', tx`Demonstração`);
   box.append(inside);
   return box;
 }
@@ -151,11 +152,11 @@ export function walk() {
   dot.animate(points.map((p) => ({ transform: `translate(${p.x}px, ${p.y}px)` })), { duration: WALK - 200, fill: 'both' });
   $$('.land g', gate).forEach((station, i) => {
     const p = new DOMPoint(0, 0).matrixTransform(station.getScreenCTM());
-    const name = el('span', 'station', ['Agregados', 'Grupos', 'Flora', 'Fauna'][i]);
+    const name = el('span', 'station', [tx`Agregados`, tx`Grupos`, tx`Flora`, tx`Fauna`][i]);
     Object.assign(name.style, { left: `${p.x}px`, top: `${p.y}px`, animationDelay: `${((WALK - 200) * points.filter((x) => x.x < p.x).length) / points.length}ms` });
     gate.append(name);
   });
-  const note = el('p', 'walknote', 'A trazer os dados do campo…');
+  const note = el('p', 'walknote', tx`A trazer os dados do campo…`);
   note.setAttribute('role', 'status');
   $('.gatebox', gate).append(note);
   return WALK;
@@ -169,21 +170,21 @@ const choose = (select, value) => () => {
 };
 // at: what is lit. view: the tab it is in. before: what to set up on the page. act: something to try before going on.
 const STOPS = [
-  { view: 'project', at: '#projectView', title: 'Um estudo inteiro, numa página',
-    text: 'Imagina uma barragem num vale com seis aldeias. As equipas recolhem respostas no telemóvel, mesmo sem rede, com o KoboToolbox. Aqui, tudo se junta: entrevistas, sessões de grupo e registos de natureza.' },
-  { view: 'survey', at: '#surveyView .findings', title: 'As conclusões aparecem sozinhas',
-    text: 'Sem fórmulas nem configuração. A página lê o formulário, faz as contas e destaca o que sobressai. Cada resultado mostra quantas respostas tem por trás.' },
-  { view: 'survey', at: '#crosstabs .card', title: 'Diferença real ou acaso?', before: () => { choose('#crossAnswer', SHORTAGE)(); choose('#crossGroup', VILLAGE)(); },
-    text: 'Onde falta a água no verão? Cruzas duas perguntas e o teste estatístico vem feito e explicado. Aqui, a resposta muda de aldeia para aldeia.' },
-  { view: 'survey', at: '#mapCanvas', title: 'E no mapa, salta à vista', before: choose('#mapColour', SHORTAGE),
-    text: 'A mesma pergunta, casa a casa. A azul, a água nunca falta: é junto ao rio. A laranja, falta várias semanas: é na serra. Os pontos podem seguir para o ArcGIS.' },
-  { view: 'survey', at: '#ai .card', title: 'Pede uma leitura à IA', act: { label: 'Analisar inquérito', press: '#aiRun', shows: '#aiReport.report' },
-    text: 'A IA interpreta, mas os números são sempre os da página. Só trabalha quando pedes, e podes ver tudo o que lhe é enviado. Nesta demonstração a resposta já está escrita e nada sai daqui.',
-    after: 'Conclusões, citações e o que fazer a seguir. Cada número vem dos dados, e podes ver de onde. Percorre a página para leres o resto.' },
-  { view: 'survey', at: '#quality .g', title: 'Os erros veem-se a tempo',
-    text: 'Entrevistas repetidas ou demasiado curtas, valores estranhos, casas sem GPS: a página avisa enquanto a equipa ainda está no terreno. Nunca altera nem apaga uma resposta.' },
-  { view: 'survey', at: '#export .exp', title: 'Leva tudo contigo', last: true,
-    text: 'Relatório em PDF, Excel com gráficos editáveis, mapa e cópia de segurança, com um clique. Agora é contigo: mexe em tudo, aqui não estragas nada.' },
+  { view: 'project', at: '#projectView', title: tx`Um estudo inteiro, numa página`,
+    text: tx`Imagina uma barragem num vale com seis aldeias. As equipas recolhem respostas no telemóvel, mesmo sem rede, com o KoboToolbox. Aqui, tudo se junta: entrevistas, sessões de grupo e registos de natureza.` },
+  { view: 'survey', at: '#surveyView .findings', title: tx`As conclusões aparecem sozinhas`,
+    text: tx`Sem fórmulas nem configuração. A página lê o formulário, faz as contas e destaca o que sobressai. Cada resultado mostra quantas respostas tem por trás.` },
+  { view: 'survey', at: '#crosstabs .card', title: tx`Diferença real ou acaso?`, before: () => { choose('#crossAnswer', SHORTAGE)(); choose('#crossGroup', VILLAGE)(); },
+    text: tx`Onde falta a água no verão? Cruzas duas perguntas e o teste estatístico vem feito e explicado. Aqui, a resposta muda de aldeia para aldeia.` },
+  { view: 'survey', at: '#mapCanvas', title: tx`E no mapa, salta à vista`, before: choose('#mapColour', SHORTAGE),
+    text: tx`A mesma pergunta, casa a casa. A azul, a água nunca falta: é junto ao rio. A laranja, falta várias semanas: é na serra. Os pontos podem seguir para o ArcGIS.` },
+  { view: 'survey', at: '#ai .card', title: tx`Pede uma leitura à IA`, act: { label: tx`Analisar inquérito`, press: '#aiRun', shows: '#aiReport.report' },
+    text: tx`A IA interpreta, mas os números são sempre os da página. Só trabalha quando pedes, e podes ver tudo o que lhe é enviado. Nesta demonstração a resposta já está escrita e nada sai daqui.`,
+    after: tx`Conclusões, citações e o que fazer a seguir. Cada número vem dos dados, e podes ver de onde. Percorre a página para leres o resto.` },
+  { view: 'survey', at: '#quality .g', title: tx`Os erros veem-se a tempo`,
+    text: tx`Entrevistas repetidas ou demasiado curtas, valores estranhos, casas sem GPS: a página avisa enquanto a equipa ainda está no terreno. Nunca altera nem apaga uma resposta.` },
+  { view: 'survey', at: '#export .exp', title: tx`Leva tudo contigo`, last: true,
+    text: tx`Relatório em PDF, Excel com gráficos editáveis, mapa e cópia de segurança, com um clique. Agora é contigo: mexe em tudo, aqui não estragas nada.` },
 ];
 const GAP = 22; // between the lit area and the card, where the dot rests
 const visit = { step: 0, at: null, acted: false, turn: 0 };
@@ -218,11 +219,11 @@ function write() {
   const { title, text, after, act, last } = STOPS[visit.step];
   $('#visitTitle').textContent = title;
   $('#visitText').textContent = (visit.acted && after) || text;
-  $('#visitCount').textContent = `${visit.step + 1} de ${STOPS.length}`;
+  $('#visitCount').textContent = tx`${visit.step + 1} de ${STOPS.length}`;
   $('#visit .democontact').hidden = !last;
   $('#visitBack').hidden = !visit.step;
   $('#visitSkip').hidden = !!last;
-  $('#visitNext').textContent = last ? 'Explorar' : act && !visit.acted ? act.label : 'Seguinte';
+  $('#visitNext').textContent = last ? tx`Explorar` : act && !visit.acted ? act.label : tx`Seguinte`;
 }
 
 async function show(step) {
@@ -246,7 +247,7 @@ async function next() {
   if (!act || visit.acted) { show(visit.step + 1); return; }
   const turn = visit.turn;
   $('#visitNext').disabled = true;
-  $('#visitNext').textContent = 'A analisar…';
+  $('#visitNext').textContent = tx`A analisar…`;
   $(act.press).click();
   $(act.press).scrollIntoView({ block: 'center', behavior: 'instant' });
   await until(() => $(act.shows) || turn !== visit.turn, 20000);
@@ -266,10 +267,10 @@ function build() {
   const named = (node, id) => Object.assign(node, { id });
   const words = el('div');
   words.setAttribute('aria-live', 'polite');
-  words.append(named(el('h2'), 'visitTitle'), named(el('p'), 'visitText'), contact('Gostavas de o usar?'));
+  words.append(named(el('h2'), 'visitTitle'), named(el('p'), 'visitText'), contact(tx`Gostavas de o usar?`));
   const foot = el('div', 'tourfoot');
-  foot.append(named(el('span'), 'visitCount'), named(button('textbtn', 'Saltar', () => dialog.close()), 'visitSkip'),
-    named(button('textbtn', 'Anterior', () => show(visit.step - 1)), 'visitBack'), named(button('btn primary', 'Seguinte', next), 'visitNext'));
+  foot.append(named(el('span'), 'visitCount'), named(button('textbtn', tx`Saltar`, () => dialog.close()), 'visitSkip'),
+    named(button('textbtn', tx`Anterior`, () => show(visit.step - 1)), 'visitBack'), named(button('btn primary', tx`Seguinte`, next), 'visitNext'));
   card.append(words, foot);
   dialog.append(el('div', 'lit'), trail, rings, card);
   dialog.addEventListener('keydown', (e) => {

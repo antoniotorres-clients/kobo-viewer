@@ -5,12 +5,13 @@ import { analyse, analyseRepeats, dayOf } from './analysis.js';
 import { bySection } from './findings.js';
 import { sectionTitle } from './form.js';
 import { isOwnField } from './merge.js';
+import { CSV, LOCALE, tx } from './i18n.js';
 
 const isBlank = (v) => v === undefined || v === null || v === '';
 const last = (path) => path.slice(path.lastIndexOf('/') + 1);
 const SEPARATOR = ' | '; // between the options of a multiple choice: labels can have commas and semicolons
 const NUMERIC = new Set(['integer', 'decimal', 'range']);
-const GPS = ['latitude', 'longitude', 'altitude', 'precisão'];
+const GPS = ['latitude', 'longitude', 'altitude', tx`precisão`];
 
 /* ---------- one answer ---------- */
 // "2026-04-01T10:00:00.000+01:00" is shown with the time on the device.
@@ -47,7 +48,7 @@ function otherColumns(rows, form, names, questions) {
   const extra = new Set(rows.flatMap((r) => Object.keys(r ?? {}).filter((k) => !known.has(k) && !isBlank(r[k]) && !isOwnField(k, names))));
   return [...extra].map((path) => {
     const of = path.endsWith('_other') && questions.find((q) => q.path === path.slice(0, -6));
-    return { label: of ? `${of.label} (outro)` : last(path), path, cells: rows.map((r) => answerOf(r?.[path], { type: 'text' }, {})) };
+    return { label: of ? tx`${of.label} (outro)` : last(path), path, cells: rows.map((r) => answerOf(r?.[path], { type: 'text' }, {})) };
   });
 }
 
@@ -84,12 +85,12 @@ function submissionColumns(subs, form, names, alerts) {
   for (const a of alerts) titles.set(a.id, [...(titles.get(a.id) ?? []), a.title]);
   const column = (label, value) => ({ label, path: label, cells: subs.map(value) });
   return [
-    column('Código', (s) => s._id ?? null),
-    ...(form.meta.start ? [column('Início', (s) => moment(s[form.meta.start]))] : []),
-    ...(form.meta.end ? [column('Fim', (s) => moment(s[form.meta.end]))] : []),
-    column('Recebida no KoboToolbox (UTC)', (s) => moment(s._submission_time)),
-    column('Conta', (s) => s._submitted_by ?? null),
-    column('Alertas de qualidade', (s) => titles.get(s._id)?.join(SEPARATOR) ?? null),
+    column(tx`Código`, (s) => s._id ?? null),
+    ...(form.meta.start ? [column(tx`Início`, (s) => moment(s[form.meta.start]))] : []),
+    ...(form.meta.end ? [column(tx`Fim`, (s) => moment(s[form.meta.end]))] : []),
+    column(tx`Recebida no KoboToolbox (UTC)`, (s) => moment(s._submission_time)),
+    column(tx`Conta`, (s) => s._submitted_by ?? null),
+    column(tx`Alertas de qualidade`, (s) => titles.get(s._id)?.join(SEPARATOR) ?? null),
     ...ownColumns(subs, form.questions.filter((q) => !q.inRepeat), form, names),
   ];
 }
@@ -97,16 +98,17 @@ function submissionColumns(subs, form, names, alerts) {
 export const completeTable = (subs, form, names, alerts) => toRows([...submissionColumns(subs, form, names, alerts), ...flatRepeats(subs, null, form, names)]);
 
 /* ---------- CSV ---------- */
-// For Excel in Portuguese: semicolons, decimal commas and a byte order mark, so that accents are read well.
+// For Excel in the language of the page (in Portuguese: semicolons and decimal commas), with a byte order mark, so
+// that accents are read well.
 // A text that Excel would take for a formula gets an apostrophe; "+244 923 000 000" is not one.
 function csvCell(cell) {
   if (isBlank(cell)) return '';
-  if (typeof cell === 'number') return String(cell).replace('.', ',');
+  if (typeof cell === 'number') return String(cell).replace('.', CSV[1]);
   const text = cell.date ?? String(cell);
   const safe = /^[=+\-@\t\r]/.test(text) && !/^[+-][\d\s.,]+$/.test(text) ? `'${text}` : text;
-  return /[;"\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return /["\r\n]/.test(safe) || safe.includes(CSV[0]) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
-export const csv = (rows) => `\ufeff${rows.map((r) => r.map(csvCell).join(';')).join('\r\n')}\r\n`;
+export const csv = (rows) => `\ufeff${rows.map((r) => r.map(csvCell).join(CSV[0])).join('\r\n')}\r\n`;
 
 /* ---------- Excel: data sheets ---------- */
 const asTable = (name, rows, widths) => ({ name, table: true, widths, rows: [rows[0].map((v) => ({ v, s: 'head' })), ...rows.slice(1)] });
@@ -122,8 +124,8 @@ function repeatSheet(subs, repeat, form, names) {
   const line = [];
   for (let r = repeat; r; r = r.parent) line.unshift(r);
   return asTable(sectionTitle(repeat.label), toRows([
-    { label: 'Código', path: 'Código', cells: entries.map((e) => e.id) },
-    ...line.map((r, i) => ({ label: `N.º em ${sectionTitle(r.label)}`, path: r.path, cells: entries.map((e) => e.trail[i]) })),
+    { label: tx`Código`, path: tx`Código`, cells: entries.map((e) => e.id) },
+    ...line.map((r, i) => ({ label: tx`N.º em ${sectionTitle(r.label)}`, path: r.path, cells: entries.map((e) => e.trail[i]) })),
     ...ownColumns(entries.map((e) => e.row), repeat.questions, form, names),
   ]), [12]);
 }
@@ -133,7 +135,7 @@ const ORANGE = 'DE791C';
 const BLUE = '2A6FB0';
 const ROW = 20; // pixels
 const CHART = { column: 6, width: 620 };
-const NF = new Intl.NumberFormat('pt-PT');
+const NF = new Intl.NumberFormat(LOCALE);
 
 function chartSheet({ subs, form, daily, flagged }) {
   const rows = [];
@@ -156,64 +158,64 @@ function chartSheet({ subs, form, daily, flagged }) {
   };
   const label = (v) => ({ v, s: 'wrap' });
   // total: what the percentages are of. Without it there is no such column.
-  const counts = (title, note, head, list, { kind = 'bar', total } = {}) => block(title, note, [head, 'N.º', ...(total ? ['%'] : [])],
-    list.map(([l, n]) => [label(l), n, ...(total ? [{ v: n / total, s: 'percent' }] : [])]), { kind, series: [{ column: 1, name: 'N.º', color: ORANGE }] });
+  const counts = (title, note, head, list, { kind = 'bar', total } = {}) => block(title, note, [head, tx`N.º`, ...(total ? ['%'] : [])],
+    list.map(([l, n]) => [label(l), n, ...(total ? [{ v: n / total, s: 'percent' }] : [])]), { kind, series: [{ column: 1, name: tx`N.º`, color: ORANGE }] });
 
   const questions = (items, unit) => {
     for (const { kind, question, result: r } of items) {
       if (kind === 'num') {
         const round = (x) => (x === null || x === undefined ? null : Number(x.toFixed(r.decimals + 1)));
-        block(question.label, `Número · ${NF.format(r.n)} com resposta`, ['Medida', 'Valor'], r.n ? [['Média', r.mean], ['Mediana', r.median], ['Desvio-padrão', r.sd],
-          ['Mínimo', r.min], ['1.º quartil', r.q1], ['3.º quartil', r.q3], ['Máximo', r.max]].map(([l, v]) => [l, round(v)]) : []);
+        block(question.label, tx`Número · ${NF.format(r.n)} com resposta`, [tx`Medida`, tx`Valor`], r.n ? [[tx`Média`, r.mean], [tx`Mediana`, r.median], [tx`Desvio-padrão`, r.sd],
+          [tx`Mínimo`, r.min], [tx`1.º quartil`, r.q1], [tx`3.º quartil`, r.q3], [tx`Máximo`, r.max]].map(([l, v]) => [l, round(v)]) : []);
         continue;
       }
-      const note = `${r.multiple ? 'Resposta múltipla · ' : ''}% ${unit} com resposta · ${NF.format(r.answered)} com resposta${r.blank ? `, ${NF.format(r.blank)} sem resposta ou a quem não foi feita` : ''}`;
+      const note = tx`${r.multiple ? tx`Resposta múltipla · ` : ''}% ${unit} com resposta · ${NF.format(r.answered)} com resposta${r.blank ? tx`, ${NF.format(r.blank)} sem resposta ou a quem não foi feita` : ''}`;
       const body = r.rows.toSorted((a, b) => b.n - a.n).map((x) => [label(x.label), x.n, r.answered ? { v: x.n / r.answered, s: 'percent' } : null]);
-      block(question.label, note, ['Resposta', 'N.º', '%'], body,
+      block(question.label, note, [tx`Resposta`, tx`N.º`, '%'], body,
         r.answered ? { kind: 'bar', format: '0.0%', series: [{ column: 2, name: '%', color: ORANGE }] } : null);
     }
   };
 
   const a = analyse(subs, form);
-  section('Acompanhamento da recolha');
+  section(tx`Acompanhamento da recolha`);
   counts(daily.title, daily.note, daily.head, daily.rows, { kind: 'column' });
-  if (a.summary.perPerson.length) counts('Submissões por conta', 'Contas do KoboToolbox', 'Conta', a.summary.perPerson.map((p) => [p.who, p.n]), { total: subs.length });
-  counts('Qualidade dos dados', 'Os alertas estão na lista de revisão', 'Submissões', [['Sem alertas', subs.length - flagged], ['Com alertas', flagged]], { total: subs.length });
+  if (a.summary.perPerson.length) counts(tx`Submissões por conta`, tx`Contas do KoboToolbox`, tx`Conta`, a.summary.perPerson.map((p) => [p.who, p.n]), { total: subs.length });
+  counts(tx`Qualidade dos dados`, tx`Os alertas estão na lista de revisão`, tx`Submissões`, [[tx`Sem alertas`, subs.length - flagged], [tx`Com alertas`, flagged]], { total: subs.length });
   const themes = bySection(a.items, form);
   for (const [theme, items] of themes) {
-    section(theme?.label ?? (themes.size > 1 ? 'Outras perguntas' : 'Todas as perguntas'));
-    questions(items, 'das submissões');
+    section(theme?.label ?? (themes.size > 1 ? tx`Outras perguntas` : tx`Todas as perguntas`));
+    questions(items, tx`das submissões`);
   }
   for (const g of analyseRepeats(subs, form).filter((x) => x.count)) {
     section(sectionTitle(g.repeat.label));
     if (g.pyramid?.counted) {
       const { bands, counted, excluded } = g.pyramid;
-      block('Pirâmide etária', `${NF.format(counted)} com idade e sexo${excluded ? `, ${NF.format(excluded)} sem um dos dois` : ''}`, ['Idade', 'Feminino', 'Masculino', 'Feminino (para o gráfico)'],
+      block(tx`Pirâmide etária`, tx`${NF.format(counted)} com idade e sexo${excluded ? tx`, ${NF.format(excluded)} sem um dos dois` : ''}`, [tx`Idade`, tx`Feminino`, tx`Masculino`, tx`Feminino (para o gráfico)`],
         // The bars on the left need negative values, which are shown without the sign.
         bands.map((b) => [b.label, b.female, b.male, { v: -b.female, s: 'mirror' }]),
-        { kind: 'pyramid', format: '#,##0;#,##0;', series: [{ column: 3, name: 'Feminino', color: ORANGE }, { column: 2, name: 'Masculino', color: BLUE }] });
+        { kind: 'pyramid', format: '#,##0;#,##0;', series: [{ column: 3, name: tx`Feminino`, color: ORANGE }, { column: 2, name: tx`Masculino`, color: BLUE }] });
     }
-    questions(g.items, g.pyramid ? 'das pessoas' : 'dos registos');
+    questions(g.items, g.pyramid ? tx`das pessoas` : tx`dos registos`);
   }
-  return { name: 'Gráficos', widths: [52, 12, 12, 12, 3, 3], rows, charts };
+  return { name: tx`Gráficos`, widths: [52, 12, 12, 12, 3, 3], rows, charts };
 }
 
 // daily: { title, note, head, rows: [[label, count]] }, as drawn on the page. flagged: submissions with alerts.
 export function dataSheets({ subs, form, names, alerts, daily, flagged }) {
   return [
     chartSheet({ subs, form, daily, flagged }),
-    asTable('Dados', toRows(submissionColumns(subs, form, names, alerts)), [12]),
+    asTable(tx`Dados`, toRows(submissionColumns(subs, form, names, alerts)), [12]),
     ...form.repeats.map((r) => repeatSheet(subs, r, form, names)),
   ];
 }
 
 /* ---------- review list ---------- */
-const SEVERITIES = { crit: 'Crítico', warn: 'Atenção', info: 'Informação' };
+const SEVERITIES = { crit: tx`Crítico`, warn: tx`Atenção`, info: tx`Informação` };
 
 // One row per alert, the most serious first (the order of the quality checks).
 export function reviewSheet(subs, form, alerts) {
   const byId = new Map(subs.map((s) => [s._id, s]));
-  return asTable('Lista de revisão', [['Código', 'Gravidade', 'Alerta', 'Motivo', 'Dia', 'Conta'], ...alerts.map((a) => {
+  return asTable(tx`Lista de revisão`, [[tx`Código`, tx`Gravidade`, tx`Alerta`, tx`Motivo`, tx`Dia`, tx`Conta`], ...alerts.map((a) => {
     const s = byId.get(a.id);
     return [a.id, SEVERITIES[a.severity], a.title, { v: a.detail, s: 'wrap' }, day(dayOf(s[form.meta.start]) || dayOf(s._submission_time)), s._submitted_by ?? null];
   })], [12, 13, 34, 70, 13, 22]);

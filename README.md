@@ -44,6 +44,8 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
 - A short splash shows on every load while the page starts behind it. The login screen (`site/js/gate.js`)
   is part of it and asks for a shared user and password once per browser. It is a
   deterrent, not security: the code is public and the check runs in the browser.
+- The page is in Portuguese or English, chosen under the login or in the settings (`site/js/i18n.js`). Texts are written in
+  Portuguese, as tx`...` in the code, and `site/js/en.js` has their translations; a test fails when one is missing.
 - "Ver demonstração" on the login screen opens the demo for visitors without an account (`site/js/demo.js`): the real
   page with an invented study (`demo-data.js`), hand-written replies in the place of the AI (`demo-replies.js`) and a
   guided visit. It keeps everything in memory and reaches only the map backgrounds. A reload leaves it.
@@ -69,7 +71,7 @@ node tests/mock-kobo.mjs                          # fake relay + Kobo on http://
 python -m http.server 8000 --directory site       # the page on http://localhost:8000
 ```
 
-In the page settings (gear icon, interface in Portuguese), enter `http://localhost:8787` as the relay address
+In the page settings (gear icon), enter `http://localhost:8787` as the relay address
 ("Endereço da ponte") and any token made of letters and digits. The mock serves six invented
 surveys: four deployed (one with household members and coordinates, one with a case for each quality
 check), one archived and one draft (skipped by "Sincronizar tudo", sync all).

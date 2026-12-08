@@ -1,13 +1,15 @@
 // The invented study of the demo: three surveys as the Kobo API would return them, and the replies that stand in
 // for the AI (demo-replies.js). Places, people, answers and figures are made up. The seed is fixed, so only the
 // dates change: the fieldwork always ended yesterday. Loaded only by demo.js. Pure functions: no DOM, no network.
+import './demo-en.js';
+import { asData, tx } from './i18n.js';
 
 const DAY = 86400000;
-export const PROJECT = 'DEMO - T001 Vale da Lontra';
+export const PROJECT = tx`DEMO - T001 Vale da Lontra`;
 export const HOUSEHOLDS = 'aDemoHouseholds';
 export const SHORTAGE = 'agua/falta';
 export const VILLAGE = 'local/aldeia';
-export const OPEN = { households: 'O que mudaria no projeto, e porquê?', groups: 'O que disse o grupo sobre a água da aldeia?', nature: 'Que ameaças há para a natureza neste ponto?' };
+export const OPEN = { households: tx`O que mudaria no projeto, e porquê?`, groups: tx`O que disse o grupo sobre a água da aldeia?`, nature: tx`Que ameaças há para a natureza neste ponto?` };
 
 /* ---------- chance, always the same (mulberry32) ---------- */
 function dice(seed) {
@@ -29,20 +31,20 @@ function dice(seed) {
 
 /* ---------- forms ---------- */
 const LISTS = {
-  sn: { sim: 'Sim', nao: 'Não' },
-  sexo: { f: 'Feminino', m: 'Masculino' },
-  equipa: { e1: 'Equipa 1', e2: 'Equipa 2', e3: 'Equipa 3' },
+  sn: { sim: tx`Sim`, nao: tx`Não` },
+  sexo: { f: tx`Feminino`, m: tx`Masculino` },
+  equipa: { e1: tx`Equipa 1`, e2: tx`Equipa 2`, e3: tx`Equipa 3` },
   aldeia: { ribeira: 'Ribeira Velha', moinho: 'Moinho Novo', foz: 'Foz da Lontra', penedo: 'Penedo Alto', cabeco: 'Cabeço da Moura', fonte: 'Fonte Seca' },
-  origem: { rede: 'Rede pública', furo: 'Furo ou poço próprio', fontanario: 'Fontanário', nascente: 'Nascente', cisterna: 'Camião-cisterna' },
-  falta: { nunca: 'Nunca', dias: 'Alguns dias', semanas: 'Várias semanas', verao: 'O verão inteiro' },
-  sustento: { agricultura: 'Agricultura', gado: 'Gado', emprego: 'Emprego por conta de outrem', pensao: 'Pensão', turismo: 'Turismo' },
-  culturas: { olival: 'Olival', horta: 'Horta', cereal: 'Cereal', vinha: 'Vinha', pomar: 'Pomar' },
-  beneficio: { rega: 'Água para rega', casa: 'Água em casa todo o ano', emprego: 'Emprego na obra', turismo: 'Mais turismo', outro: 'Outro' },
-  receio: { terras: 'Perder terras', chegar: 'A água não chegar à aldeia', preco: 'O preço da água subir', rio: 'Estragar o rio e os animais', nenhum: 'Nenhuma preocupação' },
-  especie: { lontra: 'Lontra', cagado: 'Cágado', garca: 'Garça-real', guardarios: 'Guarda-rios', raposa: 'Raposa', freixo: 'Freixo', loendro: 'Loendro' },
-  registo: { visto: 'Observação direta', pegadas: 'Pegadas', dejetos: 'Dejetos', canto: 'Canto' },
-  habitat: { rio: 'Leito do rio', galeria: 'Margem com árvores', charco: 'Charco', montado: 'Montado' },
-  estado: { bom: 'Bom', razoavel: 'Razoável', mau: 'Degradado' },
+  origem: { rede: tx`Rede pública`, furo: tx`Furo ou poço próprio`, fontanario: tx`Fontanário`, nascente: tx`Nascente`, cisterna: tx`Camião-cisterna` },
+  falta: { nunca: tx`Nunca`, dias: tx`Alguns dias`, semanas: tx`Várias semanas`, verao: tx`O verão inteiro` },
+  sustento: { agricultura: tx`Agricultura`, gado: tx`Gado`, emprego: tx`Emprego por conta de outrem`, pensao: tx`Pensão`, turismo: tx`Turismo` },
+  culturas: { olival: tx`Olival`, horta: tx`Horta`, cereal: tx`Cereal`, vinha: tx`Vinha`, pomar: tx`Pomar` },
+  beneficio: { rega: tx`Água para rega`, casa: tx`Água em casa todo o ano`, emprego: tx`Emprego na obra`, turismo: tx`Mais turismo`, outro: tx`Outro` },
+  receio: { terras: tx`Perder terras`, chegar: tx`A água não chegar à aldeia`, preco: tx`O preço da água subir`, rio: tx`Estragar o rio e os animais`, nenhum: tx`Nenhuma preocupação` },
+  especie: { lontra: tx`Lontra`, cagado: tx`Cágado`, garca: tx`Garça-real`, guardarios: tx`Guarda-rios`, raposa: tx`Raposa`, freixo: tx`Freixo`, loendro: tx`Loendro` },
+  registo: { visto: tx`Observação direta`, pegadas: tx`Pegadas`, dejetos: tx`Dejetos`, canto: tx`Canto` },
+  habitat: { rio: tx`Leito do rio`, galeria: tx`Margem com árvores`, charco: tx`Charco`, montado: tx`Montado` },
+  estado: { bom: tx`Bom`, razoavel: tx`Razoável`, mau: tx`Degradado` },
 };
 
 const field = (type, name, label, more = {}) => ({ type, name, label: [label], ...more });
@@ -51,29 +53,29 @@ const group = (name, label, rows, more) => [field('begin_group', name, label, mo
 const must = { required: true };
 const agreed = { relevant: "${consentimento} = 'sim'" };
 const TIMES = [{ type: 'start', name: 'start' }, { type: 'end', name: 'end' }];
-const INTRO = field('note', 'intro', 'Bom dia. Estamos a fazer o estudo de impacte social e ambiental da pequena barragem do Vale da Lontra. A participação é voluntária.');
+const INTRO = field('note', 'intro', tx`Bom dia. Estamos a fazer o estudo de impacte social e ambiental da pequena barragem do Vale da Lontra. A participação é voluntária.`);
 const ABOUT_PROJECT = [
-  choose('beneficio', 'beneficio', 'Qual é o principal benefício que espera do projeto?', must),
-  field('text', 'beneficio_outro', 'Especifique o benefício', { relevant: "${beneficio} = 'outro'" }),
-  choose('receio', 'receio', 'Qual é a principal preocupação com o projeto?', must),
+  choose('beneficio', 'beneficio', tx`Qual é o principal benefício que espera do projeto?`, must),
+  field('text', 'beneficio_outro', tx`Especifique o benefício`, { relevant: "${beneficio} = 'outro'" }),
+  choose('receio', 'receio', tx`Qual é a principal preocupação com o projeto?`, must),
 ];
 
 const FORMS = {
-  [HOUSEHOLDS]: { title: 'Agregados familiares', survey: [...TIMES, INTRO, choose('consentimento', 'sn', 'Aceita participar?', must),
-    ...group('local', 'A. Identificação', [choose('equipa', 'equipa', 'Código do inquiridor', must), choose('aldeia', 'aldeia', 'Aldeia', must), choose('sexo', 'sexo', 'Sexo do inquirido', must)], agreed),
-    ...group('casa', 'B. Pessoas do agregado', [field('begin_repeat', 'm', 'Membros do agregado'), choose('m_sexo', 'sexo', 'Sexo'), field('integer', 'm_idade', 'Idade (anos completos)'), { type: 'end_repeat' }], agreed),
-    ...group('agua', 'C. Água', [choose('origem', 'origem', 'Qual é a principal origem da água da casa?'), choose('falta', 'falta', 'Quanto tempo falta a água no verão?'), field('integer', 'despesa', 'Despesa mensal com água (euros)')], agreed),
-    ...group('terra', 'D. Terra e rendimento', [choose('sustento', 'sustento', 'Qual é a principal fonte de rendimento?'), field('select_multiple', 'culturas', 'Que culturas tem na terra?', { select_from_list_name: 'culturas' })], agreed),
-    ...group('projeto', 'E. O projeto', [...ABOUT_PROJECT, field('text', 'mudar', OPEN.households)], agreed),
-    field('integer', 'visitas', 'Número de visitas até encontrar alguém', must), field('geopoint', 'gps', 'Localização da casa')] },
-  aDemoGroups: { title: 'Sessões de grupo', survey: [...TIMES, INTRO,
-    ...group('local', 'A. Sessão', [choose('equipa', 'equipa', 'Código do facilitador', must), choose('aldeia', 'aldeia', 'Aldeia', must), field('integer', 'mulheres', 'Número de mulheres'), field('integer', 'homens', 'Número de homens')]),
-    ...group('agua', 'B. Água', [choose('falta', 'falta', 'Quanto tempo falta a água no verão?'), field('text', 'conversa', OPEN.groups)]),
-    ...group('projeto', 'C. O projeto', ABOUT_PROJECT)] },
-  aDemoNature: { title: 'Fauna e flora', survey: [...TIMES,
-    ...group('local', 'A. Ponto de amostragem', [choose('equipa', 'equipa', 'Código da equipa', must), choose('aldeia', 'aldeia', 'Aldeia mais próxima', must), field('geopoint', 'gps', 'Localização do ponto', must)]),
-    ...group('natureza', 'B. Espécies e habitats', [choose('especie', 'especie', 'Que espécie foi registada?', must), choose('registo', 'registo', 'Como foi registada?'), field('integer', 'numero', 'Quantos indivíduos?'),
-      choose('habitat', 'habitat', 'Em que habitat?'), choose('estado', 'estado', 'Qual é o estado do habitat?'), field('text', 'ameacas', OPEN.nature)])] },
+  [HOUSEHOLDS]: { title: tx`Agregados familiares`, survey: [...TIMES, INTRO, choose('consentimento', 'sn', tx`Aceita participar?`, must),
+    ...group('local', tx`A. Identificação`, [choose('equipa', 'equipa', tx`Código do inquiridor`, must), choose('aldeia', 'aldeia', tx`Aldeia`, must), choose('sexo', 'sexo', tx`Sexo do inquirido`, must)], agreed),
+    ...group('casa', tx`B. Pessoas do agregado`, [field('begin_repeat', 'm', tx`Membros do agregado`), choose('m_sexo', 'sexo', tx`Sexo`), field('integer', 'm_idade', tx`Idade (anos completos)`), { type: 'end_repeat' }], agreed),
+    ...group('agua', tx`C. Água`, [choose('origem', 'origem', tx`Qual é a principal origem da água da casa?`), choose('falta', 'falta', tx`Quanto tempo falta a água no verão?`), field('integer', 'despesa', tx`Despesa mensal com água (euros)`)], agreed),
+    ...group('terra', tx`D. Terra e rendimento`, [choose('sustento', 'sustento', tx`Qual é a principal fonte de rendimento?`), field('select_multiple', 'culturas', tx`Que culturas tem na terra?`, { select_from_list_name: 'culturas' })], agreed),
+    ...group('projeto', tx`E. O projeto`, [...ABOUT_PROJECT, field('text', 'mudar', OPEN.households)], agreed),
+    field('integer', 'visitas', tx`Número de visitas até encontrar alguém`, must), field('geopoint', 'gps', tx`Localização da casa`)] },
+  aDemoGroups: { title: tx`Sessões de grupo`, survey: [...TIMES, INTRO,
+    ...group('local', tx`A. Sessão`, [choose('equipa', 'equipa', tx`Código do facilitador`, must), choose('aldeia', 'aldeia', tx`Aldeia`, must), field('integer', 'mulheres', tx`Número de mulheres`), field('integer', 'homens', tx`Número de homens`)]),
+    ...group('agua', tx`B. Água`, [choose('falta', 'falta', tx`Quanto tempo falta a água no verão?`), field('text', 'conversa', OPEN.groups)]),
+    ...group('projeto', tx`C. O projeto`, ABOUT_PROJECT)] },
+  aDemoNature: { title: tx`Fauna e flora`, survey: [...TIMES,
+    ...group('local', tx`A. Ponto de amostragem`, [choose('equipa', 'equipa', tx`Código da equipa`, must), choose('aldeia', 'aldeia', tx`Aldeia mais próxima`, must), field('geopoint', 'gps', tx`Localização do ponto`, must)]),
+    ...group('natureza', tx`B. Espécies e habitats`, [choose('especie', 'especie', tx`Que espécie foi registada?`, must), choose('registo', 'registo', tx`Como foi registada?`), field('integer', 'numero', tx`Quantos indivíduos?`),
+      choose('habitat', 'habitat', tx`Em que habitat?`), choose('estado', 'estado', tx`Qual é o estado do habitat?`), field('text', 'ameacas', OPEN.nature)])] },
 };
 
 /* ---------- answers ---------- */
@@ -83,16 +85,16 @@ const HILLS = ['penedo', 'cabeco', 'fonte'];
 const RIVER = [[37.8035, -7.6335], [37.782, -7.6415], [37.757, -7.6485], [37.741, -7.636], [37.729, -7.633], [37.706, -7.643], [37.695, -7.653]];
 
 const SAID = {
-  valley: ['Desviava a barragem para cima, para não tapar as hortas do vale.', 'Pagar as terras antes da obra, porque depois ninguém paga.', 'Baixava a altura da água: a minha horta fica debaixo dela.',
-    'Trocar terra por terra, porque o dinheiro gasta-se depressa.', 'Deixar correr água no rio todo o ano, por causa dos peixes.', 'Nada, a rega faz muita falta.', 'Contratar gente daqui para a obra.'],
-  hills: ['Levar a conduta até à serra, porque é cá que a água falta.', 'Pôr um depósito na aldeia, para não depender da cisterna.', 'Começar a obra pelas aldeias de cima, que são as que têm sede.',
-    'Garantir por escrito que a água também vem para nós.', 'Um preço que os reformados possam pagar.', 'Não mudava nada, desde que a água cá chegue.', 'Contratar gente daqui para a obra.'],
+  valley: [asData`Desviava a barragem para cima, para não tapar as hortas do vale.`, asData`Pagar as terras antes da obra, porque depois ninguém paga.`, asData`Baixava a altura da água: a minha horta fica debaixo dela.`,
+    asData`Trocar terra por terra, porque o dinheiro gasta-se depressa.`, asData`Deixar correr água no rio todo o ano, por causa dos peixes.`, asData`Nada, a rega faz muita falta.`, asData`Contratar gente daqui para a obra.`],
+  hills: [asData`Levar a conduta até à serra, porque é cá que a água falta.`, asData`Pôr um depósito na aldeia, para não depender da cisterna.`, asData`Começar a obra pelas aldeias de cima, que são as que têm sede.`,
+    asData`Garantir por escrito que a água também vem para nós.`, asData`Um preço que os reformados possam pagar.`, asData`Não mudava nada, desde que a água cá chegue.`, asData`Contratar gente daqui para a obra.`],
 };
 const TALKED = {
-  valley: ['A água chega todo o ano, mas a rega gasta o rio em agosto.', 'As mulheres pedem contadores justos e os homens falam mais da rega.', 'Há água em casa, o receio é perder as hortas junto ao rio.'],
-  hills: ['No verão a cisterna vem uma vez por semana e os mais velhos ficam sem ajuda para carregar.', 'O fontanário seca em julho e há discussões na fila.', 'Os jovens dizem que sem água ninguém volta para a aldeia.'],
+  valley: [asData`A água chega todo o ano, mas a rega gasta o rio em agosto.`, asData`As mulheres pedem contadores justos e os homens falam mais da rega.`, asData`Há água em casa, o receio é perder as hortas junto ao rio.`],
+  hills: [asData`No verão a cisterna vem uma vez por semana e os mais velhos ficam sem ajuda para carregar.`, asData`O fontanário seca em julho e há discussões na fila.`, asData`Os jovens dizem que sem água ninguém volta para a aldeia.`],
 };
-const THREATS = ['Gado a beber e a pisar a margem.', 'Lixo e plásticos trazidos pela cheia.', 'Margem cortada para abrir caminho.', 'Canas a tapar a vegetação natural.', 'Pouca água e muito quente no verão.', 'Cães soltos perto da toca.'];
+const THREATS = [asData`Gado a beber e a pisar a margem.`, asData`Lixo e plásticos trazidos pela cheia.`, asData`Margem cortada para abrir caminho.`, asData`Canas a tapar a vegetação natural.`, asData`Pouca água e muito quente no verão.`, asData`Cães soltos perto da toca.`];
 
 const iso = (ms) => new Date(ms).toISOString();
 const midnight = (now) => Math.floor(now / DAY) * DAY;
@@ -102,7 +104,7 @@ const place = (d, [lat, lon], by) => `${d.near(lat, by).toFixed(5)} ${d.near(lon
 function sent(d, { now, i, count, days, first, minutes }) {
   const day = midnight(now) - (days - Math.floor((i * days) / count)) * DAY;
   const start = day + d.int(9 * 60, 16 * 60) * 60000;
-  return { _id: first + i, _uuid: `demo-${first + i}`, _submission_time: iso(day + 19.5 * 3600000).slice(0, 19), _submitted_by: `equipa_${(i % 3) + 1}`, start: iso(start), end: iso(start + minutes * 60000) };
+  return { _id: first + i, _uuid: `demo-${first + i}`, _submission_time: iso(day + 19.5 * 3600000).slice(0, 19), _submitted_by: tx`equipa_${(i % 3) + 1}`, start: iso(start), end: iso(start + minutes * 60000) };
 }
 
 function household(d, now, i, count) {
@@ -187,7 +189,7 @@ export function demoHistory(surveys, now = Date.now()) {
       const pulled = subs.filter((s) => `${s._submission_time}Z` < syncedAt);
       if (asset.uid === HOUSEHOLDS) {
         pulled[3] = { ...pulled[3], 'agua/despesa': '2' };
-        pulled.push({ ...pulled[0], _id: 1000, _uuid: 'demo-1000', 'projeto/mudar': 'Teste da equipa.' });
+        pulled.push({ ...pulled[0], _id: 1000, _uuid: 'demo-1000', 'projeto/mudar': asData`Teste da equipa.` });
       }
       return { asset, syncedAt, pulled };
     });

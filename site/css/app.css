@@ -44,6 +44,11 @@ body.locked > :not(#gate) { display: none !important; }
 .gate .btn { width: 100%; }
 .gatedemo { margin: 16px 0 4px; text-align: center; font-size: 14px; }
 .gatedemo .textbtn { min-height: 32px; font-weight: 700; color: #8a4508; }
+.gatelang { display: flex; justify-content: center; gap: 4px; margin-bottom: 4px; }
+.gatelang .textbtn { min-width: 36px; min-height: 32px; font-size: 12px; text-decoration: none; color: var(--ink-2); }
+.gatelang [aria-pressed="true"] { font-weight: 700; color: var(--ink); }
+.gate.still, .gate.still * { animation: none !important; transition: none !important; } /* the language was just changed */
+.gate.still.out { transition: opacity .2s !important; }
 /* the demo (demo.js): the dot walks the transect and names the sampling points */
 .walker { position: fixed; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--yellow); outline: 1px solid #e3d400; box-shadow: 0 0 0 9px rgba(255, 241, 0, .28); }
 .walking .gatename i { visibility: hidden; } /* it is out walking */
@@ -246,6 +251,8 @@ details.more .help { margin: 6px 0 10px; }
 .qgroup > summary span { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
 .qgroup > summary::after { content: "Mostrar +"; flex: none; width: 76px; text-align: right; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--orange-dk); white-space: nowrap; }
 .qgroup[open] > summary::after { content: "Fechar −"; }
+:lang(en) .qgroup > summary::after { content: "Show +"; }
+:lang(en) .qgroup[open] > summary::after { content: "Close −"; }
 .qgroup > .qgrid { padding: 16px 0 20px; }
 
 /* horizontal bars */

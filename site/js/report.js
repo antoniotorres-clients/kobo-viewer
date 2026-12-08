@@ -7,24 +7,28 @@ import { hideContacts, listsPeople, namesSomeone } from './anonymise.js';
 import { knownTexts, withFigures } from './figures.js';
 import { keyFindings, FINDINGS } from './findings.js';
 import { groupedAnswers, openQuestions } from './themes.js';
+import { LOCALE, inPortuguese, tx } from './i18n.js';
 
 const DIFFERENCES = 20;
 const CONTEXT_LENGTH = 6000;
-const NF = new Intl.NumberFormat('pt-PT');
+const NF = new Intl.NumberFormat(LOCALE);
 // With few answers a decimal says nothing: one in 12 is 8%, not 8,3%.
 export const part = (n, base) => (!base ? '–' : base < FINDINGS.smallBase ? `${Math.round((100 * n) / base)}%` : percent((100 * n) / base));
-export const ofBase = (n, base) => `${NF.format(n)}\u00a0de\u00a0${NF.format(base)}`; // never broken between lines
+export const ofBase = (n, base) => tx`${NF.format(n)}\u00a0de\u00a0${NF.format(base)}`; // never broken between lines
 // Every result is shown as "9 de 14 (64%)".
 export const share = (n, base) => (base ? `${ofBase(n, base)} (${part(n, base)})` : ofBase(n, base));
 // In a sentence by the AI the unit comes next: "em 64% (9 de 14) das sessões".
 const inSentence = (n, base) => `${part(n, base)} (${ofBase(n, base)})`;
-// What the AI gets. A change here makes every kept analysis say that the data changed.
-const sentShare = (n, base) => (base < FINDINGS.smallBase ? `${n} de ${base}` : percent((100 * n) / base));
-// Two groups of a difference, as { label, n, pct }.
-export const groupShare = (g, as = share) => `${as(Math.round((g.n * g.pct) / 100), g.n)} em ${g.label}`;
+// A group of a difference, as { label, n, pct }.
+const groupCount = (g) => [Math.round((g.n * g.pct) / 100), g.n];
+export const groupShare = (g, as = share) => tx`${as(...groupCount(g))} em ${g.label}`;
+// What the AI gets, the same in every language of the page. A change here makes every kept analysis say that the data changed.
+const sentShare = (n, base) => (base < FINDINGS.smallBase ? `${n} de ${base}` : percent((100 * n) / base, 'pt-PT'));
+const sentGroup = (g) => `${sentShare(...groupCount(g))} em ${g.label}`;
 
 // Tells whether what an analysis was made from has changed, without keeping it (cyrb53, not for security).
-export function fingerprint(text) {
+export function fingerprint(data) {
+  const text = inPortuguese(data);
   let a = 0xdeadbeef;
   let b = 0x41c6ce57;
   for (let i = 0; i < text.length; i++) {
@@ -57,20 +61,20 @@ export function surveyData(subs, form) {
       const id = `Q${++q}`;
       out.push(`${id}. ${question.label} [${form.sections.get(question.path)?.label ?? 'no section'}; ${kind === 'num' ? 'number' : result.multiple ? 'several answers allowed' : 'one answer'}; answered by ${base} of ${total} ${unit}]`);
       if (kind === 'num') {
-        facts.set(id, { text: figure(result.median, result.decimals), tip: `${question.label} Mediana de ${base} respostas` });
+        facts.set(id, { text: figure(result.median, result.decimals), tip: tx`${question.label} Mediana de ${base} respostas` });
         out.push(`  ${id} median ${result.median}, middle half ${result.q1} to ${result.q3}, range ${result.min} to ${result.max}`);
         continue;
       }
       result.rows.filter((r) => r.n).sort((a, b) => b.n - a.n).forEach((r, i) => {
         const ref = `${id}.${i + 1}`;
-        facts.set(ref, { text: inSentence(r.n, base), tip: `${question.label} ${r.label}: ${r.n} de ${base}` });
+        facts.set(ref, { text: inSentence(r.n, base), tip: tx`${question.label} ${r.label}: ${r.n} de ${base}` });
         out.push(`  ${ref} ${r.label}: ${sentShare(r.n, base)} (${r.n})`);
       });
     }
   };
   const a = analyse(subs, form);
   out.push(`<results submissions="${subs.length}">`);
-  facts.set('N', { text: String(subs.length), tip: 'Número de submissões' });
+  facts.set('N', { text: String(subs.length), tip: tx`Número de submissões` });
   out.push(`  N submissions: ${subs.length}`);
   table(a.items, subs.length, 'submissions');
   out.push('</results>');
@@ -78,7 +82,7 @@ export function surveyData(subs, form) {
   for (const g of analyseRepeats(subs, form)) {
     if (!g.count) continue;
     const ref = `N${++groups}`;
-    facts.set(ref, { text: String(g.count), tip: `Número de registos em «${g.repeat.label}»` });
+    facts.set(ref, { text: String(g.count), tip: tx`Número de registos em «${g.repeat.label}»` });
     out.push(`<results about="${g.repeat.label}" records="${g.count}" submissions="${g.withRows}">`);
     out.push(`  ${ref} records: ${g.count}`);
     table(g.items, g.count, 'records');
@@ -87,9 +91,8 @@ export function surveyData(subs, form) {
   const { differences } = keyFindings(subs, form, a.items.filter((i) => !listsPeople(i.question)), DIFFERENCES);
   out.push('<differences_between_groups note="chi-square, corrected for many tests; highest and lowest group">');
   differences.list.forEach((d, i) => {
-    const both = (as) => `${groupShare(d.high, as)}, contra ${groupShare(d.low, as)}`;
-    facts.set(`D${i + 1}`, { text: both(inSentence), tip: `${d.question.label} ${d.answer}. Por ${d.group.label}` });
-    out.push(`  D${i + 1} ${d.question.label} "${d.answer}", by ${d.group.label}: ${both(sentShare)}`);
+    facts.set(`D${i + 1}`, { text: tx`${groupShare(d.high, inSentence)}, contra ${groupShare(d.low, inSentence)}`, tip: tx`${d.question.label} ${d.answer}. Por ${d.group.label}` });
+    out.push(`  D${i + 1} ${d.question.label} "${d.answer}", by ${d.group.label}: ${sentGroup(d.high)}, contra ${sentGroup(d.low)}`);
   });
   out.push('</differences_between_groups>');
   openQuestions(subs, form).forEach(({ question, answers }, i) => {
@@ -131,20 +134,20 @@ Limits
 Then headline (the single most important message, one sentence) and summary (one paragraph of 3 to 5 sentences that a busy director could read alone).
 
 Figures
-- Never write a figure from the results yourself, in digits or in words ("half", "three out of four"). Write its reference in square brackets and the page shows the figure: "A água é carregada por mulheres adultas em [Q45.1] dos agregados" is shown as "... em 74% dos agregados". [Q12.3] becomes a share, [Q14] a median, [N] the number of submissions, [N1] the records of the first group of records, and [D2] a phrase such as "89% em Urbana, contra 29% em Rural".
+- Never write a figure from the results yourself, in digits or in words ("half", "three out of four"). Write its reference in square brackets and the page shows the figure: "${tx`A água é carregada por mulheres adultas em [Q45.1] dos agregados`}" is shown as "${tx`... em 74% dos agregados`}". [Q12.3] becomes a share, [Q14] a median, [N] the number of submissions, [N1] the records of the first group of records, and [D2] a phrase such as "${tx`89% em Urbana, contra 29% em Rural`}".
 - Use one reference per pair of brackets, only references that exist, and no more than 4 per finding. Use none in titles.
 - Mind the base: a question answered by part of the submissions describes only those.`;
 
 // REPORT_TASK in short, for the user. Never sent.
 export const REPORT_CRITERIA = [
-  'Seguir as boas práticas da disciplina do inquérito: ciências sociais, antropologia, biologia, ambiente ou outra.',
-  'Perceber o que é cada submissão (entrevista, agregado, sessão de grupo, observação de campo), descrever a base dos dados e não generalizar para além dela.',
-  'Escolher as 5 a 8 conclusões que mais importam para o projeto, ou menos se houver poucos dados, da mais para a menos importante.',
-  'Ligar as perguntas fechadas às respostas abertas, e dados de várias partes do inquérito: quem é afetado, porquê e com que consequências.',
-  'Procurar quem está pior ou pode ficar de fora, o que pode causar conflito ou dano, e resultados que se contradizem.',
-  'Separar o que os dados mostram do que é interpretação, sem afirmar causas que os dados não provam.',
-  'Propor 3 a 6 ações concretas, por prioridade, e indicar 2 a 4 limites dos dados.',
-  'Não escrever números dos resultados, nem por extenso: a IA indica a referência e a página põe o número.',
+  tx`Seguir as boas práticas da disciplina do inquérito: ciências sociais, antropologia, biologia, ambiente ou outra.`,
+  tx`Perceber o que é cada submissão (entrevista, agregado, sessão de grupo, observação de campo), descrever a base dos dados e não generalizar para além dela.`,
+  tx`Escolher as 5 a 8 conclusões que mais importam para o projeto, ou menos se houver poucos dados, da mais para a menos importante.`,
+  tx`Ligar as perguntas fechadas às respostas abertas, e dados de várias partes do inquérito: quem é afetado, porquê e com que consequências.`,
+  tx`Procurar quem está pior ou pode ficar de fora, o que pode causar conflito ou dano, e resultados que se contradizem.`,
+  tx`Separar o que os dados mostram do que é interpretação, sem afirmar causas que os dados não provam.`,
+  tx`Propor 3 a 6 ações concretas, por prioridade, e indicar 2 a 4 limites dos dados.`,
+  tx`Não escrever números dos resultados, nem por extenso: a IA indica a referência e a página põe o número.`,
 ];
 
 const text = { type: 'string' };
@@ -157,8 +160,8 @@ export const REPORT_SCHEMA = { type: 'object', additionalProperties: false, requ
 export function reportStep(partial) {
   const keys = [...partial.matchAll(/[{,]\s*"(sample|title|actions|limits|headline|summary)"\s*:/g)].map((m) => m[1]);
   const last = keys.at(-1);
-  if (last === 'title') return `A escrever a conclusão ${keys.filter((k) => k === 'title').length}`;
-  return { sample: 'A escrever a base da análise', actions: 'A escrever o que fazer', limits: 'A escrever os cuidados na leitura', headline: 'A escrever o resumo', summary: 'A escrever o resumo' }[last] ?? null;
+  if (last === 'title') return tx`A escrever a conclusão ${keys.filter((k) => k === 'title').length}`;
+  return { sample: tx`A escrever a base da análise`, actions: tx`A escrever o que fazer`, limits: tx`A escrever os cuidados na leitura`, headline: tx`A escrever o resumo`, summary: tx`A escrever o resumo` }[last] ?? null;
 }
 
 // The report with figures and quotes in place, ready to keep and show. Null when it has no findings.

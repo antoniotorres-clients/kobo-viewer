@@ -1,5 +1,5 @@
 // Page wiring: connect, list projects and surveys, sync into the local copy, render the analysis.
-// Interface text is European Portuguese (owner decision, 2026-12-05); code and comments stay English.
+// Interface text is written in European Portuguese and translated by i18n.js; code and comments stay English.
 import { RELAY_URL, KOBO_SERVER_LABEL } from './config.js';
 import { KoboClient, KoboError } from './kobo.js';
 import { answersChanged, formNames, latest, mergePull } from './merge.js';
@@ -26,6 +26,7 @@ import { classifySurveys, isFirstSync, knownStates, koboState, lastArrival, proj
 import { drawProject, initProjectView, setView, showView } from './project-view.js';
 import { initProjectList, showSurveys, showListLoading, markOpen, readySearch } from './project-list.js';
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
+import { LOCALE, translatePage, tx } from './i18n.js';
 
 const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project', known: 'kc.known' };
 const state = { uid: null, form: null, present: [], unknown: 0, records: [], syncs: [], names: new Set(), remote: null, people: [], busy: false };
@@ -47,7 +48,6 @@ function forgetToken() {
 const client = () => new KoboClient(getRelay(), getToken());
 
 /* ---------- formatting ---------- */
-const LOCALE = 'pt-PT';
 // pt-PT dates in Intl come out numeric ("6/03"); compose "6 mar." from the month name instead.
 const MONTH_UTC = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' });
 const MONTH_LOCAL = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
@@ -90,7 +90,7 @@ async function renderList() {
   let local = [];
   try {
     local = await db.localSurveys();
-    $('#connectBtn').textContent = local.length ? 'Ligar' : 'Ligar e sincronizar'; // see firstSync
+    $('#connectBtn').textContent = local.length ? tx`Ligar` : tx`Ligar e sincronizar`; // see firstSync
     const counts = await Promise.all(local.map(async (l) => (await db.getSyncs(l.uid)).at(-1)?.kobo ?? db.countRecords(l.uid))); // as in the open survey
     local = local.map((l, i) => ({ ...l, count: counts[i] }));
   } catch (e) { toast(e.message); }
@@ -118,12 +118,12 @@ function renderScope() {
   const inProject = view === 'project';
   markOpen(state.uid, project?.key);
   showPending();
-  $('#syncBtn').textContent = inProject ? 'Sincronizar Projeto' : 'Sincronizar Inquérito';
-  $('#syncBtn').title = inProject ? 'Sincroniza todos os inquéritos deste projeto' : 'Sincroniza o inquérito aberto';
+  $('#syncBtn').textContent = inProject ? tx`Sincronizar Projeto` : tx`Sincronizar Inquérito`;
+  $('#syncBtn').title = inProject ? tx`Sincroniza todos os inquéritos deste projeto` : tx`Sincroniza o inquérito aberto`;
   if (inProject) projectHero(project);
   else if (view === 'list') listHero();
   else if (state.form) surveyHero(project, title);
-  else hero(project ? `Inquérito do projeto ${project.name}` : 'Inquérito', title, [`ID no KoboToolbox: ${state.uid}`], '–', 'submissões', '');
+  else hero(project ? tx`Inquérito do projeto ${project.name}` : tx`Inquérito`, title, [tx`ID no KoboToolbox: ${state.uid}`], '–', tx`submissões`, '');
 }
 
 // In the place of the results, while the open survey has no copy in this browser.
@@ -131,19 +131,19 @@ function showPending() {
   const listed = state.form ? null : listedSurvey();
   $('#pending').hidden = !listed;
   if (!listed) return;
-  $('#pending p').textContent = listed.state === 'draft' ? 'Este inquérito é um rascunho no KoboToolbox e ainda não recebe respostas.'
-    : state.busy || connecting ? 'A descarregar as respostas. Os resultados aparecem aqui a seguir.'
-      : 'Ainda não há respostas deste inquérito neste computador. Sincroniza no topo da página.';
+  $('#pending p').textContent = listed.state === 'draft' ? tx`Este inquérito é um rascunho no KoboToolbox e ainda não recebe respostas.`
+    : state.busy || connecting ? tx`A descarregar as respostas. Os resultados aparecem aqui a seguir.`
+      : tx`Ainda não há respostas deste inquérito neste computador. Sincroniza no topo da página.`;
 }
 
 function listHero() {
   const { active, other } = surveys;
   const projects = new Set(active.map((s) => s.project?.key).filter(Boolean)).size;
   const some = active.length + other.length > 0;
-  hero('Projetos e inquéritos', !some && !state.remote ? 'Liga a tua conta do KoboToolbox' : projects ? 'Escolhe um projeto' : 'Escolhe um inquérito',
-    ['Só leitura: esta página nunca altera nem apaga nada no KoboToolbox', 'O teu token fica neste navegador'],
-    NF.format(projects || active.length), projects ? (projects === 1 ? 'projeto' : 'projetos') : active.length === 1 ? 'inquérito' : 'inquéritos',
-    projects ? `e ${plural(active.length, 'inquérito publicado', 'inquéritos publicados')}` : some ? 'publicados no KoboToolbox' : 'Aparecem aqui depois de ligares a conta');
+  hero(tx`Projetos e inquéritos`, !some && !state.remote ? tx`Liga a tua conta do KoboToolbox` : projects ? tx`Escolhe um projeto` : tx`Escolhe um inquérito`,
+    [tx`Só leitura: esta página nunca altera nem apaga nada no KoboToolbox`, tx`O teu token fica neste navegador`],
+    NF.format(projects || active.length), projects ? (projects === 1 ? tx`projeto` : tx`projetos`) : active.length === 1 ? tx`inquérito` : tx`inquéritos`,
+    projects ? tx`e ${plural(active.length, tx`inquérito publicado`, tx`inquéritos publicados`)}` : some ? tx`publicados no KoboToolbox` : tx`Aparecem aqui depois de ligares a conta`);
 }
 
 function hero(eyebrow, title, meta, num, label, small) {
@@ -162,20 +162,20 @@ function surveyHero(project, title) {
   const { first, last } = analyse(present, state.form).summary;
   const kstate = getKnown()[state.uid];
   const gone = kstate === 'deleted';
-  const stateNote = gone ? 'Apagado do KoboToolbox · só existe nesta cópia' : kstate === 'archived' ? 'Arquivado no KoboToolbox' : KOBO_SERVER_LABEL;
-  hero(project ? `Inquérito do projeto ${project.name}` : 'Inquérito', title,
-    [`ID no KoboToolbox: ${state.uid}`, first ? `${fmtDay(first)} a ${fmtDay(last)}` : 'Ainda sem submissões', stateNote],
-    NF.format(present.length), `${present.length === 1 ? 'submissão' : 'submissões'} ${gone ? 'à data da última sincronização' : 'no KoboToolbox'}`,
-    gone ? `o inquérito já não existe no KoboToolbox${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')}, fora da análise` : ''}`
-      : `à data da última sincronização${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')} só neste computador` : ''}`);
+  const stateNote = gone ? tx`Apagado do KoboToolbox · só existe nesta cópia` : kstate === 'archived' ? tx`Arquivado no KoboToolbox` : KOBO_SERVER_LABEL;
+  hero(project ? tx`Inquérito do projeto ${project.name}` : tx`Inquérito`, title,
+    [tx`ID no KoboToolbox: ${state.uid}`, first ? tx`${fmtDay(first)} a ${fmtDay(last)}` : tx`Ainda sem submissões`, stateNote],
+    NF.format(present.length), `${present.length === 1 ? tx`submissão` : tx`submissões`} ${gone ? tx`à data da última sincronização` : tx`no KoboToolbox`}`,
+    gone ? tx`o inquérito já não existe no KoboToolbox${missing ? tx` · mais ${plural(missing, tx`guardada`, tx`guardadas`)}, fora da análise` : ''}`
+      : tx`à data da última sincronização${missing ? tx` · mais ${plural(missing, tx`guardada`, tx`guardadas`)} só neste computador` : ''}`);
 }
 
 let totals = null; // of the project on the page: { key, surveys, submissions, days }
 function projectHero({ key, name }) {
   const t = totals?.key === key ? totals : null;
-  hero('Projeto', name, t ? [plural(t.surveys, 'inquérito', 'inquéritos'), t.days ? `${fmtDay(t.days.first)} a ${fmtDay(t.days.last)}` : 'Ainda sem submissões'] : [],
-    t ? NF.format(t.submissions) : '–', t?.submissions === 1 ? 'submissão no projeto' : 'submissões no projeto',
-    t ? `${t.surveys === 1 ? 'em 1 inquérito' : `nos ${NF.format(t.surveys)} inquéritos`}, à data da última sincronização` : '');
+  hero(tx`Projeto`, name, t ? [plural(t.surveys, tx`inquérito`, tx`inquéritos`), t.days ? tx`${fmtDay(t.days.first)} a ${fmtDay(t.days.last)}` : tx`Ainda sem submissões`] : [],
+    t ? NF.format(t.submissions) : '–', t?.submissions === 1 ? tx`submissão no projeto` : tx`submissões no projeto`,
+    t ? tx`${t.surveys === 1 ? tx`em 1 inquérito` : tx`nos ${NF.format(t.surveys)} inquéritos`}, à data da última sincronização` : '');
 }
 
 // The tabs "Projetos" and the project, and the tab of the survey that is already open.
@@ -210,23 +210,23 @@ async function renderProject() {
   const turn = ++drawing;
   const { project } = state.form ? openTitle() : {};
   if (!project) return;
-  if (drawn !== project.key) { $('#projectView').replaceChildren(el('p', 'muted', 'A juntar os inquéritos do projeto…')); $('#projectNote').textContent = ''; drawn = project.key; }
+  if (drawn !== project.key) { $('#projectView').replaceChildren(el('p', 'muted', tx`A juntar os inquéritos do projeto…`)); $('#projectNote').textContent = ''; drawn = project.key; }
   try {
     const members = projectSurveys();
     const read = await Promise.all(members.map(async (s) => ({ ...s, ...(await readSurvey(s.uid)) })));
     if (turn !== drawing) return;
     const ready = read.filter((s) => s.form);
-    if (!ready.length) { $('#projectView').replaceChildren(el('p', 'muted', 'Ainda não há dados dos inquéritos deste projeto neste computador.')); return; }
-    const absent = read.filter((s) => !s.form).map((s) => `«${s.title}»`);
-    const old = ready.filter((s) => failures.has(s.uid)).map((s) => `«${s.title}»`);
+    if (!ready.length) { $('#projectView').replaceChildren(el('p', 'muted', tx`Ainda não há dados dos inquéritos deste projeto neste computador.`)); return; }
+    const absent = read.filter((s) => !s.form).map((s) => tx`«${s.title}»`);
+    const old = ready.filter((s) => failures.has(s.uid)).map((s) => tx`«${s.title}»`);
     const oldest = ready.map((s) => s.syncs.at(-1)?.syncedAt).filter(Boolean).sort()[0];
     const { days } = drawProject({ name: project.name, surveys: ready,
-      note: `${project.name}: ${plural(ready.length, 'inquérito', 'inquéritos')}${oldest ? `, com dados de ${fmtTime(oldest)}${ready.length > 1 ? ' ou mais recentes' : ''}` : ''}.`,
-      warning: [absent.length && `Totais incompletos. Ainda sem dados neste computador: ${absent.join(', ')}.`, old.length && `Não foi possível atualizar: ${old.join(', ')}. São usados os dados da última sincronização.`].filter(Boolean).join(' ') });
+      note: `${project.name}: ${plural(ready.length, tx`inquérito`, tx`inquéritos`)}${oldest ? tx`, com dados de ${fmtTime(oldest)}${ready.length > 1 ? tx` ou mais recentes` : ''}` : ''}.`,
+      warning: [absent.length && tx`Totais incompletos. Ainda sem dados neste computador: ${absent.join(', ')}.`, old.length && tx`Não foi possível atualizar: ${old.join(', ')}. São usados os dados da última sincronização.`].filter(Boolean).join(' ') });
     totals = { key: project.key, surveys: ready.length, submissions: ready.reduce((n, s) => n + s.subs.length, 0), days };
     renderScope();
   } catch (err) {
-    if (turn === drawing) $('#projectView').replaceChildren(el('p', 'pwarn', `Não foi possível mostrar a visão geral do projeto. ${err.message}`));
+    if (turn === drawing) $('#projectView').replaceChildren(el('p', 'pwarn', tx`Não foi possível mostrar a visão geral do projeto. ${err.message}`));
   }
 }
 
@@ -250,7 +250,7 @@ async function refreshProject(asked = false) {
     const kc = client();
     for (const [i, target] of targets.entries()) {
       try {
-        const { counts } = await syncSurvey(kc, target, targets.length > 1 ? `${i + 1} de ${targets.length}: ` : '');
+        const { counts } = await syncSurvey(kc, target, targets.length > 1 ? tx`${i + 1} de ${targets.length}: ` : '');
         for (const k of Object.keys(total)) total[k] += counts[k];
       } catch (err) {
         if (err.status !== 404) errors.add(err.message);
@@ -258,8 +258,8 @@ async function refreshProject(asked = false) {
       }
       if (target === state.uid) { await reloadCurrent(); render(); }
     }
-    if (errors.size) toast(`Não foi possível atualizar tudo. ${[...errors].join(' ')}`);
-    else if (asked || total.new || total.edited || total.missing) toast(syncedText('Sincronizado', total));
+    if (errors.size) toast(tx`Não foi possível atualizar tudo. ${[...errors].join(' ')}`);
+    else if (asked || total.new || total.edited || total.missing) toast(syncedText(tx`Sincronizado`, total));
   } catch (err) {
     toast(err.message);
   } finally {
@@ -270,8 +270,8 @@ async function refreshProject(asked = false) {
   if (state.uid !== uid) await refreshProject(); // another survey was opened meanwhile
 }
 
-const GONE = 'Este inquérito já não existe no KoboToolbox. A cópia local continua guardada e pode ser exportada.';
-const syncedText = (head, c) => `${head}: ${c.new} novas, ${c.edited} alteradas, ${c.missing} deixaram de estar no KoboToolbox. Nada foi apagado.`;
+const GONE = tx`Este inquérito já não existe no KoboToolbox. A cópia local continua guardada e pode ser exportada.`;
+const syncedText = (head, c) => tx`${head}: ${c.new} novas, ${c.edited} alteradas, ${c.missing} deixaram de estar no KoboToolbox. Nada foi apagado.`;
 
 function markDeleted(uid) {
   const known = getKnown();
@@ -291,12 +291,12 @@ async function connect(e) {
   const token = $('#token').value.trim() || getToken();
   saveSettings(relay, token, $('#remember').checked);
   $('#token').value = '';
-  $('#token').placeholder = token ? 'Token guardado neste navegador' : '';
+  $('#token').placeholder = token ? tx`Token guardado neste navegador` : '';
   setBusy(state.busy);
   showListLoading();
   if (e) {
     closeSettings();
-    showLoading('A ligar ao KoboToolbox…', 'A ler a lista de inquéritos');
+    showLoading(tx`A ligar ao KoboToolbox…`, tx`A ler a lista de inquéritos`);
     $('#loading').hidden = false;
   }
   let connected = false;
@@ -370,7 +370,7 @@ async function openProject(key) {
   if (state.form && openTitle().project?.key === key) { changeView('project'); await refreshProject(); return; }
   const members = projectSurveys(key);
   const target = members.find((s) => s.hasLocal) ?? members[0];
-  if (!target) { toast('Este projeto ainda não tem inquéritos publicados.'); return; }
+  if (!target) { toast(tx`Este projeto ainda não tem inquéritos publicados.`); return; }
   setView('project');
   await openSurvey(target.uid);
 }
@@ -378,12 +378,12 @@ async function openProject(key) {
 // Pulls one survey into the local copy. Only adds and updates; never deletes.
 async function pullSurvey(kc, uid, label = '', onPull = () => {}) {
   const syncedAt = new Date().toISOString();
-  setStatus(`${label}A ler o formulário…`);
+  setStatus(tx`${label}A ler o formulário…`);
   const asset = await kc.getAsset(uid);
   await db.saveForm(asset, syncedAt);
-  setStatus(`${label}A descarregar submissões…`);
+  setStatus(tx`${label}A descarregar submissões…`);
   const pulled = await kc.pullAll(uid, (got, total) => {
-    setStatus(`${label}A descarregar submissões… ${NF.format(got)} de ${NF.format(total)}`);
+    setStatus(tx`${label}A descarregar submissões… ${NF.format(got)} de ${NF.format(total)}`);
     onPull(total ? got / total : 1);
   });
   // Keep the survey list in step with what was just read, without another request.
@@ -417,7 +417,7 @@ async function reloadCurrent() {
 
 async function sync() {
   if (!state.uid || state.busy) return;
-  if (getKnown()[state.uid] === 'draft') { toast('Este inquérito é um rascunho no KoboToolbox e ainda não recebe respostas.'); return; } // Kobo answers 404, as if it were deleted
+  if (getKnown()[state.uid] === 'draft') { toast(tx`Este inquérito é um rascunho no KoboToolbox e ainda não recebe respostas.`); return; } // Kobo answers 404, as if it were deleted
   const { uid } = state; // another survey can be opened while this one syncs
   setBusy(true);
   try {
@@ -425,9 +425,9 @@ async function sync() {
     await reloadCurrent();
     render();
     renderList();
-    toast(syncedText('Sincronizado', counts));
+    toast(syncedText(tx`Sincronizado`, counts));
   } catch (err) {
-    setStatus('A sincronização falhou. A cópia local ficou como estava.');
+    setStatus(tx`A sincronização falhou. A cópia local ficou como estava.`);
     if (err.status === 404) {
       markDeleted(uid);
       toast(GONE);
@@ -453,15 +453,15 @@ async function syncAll() {
   try {
     state.remote = await kc.listAssets();
     const targets = state.remote.filter(syncable);
-    if (!targets.length) { toast('Não há inquéritos publicados para sincronizar.'); return; }
+    if (!targets.length) { toast(tx`Não há inquéritos publicados para sincronizar.`); return; }
     queue = targets;
     for (let i = 1; queue.length; i++) {
       const members = new Set(projectSurveys().map((s) => s.uid));
       const a = queue.find((t) => t.uid === state.uid) || queue.find((t) => members.has(t.uid)) || queue[0];
-      const tell = (part) => showLoading(`A sincronizar ${i} de ${targets.length}`, a.name, (i - 1 + part) / targets.length);
+      const tell = (part) => showLoading(tx`A sincronizar ${i} de ${targets.length}`, a.name, (i - 1 + part) / targets.length);
       tell(0);
       try {
-        const { counts } = await syncSurvey(kc, a.uid, `${i} de ${targets.length} · ${a.name}: `, tell);
+        const { counts } = await syncSurvey(kc, a.uid, tx`${i} de ${targets.length} · ${a.name}: `, tell);
         total.new += counts.new; total.edited += counts.edited; total.missing += counts.missing;
         done++;
         if (a.uid === state.uid && !state.form) { await reloadCurrent(); render(); } else if (projectSurveys().some((s) => s.uid === a.uid)) renderProject();
@@ -472,12 +472,12 @@ async function syncAll() {
     }
     await reloadCurrent();
     render();
-    if (!state.uid) setStatus(`Tudo sincronizado ${fmtTime(new Date().toISOString())}`);
+    if (!state.uid) setStatus(tx`Tudo sincronizado ${fmtTime(new Date().toISOString())}`);
     renderList();
-    const head = syncedText(plural(done, 'inquérito sincronizado', 'inquéritos sincronizados'), total);
-    toast(failed.length ? `${head} Falharam: ${failed.join('; ')}` : head);
+    const head = syncedText(plural(done, tx`inquérito sincronizado`, tx`inquéritos sincronizados`), total);
+    toast(failed.length ? tx`${head} Falharam: ${failed.join('; ')}` : head);
   } catch (err) {
-    setStatus('A sincronização falhou. As cópias locais ficaram como estavam.');
+    setStatus(tx`A sincronização falhou. As cópias locais ficaram como estavam.`);
     toast(err.message);
   } finally {
     queue = [];
@@ -491,7 +491,7 @@ function render() {
   $$('.needs-data').forEach((s) => { s.hidden = !has; });
   $$('nav.areas a.needs-data').forEach((a) => { a.hidden = !has; });
   const last = state.syncs[state.syncs.length - 1];
-  if (!queue.length) setStatus(last ? `Última sincronização ${fmtTime(last.syncedAt)}` : 'Ainda não sincronizado');
+  if (!queue.length) setStatus(last ? tx`Última sincronização ${fmtTime(last.syncedAt)}` : tx`Ainda não sincronizado`);
   if (!has) { renderScope(); closeMap(); return; }
 
   const { present } = state;
@@ -520,11 +520,11 @@ function renderKpis(s, a) {
   const host = $('#kpis');
   host.textContent = '';
   const tiles = [
-    ['Submissões', NF.format(s.count), getKnown()[state.uid] === 'deleted' ? 'à última sincronização' : 'no KoboToolbox, à última sincronização'],
-    ['Período de recolha', s.first ? NF.format(s.perDay.length) : '–', s.first ? `dias, de ${fmtShortDay(s.first)} a ${fmtShortDay(s.last)}` : ''],
-    ['Dia com mais recolha', s.perDay.length ? NF.format(s.perDay.reduce((m, d) => Math.max(m, d.n), 0)) : '–', `submissões num só dia${s.refusals ? ', sem recusas' : ''}`],
-    ['Contas de envio', s.perPerson.length ? NF.format(s.perPerson.length) : '–', s.perPerson.length ? 'contas do KoboToolbox que enviaram dados' : 'submissões anónimas'],
-    ['Duração mediana', s.medianDuration !== null ? NF.format(Math.round(s.medianDuration)) : '–', s.medianDuration !== null ? `minutos, do início ao fim do formulário${s.refusals ? ', sem recusas' : ''}` : 'o formulário não regista início e fim'],
+    [tx`Submissões`, NF.format(s.count), getKnown()[state.uid] === 'deleted' ? tx`à última sincronização` : tx`no KoboToolbox, à última sincronização`],
+    [tx`Período de recolha`, s.first ? NF.format(s.perDay.length) : '–', s.first ? tx`dias, de ${fmtShortDay(s.first)} a ${fmtShortDay(s.last)}` : ''],
+    [tx`Dia com mais recolha`, s.perDay.length ? NF.format(s.perDay.reduce((m, d) => Math.max(m, d.n), 0)) : '–', tx`submissões num só dia${s.refusals ? tx`, sem recusas` : ''}`],
+    [tx`Contas de envio`, s.perPerson.length ? NF.format(s.perPerson.length) : '–', s.perPerson.length ? tx`contas do KoboToolbox que enviaram dados` : tx`submissões anónimas`],
+    [tx`Duração mediana`, s.medianDuration !== null ? NF.format(Math.round(s.medianDuration)) : '–', s.medianDuration !== null ? tx`minutos, do início ao fim do formulário${s.refusals ? tx`, sem recusas` : ''}` : tx`o formulário não regista início e fim`],
   ];
   for (const [l, v, d] of tiles) {
     const k = el('div', 'kpi');
@@ -532,8 +532,8 @@ function renderKpis(s, a) {
     host.append(k);
   }
   const note = $('#analysisNote');
-  note.textContent = `${plural(a.items.length, 'pergunta analisada', 'perguntas analisadas')} automaticamente.` +
-    (a.skippedRepeats ? ` As perguntas em grupos repetidos (${NF.format(a.skippedRepeats)}) têm secção própria.` : '');
+  note.textContent = tx`${plural(a.items.length, tx`pergunta analisada`, tx`perguntas analisadas`)} automaticamente.` +
+    (a.skippedRepeats ? tx` As perguntas em grupos repetidos (${NF.format(a.skippedRepeats)}) têm secção própria.` : '');
 }
 
 /* ---------- key results: sentences first, then a short summary of each section ---------- */
@@ -550,23 +550,23 @@ function sentence(parts, small) {
 function renderFindings(f, flagged, total) {
   const host = $('#findings');
   host.textContent = '';
-  if (!total) { host.append(el('p', 'muted', 'Os resultados aparecem aqui depois da primeira submissão.')); return; }
+  if (!total) { host.append(el('p', 'muted', tx`Os resultados aparecem aqui depois da primeira submissão.`)); return; }
   const list = el('ul', 'flist');
   if (f.people) {
     const p = f.people;
-    const parts = [[plural(p.count, 'pessoa registada', 'pessoas registadas')], ` em ${plural(p.withRows, 'submissão', 'submissões')}, em média `, [NF1.format(p.count / p.withRows)], ' por submissão.'];
-    if (p.sexed) parts.push(' ', [share(p.female, p.sexed)], ' são do sexo feminino.');
-    if (p.aged) parts.push(' ', [share(p.minors, p.aged)], ' têm menos de 18 anos.');
+    const parts = [[plural(p.count, tx`pessoa registada`, tx`pessoas registadas`)], tx` em ${plural(p.withRows, tx`submissão`, tx`submissões`)}, em média `, [NF1.format(p.count / p.withRows)], tx` por submissão.`];
+    if (p.sexed) parts.push(' ', [share(p.female, p.sexed)], tx` são do sexo feminino.`);
+    if (p.aged) parts.push(' ', [share(p.minors, p.aged)], tx` têm menos de 18 anos.`);
     list.append(sentence(parts));
   }
   for (const d of f.differences.list) {
-    list.append(sentence([`${d.question.label.replace(/:$/, '')} `, [`«${d.answer}»`], ': ', [groupShare(d.high)], ', contra ', [groupShare(d.low)], '.'],
-      `Comparação por «${d.group.label}»${d.groups > 2 ? ', grupos com a maior e a menor percentagem' : ''}`));
+    list.append(sentence([`${d.question.label.replace(/:$/, '')} `, [tx`«${d.answer}»`], ': ', [groupShare(d.high)], tx`, contra `, [groupShare(d.low)], '.'],
+      tx`Comparação por «${d.group.label}»${d.groups > 2 ? tx`, grupos com a maior e a menor percentagem` : ''}`));
   }
   for (const r of f.answers) list.append(answerSentence(r, total));
   if (!f.people && !f.differences.list.length && !f.answers.length) list.append(nothingToSum());
-  const alerts = sentence(flagged ? [[`${ofBase(flagged, total)} ${total === 1 ? 'submissão' : 'submissões'} (${part(flagged, total)})`], ` ${flagged === 1 ? 'tem' : 'têm'} alertas de qualidade para rever antes da análise final. `] : ['Nenhuma submissão tem alertas de qualidade. ']);
-  const link = el('a', 'noprint', 'Ver qualidade dos dados');
+  const alerts = sentence(flagged ? [[`${ofBase(flagged, total)} ${total === 1 ? tx`submissão` : tx`submissões`} (${part(flagged, total)})`], tx` ${flagged === 1 ? tx`tem` : tx`têm`} alertas de qualidade para rever antes da análise final. `] : [tx`Nenhuma submissão tem alertas de qualidade. `]);
+  const link = el('a', 'noprint', tx`Ver qualidade dos dados`);
   link.href = '#quality';
   alerts.firstChild.append(link);
   list.append(alerts);
@@ -576,33 +576,33 @@ function renderFindings(f, flagged, total) {
   for (const t of f.themes) themes.append(themeRow(t, f.themes.length));
   host.append(themes);
   const notes = [];
-  if (f.themes.some((t) => t.results.length)) notes.push(`Em cada tema aparecem até ${FINDINGS.perTheme} perguntas, com a resposta mais dada. São as de resposta mais clara entre as feitas a quase toda a gente, e não necessariamente as mais importantes para o estudo.`);
-  if (f.differences.list.length) notes.push('As diferenças entre grupos dificilmente se devem só ao acaso (qui-quadrado, com correção por se testarem muitas).');
+  if (f.themes.some((t) => t.results.length)) notes.push(tx`Em cada tema aparecem até ${FINDINGS.perTheme} perguntas, com a resposta mais dada. São as de resposta mais clara entre as feitas a quase toda a gente, e não necessariamente as mais importantes para o estudo.`);
+  if (f.differences.list.length) notes.push(tx`As diferenças entre grupos dificilmente se devem só ao acaso (qui-quadrado, com correção por se testarem muitas).`);
   if (notes.length) host.append(el('p', 'note', notes.join(' ')));
 }
 
 // "Como conseguem a água que usam? «Pagam a alguém»: 9 de 12 submissões (75%)." The base is named when some left it blank.
 function answerSentence(r, total) {
   const label = r.question.label.replace(/:$/, '');
-  const who = `${r.base === 1 ? 'submissão' : 'submissões'}${r.base < total ? ' com resposta' : ''}`;
+  const who = `${r.base === 1 ? tx`submissão` : tx`submissões`}${r.base < total ? tx` com resposta` : ''}`;
   if (r.stats) {
     const { n, median, q1, q3, decimals } = r.stats;
-    return sentence([`${label} `, [figure(median, decimals)], n > 1 ? ' é o valor do meio (mediana).' : '.'],
-      `${n > 3 ? `Metade das respostas está entre ${figure(q1, decimals)} e ${figure(q3, decimals)} · ` : ''}${NF.format(n)} ${who}`);
+    return sentence([`${label} `, [figure(median, decimals)], n > 1 ? tx` é o valor do meio (mediana).` : '.'],
+      `${n > 3 ? tx`Metade das respostas está entre ${figure(q1, decimals)} e ${figure(q3, decimals)} · ` : ''}${NF.format(n)} ${who}`);
   }
   const tie = r.tied.length > 1;
   const details = [];
-  if (r.next.length === 1 || r.next.length === 2) details.push(`A seguir: ${r.next.map((x) => `«${x.label}»`).join(' e ')}, ${share(r.next[0].n, r.base)}${r.next.length > 1 ? ' cada' : ''}`);
-  if (r.multiple) details.push('resposta múltipla');
+  if (r.next.length === 1 || r.next.length === 2) details.push(tx`A seguir: ${r.next.map((x) => tx`«${x.label}»`).join(tx` e `)}, ${share(r.next[0].n, r.base)}${r.next.length > 1 ? tx` cada` : ''}`);
+  if (r.multiple) details.push(tx`resposta múltipla`);
   const small = details.join(' · ');
-  return sentence([`${label} `, [tie ? topAnswers(r) : `«${r.top.label}»`], ': ', [ofBase(r.top.n, r.base)], ` ${who} `, [`(${part(r.top.n, r.base)})`], `${tie ? ', cada resposta' : ''}.`],
+  return sentence([`${label} `, [tie ? topAnswers(r) : tx`«${r.top.label}»`], ': ', [ofBase(r.top.n, r.base)], ` ${who} `, [`(${part(r.top.n, r.base)})`], `${tie ? tx`, cada resposta` : ''}.`],
     small && small[0].toUpperCase() + small.slice(1));
 }
 
 function nothingToSum() {
-  const li = sentence(['Não há perguntas de escolha ou numéricas com respostas para resumir aqui. ']);
+  const li = sentence([tx`Não há perguntas de escolha ou numéricas com respostas para resumir aqui. `]);
   if (!openQuestions(state.present, state.form).length) return li;
-  const link = el('a', 'noprint', 'Resumir as respostas abertas com IA');
+  const link = el('a', 'noprint', tx`Resumir as respostas abertas com IA`);
   link.href = '#ai';
   li.firstChild.append(link);
   return li;
@@ -611,7 +611,7 @@ function nothingToSum() {
 // Answers given equally often are all named, so that none looks like the winner.
 function topAnswers({ top, tied }) {
   if (tied.length === 1) return top.label;
-  return `Empate: ${tied.slice(0, 3).map((r) => `«${r.label}»`).join(', ')}${tied.length > 3 ? ` e mais ${tied.length - 3}` : ''}`;
+  return tx`Empate: ${tied.slice(0, 3).map((r) => tx`«${r.label}»`).join(', ')}${tied.length > 3 ? tx` e mais ${tied.length - 3}` : ''}`;
 }
 
 function themeRow(t, themes) {
@@ -629,13 +629,13 @@ function themeRow(t, themes) {
     line.append(ask, el('strong', null, topAnswers(r)), el('b', null, share(r.top.n, r.base)));
     body.append(line);
   }
-  if (!t.results.length) body.append(el('p', 'muted', plural(t.questions, 'pergunta', 'perguntas')));
+  if (!t.results.length) body.append(el('p', 'muted', plural(t.questions, tx`pergunta`, tx`perguntas`)));
   row.append(head, body);
   return row;
 }
 
 // The account that sent a submission, or a number in its place in presentation mode.
-const person = (who) => (isOn('presentation') ? `Conta ${state.people.indexOf(who) + 1}` : who);
+const person = (who) => (isOn('presentation') ? tx`Conta ${state.people.indexOf(who) + 1}` : who);
 
 // A longer study is drawn by month: one column per day would not fit.
 const MAX_DAYS = 400;
@@ -648,26 +648,26 @@ function byMonth(perDay) {
 function dailyChart(s) {
   const monthly = s.perDay.length > MAX_DAYS;
   const bars = monthly ? byMonth(s.perDay) : s.perDay.map((d) => ({ label: fmtShortDay(d.day), full: fmtDay(d.day), n: d.n }));
-  const basis = s.dayBasis === 'interview' ? 'pela data de recolha' : 'pela data de receção';
-  const left = [s.refusals && plural(s.refusals, 'recusa', 'recusas'), s.oddDates && `${NF.format(s.oddDates)} com data improvável`].filter(Boolean);
-  return { bars, head: monthly ? 'Mês' : 'Dia', title: monthly ? 'Submissões por mês' : 'Submissões por dia',
-    note: !s.count ? 'Ainda sem submissões' : (s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}, ${basis}` : 'Sem datas') + (left.length ? ` · não contam ${left.join(' e ')}` : '') };
+  const basis = s.dayBasis === 'interview' ? tx`pela data de recolha` : tx`pela data de receção`;
+  const left = [s.refusals && plural(s.refusals, tx`recusa`, tx`recusas`), s.oddDates && tx`${NF.format(s.oddDates)} com data improvável`].filter(Boolean);
+  return { bars, head: monthly ? tx`Mês` : tx`Dia`, title: monthly ? tx`Submissões por mês` : tx`Submissões por dia`,
+    note: !s.count ? tx`Ainda sem submissões` : (s.first ? tx`${fmtDay(s.first)} a ${fmtDay(s.last)}, ${basis}` : tx`Sem datas`) + (left.length ? tx` · não contam ${left.join(tx` e `)}` : '') };
 }
 
 function renderCollection(s) {
   const { bars, head, title, note } = dailyChart(s);
-  columns($('#daily'), bars.map((b) => ({ label: b.label, value: b.n, tip: [{ v: plural(b.n, 'submissão', 'submissões'), l: b.full }] })), 200);
+  columns($('#daily'), bars.map((b) => ({ label: b.label, value: b.n, tip: [{ v: plural(b.n, tx`submissão`, tx`submissões`), l: b.full }] })), 200);
   $('#dailyTitle').textContent = title;
   $('#dailySub').textContent = note;
-  tables.daily = () => ({ head: [head, 'Submissões'], rows: bars.map((b) => [b.full, NF.format(b.n)]) });
+  tables.daily = () => ({ head: [head, tx`Submissões`], rows: bars.map((b) => [b.full, NF.format(b.n)]) });
   const people = $('#people');
-  if (!s.perPerson.length) { people.textContent = ''; people.append(el('p', 'muted', 'As submissões foram enviadas sem nome de conta do KoboToolbox.')); return; }
-  hbars(people, s.perPerson.map((p) => ({ label: person(p.who), value: p.n, display: share(p.n, s.count), tip: [{ v: plural(p.n, 'submissão', 'submissões'), l: person(p.who) }] })));
+  if (!s.perPerson.length) { people.textContent = ''; people.append(el('p', 'muted', tx`As submissões foram enviadas sem nome de conta do KoboToolbox.`)); return; }
+  hbars(people, s.perPerson.map((p) => ({ label: person(p.who), value: p.n, display: share(p.n, s.count), tip: [{ v: plural(p.n, tx`submissão`, tx`submissões`), l: person(p.who) }] })));
 }
 
 /* ---------- questions: closed by section, because a form can have a hundred ---------- */
 const questionList = { uid: null, groups: [], searching: false };
-const themeTitle = (section, themes) => section?.label ?? (themes > 1 ? 'Outras perguntas' : 'Todas as perguntas');
+const themeTitle = (section, themes) => section?.label ?? (themes > 1 ? tx`Outras perguntas` : tx`Todas as perguntas`);
 
 function renderQuestions(a, n) {
   const host = $('#qgroups');
@@ -694,9 +694,9 @@ function renderQuestions(a, n) {
   });
   $('#qbar').hidden = !a.items.length;
   $('#questionsNote').textContent = a.items.length
-    ? `${plural(a.items.length, 'pergunta', 'perguntas')} de escolha ou numéricas${sections.size > 1 ? `, em ${NF.format(sections.size)} temas` : ''}. Estão fechadas para poupar espaço: abre um tema, mostra todas ou pesquisa.`
-    : 'Este formulário não tem perguntas de escolha ou numéricas para analisar.';
-  if (state.unknown) $('#questionsNote').textContent += ` ${plural(state.unknown, 'campo com respostas não está', 'campos com respostas não estão')} no formulário atual nem nas versões guardadas neste navegador, por isso não aparece${state.unknown > 1 ? 'm' : ''} aqui.`;
+    ? tx`${plural(a.items.length, tx`pergunta`, tx`perguntas`)} de escolha ou numéricas${sections.size > 1 ? tx`, em ${NF.format(sections.size)} temas` : ''}. Estão fechadas para poupar espaço: abre um tema, mostra todas ou pesquisa.`
+    : tx`Este formulário não tem perguntas de escolha ou numéricas para analisar.`;
+  if (state.unknown) $('#questionsNote').textContent += tx` ${plural(state.unknown, tx`campo com respostas não está`, tx`campos com respostas não estão`)} no formulário atual nem nas versões guardadas neste navegador, por isso não aparece${state.unknown > 1 ? 'm' : ''} aqui.`;
   searchQuestions();
 }
 
@@ -704,7 +704,7 @@ function labelToggle() {
   const shown = questionList.groups.filter((g) => !g.box.hidden);
   const total = shown.reduce((t, g) => t + g.cards.filter((c) => !c.node.hidden).length, 0);
   const allOpen = shown.length > 0 && shown.every((g) => g.box.open);
-  $('#qtoggle').textContent = allOpen ? 'Fechar todas' : `Mostrar todas (${NF.format(total)})`;
+  $('#qtoggle').textContent = allOpen ? tx`Fechar todas` : tx`Mostrar todas (${NF.format(total)})`;
   $('#qtoggle').disabled = !shown.length;
 }
 
@@ -729,15 +729,15 @@ function searchQuestions() {
     g.box.hidden = !hits;
     if (searching) g.box.open = hits > 0;
     else if (questionList.searching) g.box.open = g.wasOpen;
-    g.count.textContent = searching ? `${NF.format(hits)} de ${plural(g.cards.length, 'pergunta', 'perguntas')}` : plural(g.cards.length, 'pergunta', 'perguntas');
+    g.count.textContent = searching ? tx`${NF.format(hits)} de ${plural(g.cards.length, tx`pergunta`, tx`perguntas`)}` : plural(g.cards.length, tx`pergunta`, tx`perguntas`);
   }
   questionList.searching = searching;
   const status = $('#qfound');
-  status.textContent = !searching ? '' : found ? plural(found, 'pergunta encontrada.', 'perguntas encontradas.') : 'Nenhuma pergunta encontrada nesta secção.';
+  status.textContent = !searching ? '' : found ? plural(found, tx`pergunta encontrada.`, tx`perguntas encontradas.`) : tx`Nenhuma pergunta encontrada nesta secção.`;
   // Questions asked about each person live in their own section.
   const elsewhere = searching ? state.form.repeats.flatMap((r) => r.questions).filter((q) => /^(select_|integer|decimal|range)/.test(q.type) && matches(q)).length : 0;
   if (elsewhere) {
-    const link = el('a', null, `Mais ${NF.format(elsewhere)} na secção ${$('#membersNav').textContent}`);
+    const link = el('a', null, tx`Mais ${NF.format(elsewhere)} na secção ${$('#membersNav').textContent}`);
     link.href = '#members';
     status.append(' ', link);
   }
@@ -757,17 +757,17 @@ function showTheme(section) {
 // Who the percentages are about. In a repeat group a blank is often a skipped question (an age limit,
 // for example), so it is not reported as a missing answer.
 // One submission can be an interview, a household or a group session, so it is never called a person.
-const SUBMISSIONS = { one: 'submissão', many: 'submissões', base: '% das submissões com resposta' };
-const PEOPLE = { one: 'pessoa', many: 'pessoas', base: '% das pessoas com resposta', blank: 'não abrangidas ou sem resposta', blankRow: '(não abrangidas ou sem resposta)' };
-const ENTRIES = { one: 'registo', many: 'registos', base: '% dos registos com resposta', blank: 'não abrangidos ou sem resposta', blankRow: '(não abrangidos ou sem resposta)' };
+const SUBMISSIONS = { one: tx`submissão`, many: tx`submissões`, base: tx`% das submissões com resposta` };
+const PEOPLE = { one: tx`pessoa`, many: tx`pessoas`, base: tx`% das pessoas com resposta`, blank: tx`não abrangidas ou sem resposta`, blankRow: tx`(não abrangidas ou sem resposta)` };
+const ENTRIES = { one: tx`registo`, many: tx`registos`, base: tx`% dos registos com resposta`, blank: tx`não abrangidos ou sem resposta`, blankRow: tx`(não abrangidos ou sem resposta)` };
 
 // A required question is blank only when it was not asked: skipped by the form, or newer than the submission.
 function blankText(unit, q, n) {
   if (unit !== SUBMISSIONS) return { text: `${NF.format(n)} ${unit.blank}`, row: unit.blankRow };
   const { conditional, required } = state.form.logic.get(q.path);
-  if (!conditional && !required) return { text: `${NF.format(n)} sem resposta`, row: NO_ANSWER };
-  const why = required ? 'não foi feita' : 'não foi feita ou ficou sem resposta';
-  return { text: `${why} em ${NF.format(n)}`, row: `(${why})` };
+  if (!conditional && !required) return { text: tx`${NF.format(n)} sem resposta`, row: NO_ANSWER };
+  const why = required ? tx`não foi feita` : tx`não foi feita ou ficou sem resposta`;
+  return { text: tx`${why} em ${NF.format(n)}`, row: `(${why})` };
 }
 
 function questionCards(host, items, n, unit) {
@@ -777,7 +777,7 @@ function questionCards(host, items, n, unit) {
     const head = el('div', 'chead');
     const titles = el('div');
     titles.append(el('h3', null, q.label));
-    const btn = el('button', 'tvbtn', 'Tabela');
+    const btn = el('button', 'tvbtn', tx`Tabela`);
     btn.type = 'button';
     btn.setAttribute('aria-expanded', 'false');
     head.append(titles, btn);
@@ -788,15 +788,15 @@ function questionCards(host, items, n, unit) {
     if (item.kind === 'freq') {
       const r = item.result;
       const missing = blankText(unit, q, r.blank);
-      titles.append(el('p', null, `${r.multiple ? 'Resposta múltipla · ' : ''}${unit.base} · ${NF.format(r.answered)} com resposta${r.blank ? `, ${missing.text}` : ''}`));
+      titles.append(el('p', null, tx`${r.multiple ? tx`Resposta múltipla · ` : ''}${unit.base} · ${NF.format(r.answered)} com resposta${r.blank ? `, ${missing.text}` : ''}`));
       const rows = r.rows.slice().sort((x, y) => y.n - x.n);
       hbars(body, rows.map((x) => ({ label: x.label, value: x.n, display: share(x.n, r.answered), tip: [{ v: plural(x.n, unit.one, unit.many), l: `${x.label} · ${share(x.n, r.answered)}` }] })));
-      tableToggle(btn, tv, () => ({ head: ['Resposta', 'N.º', '%'], rows: rows.map((x) => [x.label, NF.format(x.n), part(x.n, r.answered)]).concat(r.blank ? [[missing.row, NF.format(r.blank), '']] : []) }));
+      tableToggle(btn, tv, () => ({ head: [tx`Resposta`, tx`N.º`, '%'], rows: rows.map((x) => [x.label, NF.format(x.n), part(x.n, r.answered)]).concat(r.blank ? [[missing.row, NF.format(r.blank), '']] : []) }));
     } else {
       const r = item.result;
-      titles.append(el('p', null, `Número · ${share(r.n, n)} com resposta`));
+      titles.append(el('p', null, tx`Número · ${share(r.n, n)} com resposta`));
       const grid = el('dl', 'stats');
-      for (const [k, v] of [['Média', r.mean], ['Mediana', r.median], ['Desvio-padrão', r.sd], ['Mínimo', r.min], ['1.º quartil', r.q1], ['3.º quartil', r.q3], ['Máximo', r.max]]) {
+      for (const [k, v] of [[tx`Média`, r.mean], [tx`Mediana`, r.median], [tx`Desvio-padrão`, r.sd], [tx`Mínimo`, r.min], [tx`1.º quartil`, r.q1], [tx`3.º quartil`, r.q3], [tx`Máximo`, r.max]]) {
         const cell = el('div');
         cell.append(el('dt', null, k), el('dd', null, r.n ? figure(v, r.decimals) : '–'));
         grid.append(cell);
@@ -812,7 +812,7 @@ function cardHead(card, title, sub) {
   const head = el('div', 'chead');
   const titles = el('div');
   titles.append(el('h3', null, title), el('p', null, sub));
-  const btn = el('button', 'tvbtn', 'Tabela');
+  const btn = el('button', 'tvbtn', tx`Tabela`);
   btn.type = 'button';
   btn.setAttribute('aria-expanded', 'false');
   head.append(titles, btn);
@@ -828,13 +828,13 @@ function showSection(id, on) {
 
 // "C. Membros do agregado" is the form's own heading and says little outside it.
 const isHousehold = (g) => !!g.pyramid && words(g.repeat.label).some((w) => ['agregado', 'agregados', 'household', 'familia', 'family'].includes(w));
-const membersTitle = (g) => (isHousehold(g) ? 'Pessoas que vivem nos agregados familiares' : sectionTitle(g.repeat.label));
+const membersTitle = (g) => (isHousehold(g) ? tx`Pessoas que vivem nos agregados familiares` : sectionTitle(g.repeat.label));
 
 function describeMembers(groups) {
-  const names = groups.map((g) => `«${g.repeat.label}»`).join(', ');
-  const household = groups.some(isHousehold) ? 'Um agregado familiar é o conjunto das pessoas que vivem e comem habitualmente na mesma casa. ' : '';
-  const unit = groups.every((g) => g.pyramid) ? 'pessoas' : 'registos';
-  $('#membersNote').textContent = `${household}Em cada submissão podem ser registadas várias ${unit === 'pessoas' ? 'pessoas' : 'entradas'}, uma a uma (no formulário: ${names}). Por isso, aqui contam-se ${unit} e não submissões. As percentagens contam só quem tem resposta à pergunta.`;
+  const names = groups.map((g) => tx`«${g.repeat.label}»`).join(', ');
+  const household = groups.some(isHousehold) ? tx`Um agregado familiar é o conjunto das pessoas que vivem e comem habitualmente na mesma casa. ` : '';
+  const unit = groups.every((g) => g.pyramid) ? tx`pessoas` : tx`registos`;
+  $('#membersNote').textContent = tx`${household}Em cada submissão podem ser registadas várias ${unit === tx`pessoas` ? tx`pessoas` : tx`entradas`}, uma a uma (no formulário: ${names}). Por isso, aqui contam-se ${unit} e não submissões. As percentagens contam só quem tem resposta à pergunta.`;
 }
 
 function renderRepeats(groups) {
@@ -843,16 +843,16 @@ function renderRepeats(groups) {
   host.textContent = '';
   if (!groups.length) return;
   const anyPeople = groups.some((g) => g.pyramid);
-  $('#membersNav').textContent = anyPeople ? 'Pessoas' : 'Grupos';
+  $('#membersNav').textContent = anyPeople ? tx`Pessoas` : tx`Grupos`;
   describeMembers(groups);
-  $('#membersTitle').textContent = groups.length === 1 ? membersTitle(groups[0]) : anyPeople ? 'Pessoas e grupos repetidos' : 'Grupos repetidos';
+  $('#membersTitle').textContent = groups.length === 1 ? membersTitle(groups[0]) : anyPeople ? tx`Pessoas e grupos repetidos` : tx`Grupos repetidos`;
   for (const g of groups) {
     const unit = g.pyramid ? PEOPLE : ENTRIES;
     if (groups.length > 1) host.append(el('h3', 'rtitle', membersTitle(g)));
     const kpis = el('div', 'kpis');
     for (const [l, v, d] of [
-      [g.pyramid ? 'Pessoas' : 'Registos', NF.format(g.count), `em ${plural(g.withRows, 'submissão', 'submissões')}`],
-      ['Média por submissão', g.mean === null ? '–' : NF1.format(g.mean), `${unit.many}, nas submissões com ${unit.many}`],
+      [g.pyramid ? tx`Pessoas` : tx`Registos`, NF.format(g.count), tx`em ${plural(g.withRows, tx`submissão`, tx`submissões`)}`],
+      [tx`Média por submissão`, g.mean === null ? '–' : NF1.format(g.mean), tx`${unit.many}, nas submissões com ${unit.many}`],
     ]) {
       const k = el('div', 'kpi');
       k.append(el('div', 'l', l), el('div', 'v', v), el('div', 'd', d));
@@ -869,23 +869,23 @@ function renderRepeats(groups) {
 
 function pyramidCard({ bands, counted, excluded }) {
   const card = el('div', 'card');
-  const btn = cardHead(card, 'Pirâmide etária', `${plural(counted, 'pessoa', 'pessoas')} com idade e sexo${excluded ? `, ${NF.format(excluded)} sem um dos dois` : ''}`);
+  const btn = cardHead(card, tx`Pirâmide etária`, tx`${plural(counted, tx`pessoa`, tx`pessoas`)} com idade e sexo${excluded ? tx`, ${NF.format(excluded)} sem um dos dois` : ''}`);
   const body = el('div');
   const tv = el('div', 'tv');
   tv.hidden = true;
   card.append(body, tv);
   pyramid(body, bands, counted, (b) => [
-    { v: plural(b.female, 'pessoa', 'pessoas'), l: `Feminino, ${b.label} anos · ${share(b.female, counted)}` },
-    { v: plural(b.male, 'pessoa', 'pessoas'), l: `Masculino, ${b.label} anos · ${share(b.male, counted)}` },
+    { v: plural(b.female, tx`pessoa`, tx`pessoas`), l: tx`Feminino, ${b.label} anos · ${share(b.female, counted)}` },
+    { v: plural(b.male, tx`pessoa`, tx`pessoas`), l: tx`Masculino, ${b.label} anos · ${share(b.male, counted)}` },
   ]);
-  tableToggle(btn, tv, () => ({ head: ['Idade', 'Feminino', '%', 'Masculino', '%'],
+  tableToggle(btn, tv, () => ({ head: [tx`Idade`, tx`Feminino`, '%', tx`Masculino`, '%'],
     rows: bands.map((b) => [b.label, NF.format(b.female), part(b.female, counted), NF.format(b.male), part(b.male, counted)]) }));
   return card;
 }
 
 /* ---------- crosstabs: nothing is crossed until two questions are chosen ---------- */
 const cross = { uid: null, subs: [] };
-const STRENGTH = { strong: 'forte', moderate: 'moderada', weak: 'fraca', negligible: 'muito fraca' };
+const STRENGTH = { strong: tx`forte`, moderate: tx`moderada`, weak: tx`fraca`, negligible: tx`muito fraca` };
 const NFP = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 4 });
 const NF2 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -896,7 +896,7 @@ function renderCross(present) {
     const select = $(id);
     const before = cross.uid === state.uid ? select.value : '';
     select.textContent = '';
-    for (const q of [{ path: '', label: 'Escolher pergunta' }, ...list]) {
+    for (const q of [{ path: '', label: tx`Escolher pergunta` }, ...list]) {
       const o = el('option', null, q.label);
       o.value = q.path;
       select.append(o);
@@ -913,11 +913,11 @@ function drawCross() {
   const ready = answer && group && answer !== group;
   $('#crossResult').hidden = !ready;
   $('#crossHint').hidden = !!ready;
-  $('#crossHint').textContent = answer && answer === group ? 'Escolhe duas perguntas diferentes.' : 'Escolhe as duas perguntas a cruzar.';
+  $('#crossHint').textContent = answer && answer === group ? tx`Escolhe duas perguntas diferentes.` : tx`Escolhe as duas perguntas a cruzar.`;
   if (!ready) return;
   const r = crosstab(cross.subs, group, answer, state.form.choices, placeQuestion(cross.subs, state.form));
-  $('#crossBase').textContent = `${plural(r.n, 'submissão', 'submissões')} com resposta às duas perguntas` +
-    (r.excluded ? ` · ${NF.format(r.excluded)} de fora, porque uma delas não foi feita ou ficou sem resposta` : '') + ' · percentagens por linha';
+  $('#crossBase').textContent = tx`${plural(r.n, tx`submissão`, tx`submissões`)} com resposta às duas perguntas` +
+    (r.excluded ? tx` · ${NF.format(r.excluded)} de fora, porque uma delas não foi feita ou ficou sem resposta` : '') + tx` · percentagens por linha`;
   crossTable($('#crossTable'), r, group.label);
   crossTest($('#crossTest'), r);
 }
@@ -959,25 +959,25 @@ function crossTest(host, r) {
   const t = r.test;
   host.textContent = '';
   if (!t.method) {
-    host.append(el('p', 'verdict', 'Sem teste estatístico'), el('p', null, t.reason === 'few'
-      ? `São precisas pelo menos ${CROSS.minTest} submissões com resposta às duas perguntas. O quadro serve só como descrição.`
-      : 'Entre quem respondeu às duas perguntas, uma delas tem sempre a mesma resposta.'));
+    host.append(el('p', 'verdict', tx`Sem teste estatístico`), el('p', null, t.reason === 'few'
+      ? tx`São precisas pelo menos ${CROSS.minTest} submissões com resposta às duas perguntas. O quadro serve só como descrição.`
+      : tx`Entre quem respondeu às duas perguntas, uma delas tem sempre a mesma resposta.`));
     return;
   }
-  host.append(el('p', 'verdict', t.significant ? 'A diferença dificilmente se deve só ao acaso.' : 'A diferença pode ser só acaso.'),
-    el('p', null, t.significant ? `As respostas variam de grupo para grupo. A associação é ${STRENGTH[t.strength]}.`
-      : 'O teste não encontrou uma diferença clara entre os grupos. Isso não prova que sejam iguais.'));
+  host.append(el('p', 'verdict', t.significant ? tx`A diferença dificilmente se deve só ao acaso.` : tx`A diferença pode ser só acaso.`),
+    el('p', null, t.significant ? tx`As respostas variam de grupo para grupo. A associação é ${STRENGTH[t.strength]}.`
+      : tx`O teste não encontrou uma diferença clara entre os grupos. Isso não prova que sejam iguais.`));
   const list = el('dl');
   for (const [k, v] of [
-    ['Teste', t.method === 'chi2' ? 'Qui-quadrado' : `Permutação${t.method === 'places' ? ' por local' : ''}, ${CROSS.shuffles} vezes`],
-    ['Valor p', t.p < 0.001 ? '< 0,001' : NFP.format(t.p)],
-    ['V de Cramér (corrigido)', NF2.format(t.v)],
-    ['Qui-quadrado', NF2.format(t.chi2)],
-    ['Graus de liberdade', NF.format(t.df)],
+    [tx`Teste`, t.method === 'chi2' ? tx`Qui-quadrado` : tx`Permutação${t.method === 'places' ? tx` por local` : ''}, ${CROSS.shuffles} vezes`],
+    [tx`Valor p`, t.p < 0.001 ? tx`< 0,001` : NFP.format(t.p)],
+    [tx`V de Cramér (corrigido)`, NF2.format(t.v)],
+    [tx`Qui-quadrado`, NF2.format(t.chi2)],
+    [tx`Graus de liberdade`, NF.format(t.df)],
   ]) list.append(el('dt', null, k), el('dd', null, v));
   host.append(list);
-  if (t.method === 'places') host.append(el('p', 'note', `Cada local («${t.place}») tem quase sempre uma só resposta a «${t.fixed}». Por isso, o teste compara os ${NF.format(t.places)} locais e não as submissões uma a uma: com poucos locais, só uma diferença muito clara passa.`));
-  if (t.method === 'shuffle') host.append(el('p', 'note', 'Há poucas respostas em algumas células para o qui-quadrado habitual. A página baralha as respostas e conta quantas vezes o acaso dá uma diferença igual ou maior.'));
+  if (t.method === 'places') host.append(el('p', 'note', tx`Cada local («${t.place}») tem quase sempre uma só resposta a «${t.fixed}». Por isso, o teste compara os ${NF.format(t.places)} locais e não as submissões uma a uma: com poucos locais, só uma diferença muito clara passa.`));
+  if (t.method === 'shuffle') host.append(el('p', 'note', tx`Há poucas respostas em algumas células para o qui-quadrado habitual. A página baralha as respostas e conta quantas vezes o acaso dá uma diferença igual ou maior.`));
 }
 
 /* ---------- map: opens by itself when the survey has points; backgrounds never go beyond zoom 14 ---------- */
@@ -997,8 +997,8 @@ function renderMap(data) {
   $('#exportMapCard').hidden = !data.points.length;
   if (mapState.uid !== state.uid || !data.points.length) closeMap();
   mapState.data = data;
-  $('#mapCount').textContent = `${plural(data.points.length, 'submissão', 'submissões')} com coordenadas` +
-    (data.without ? ` (${part(data.points.length, data.points.length + data.without)}) · ${NF.format(data.without)} sem coordenadas, fora do mapa` : '');
+  $('#mapCount').textContent = tx`${plural(data.points.length, tx`submissão`, tx`submissões`)} com coordenadas` +
+    (data.without ? tx` (${part(data.points.length, data.points.length + data.without)}) · ${NF.format(data.without)} sem coordenadas, fora do mapa` : '');
   const select = $('#mapColour');
   const before = mapState.uid ? select.value : null;
   select.textContent = '';
@@ -1007,7 +1007,7 @@ function renderMap(data) {
     o.value = q.path;
     select.append(o);
   }
-  const none = el('option', null, 'Sem cores');
+  const none = el('option', null, tx`Sem cores`);
   none.value = '';
   select.append(none);
   select.value = [...select.options].some((o) => o.value === before) ? before : select.options[0].value;
@@ -1043,7 +1043,7 @@ async function openMap() {
     const view = await createMap($('#mapCanvas'), {
       points: colouredPoints(),
       base: $('#mapBase').value,
-      describe: (p) => [p.day ? `Recolha de ${fmtDay(p.day)}` : 'Sem data', p.answer].filter(Boolean),
+      describe: (p) => [p.day ? tx`Recolha de ${fmtDay(p.day)}` : tx`Sem data`, p.answer].filter(Boolean),
       onNotice: (text) => { if (mine === mapState.opening) $('#mapNotice').textContent = text; },
     });
     if (mine !== mapState.opening) { view.remove(); return; }
@@ -1052,34 +1052,34 @@ async function openMap() {
   } catch {
     if (mine !== mapState.opening) return;
     closeMap();
-    $('#mapNotice').textContent = 'Não foi possível abrir o mapa neste navegador.';
+    $('#mapNotice').textContent = tx`Não foi possível abrir o mapa neste navegador.`;
   }
 }
 
 /* ---------- quality checks: the page points, corrections are made in KoboToolbox ---------- */
-const SEVERITY = { crit: ['✕', 'Crítico'], warn: ['!', 'Atenção'], info: ['i', 'Informação'], log: ['✓', 'Registo'] };
+const SEVERITY = { crit: ['✕', tx`Crítico`], warn: ['!', tx`Atenção`], info: ['i', tx`Informação`], log: ['✓', tx`Registo`] };
 // title and text of an alert, the reason for each submission, and the line shown when nothing was found.
 const CHECKS = {
-  duplicates: { title: 'Possíveis duplicados', passed: 'Sem duplicados aparentes',
-    text: () => `Mesma localização GPS e menos de ${LIMITS.duplicateMinutes} minutos entre uma e outra.`,
-    why: (h) => `Parecida com ${h.twins.join(', ')}` },
-  dates: { title: 'Data de recolha improvável', passed: 'Datas de recolha plausíveis',
-    text: () => `Recolha mais de ${DATES.daysBefore} dias antes de chegar ao KoboToolbox, ou depois de lá chegar. Confirmar a data do tablet. Não contam no período nem no gráfico diário.`,
-    why: (h) => `Data no tablet: ${fmtDay(dayOf(h.start))}` },
-  short: { title: 'Entrevistas muito curtas', passed: 'Durações normais',
-    text: (c) => `Menos de um quarto da duração mediana, que é de ${figure(c.median)} minutos. As entrevistas recusadas ou quase vazias não contam.`,
-    why: (h) => `${NF1.format(h.minutes)} minutos` },
-  required: { title: 'Perguntas obrigatórias sem resposta', passed: 'Perguntas obrigatórias respondidas',
-    text: () => 'Só conta as perguntas feitas a toda a gente. Também pode ser uma resposta recolhida antes de a pergunta existir.',
+  duplicates: { title: tx`Possíveis duplicados`, passed: tx`Sem duplicados aparentes`,
+    text: () => tx`Mesma localização GPS e menos de ${LIMITS.duplicateMinutes} minutos entre uma e outra.`,
+    why: (h) => tx`Parecida com ${h.twins.join(', ')}` },
+  dates: { title: tx`Data de recolha improvável`, passed: tx`Datas de recolha plausíveis`,
+    text: () => tx`Recolha mais de ${DATES.daysBefore} dias antes de chegar ao KoboToolbox, ou depois de lá chegar. Confirmar a data do tablet. Não contam no período nem no gráfico diário.`,
+    why: (h) => tx`Data no tablet: ${fmtDay(dayOf(h.start))}` },
+  short: { title: tx`Entrevistas muito curtas`, passed: tx`Durações normais`,
+    text: (c) => tx`Menos de um quarto da duração mediana, que é de ${figure(c.median)} minutos. As entrevistas recusadas ou quase vazias não contam.`,
+    why: (h) => tx`${NF1.format(h.minutes)} minutos` },
+  required: { title: tx`Perguntas obrigatórias sem resposta`, passed: tx`Perguntas obrigatórias respondidas`,
+    text: () => tx`Só conta as perguntas feitas a toda a gente. Também pode ser uma resposta recolhida antes de a pergunta existir.`,
     why: (h) => h.questions.join('; ') },
-  outliers: { title: 'Valores fora do habitual', passed: 'Números dentro do habitual',
-    text: () => `Muito acima ou abaixo das outras respostas, ou idade acima de ${LIMITS.maxAge} anos. Pode estar certo: confirmar se não houve erro de digitação.`,
-    why: (h) => h.values.map((v) => `${v.label}: ${figure(v.value, v.decimals)} (mediana ${figure(v.median, v.decimals)})`).join('; ') },
-  gps: { title: 'Sem coordenadas GPS', passed: 'Todas com coordenadas', text: () => 'Não aparecem no mapa.', why: () => 'Sem coordenadas' },
-  other: { title: '«Outro» sem especificação', passed: '«Outro» sempre especificado',
-    text: () => 'Foi escolhida a opção «Outro», mas falta dizer qual.', why: (h) => h.questions.join('; ') },
-  edited: { title: 'Alteradas no KoboToolbox desde a cópia anterior', passed: null,
-    text: () => 'A nova versão foi guardada ao lado da anterior.', why: () => 'Alterada' },
+  outliers: { title: tx`Valores fora do habitual`, passed: tx`Números dentro do habitual`,
+    text: () => tx`Muito acima ou abaixo das outras respostas, ou idade acima de ${LIMITS.maxAge} anos. Pode estar certo: confirmar se não houve erro de digitação.`,
+    why: (h) => h.values.map((v) => tx`${v.label}: ${figure(v.value, v.decimals)} (mediana ${figure(v.median, v.decimals)})`).join('; ') },
+  gps: { title: tx`Sem coordenadas GPS`, passed: tx`Todas com coordenadas`, text: () => tx`Não aparecem no mapa.`, why: () => tx`Sem coordenadas` },
+  other: { title: tx`«Outro» sem especificação`, passed: tx`«Outro» sempre especificado`,
+    text: () => tx`Foi escolhida a opção «Outro», mas falta dizer qual.`, why: (h) => h.questions.join('; ') },
+  edited: { title: tx`Alteradas no KoboToolbox desde a cópia anterior`, passed: null,
+    text: () => tx`A nova versão foi guardada ao lado da anterior.`, why: () => tx`Alterada` },
 };
 
 // Whether version i of a record brought other answers, and not only a field of Kobo's own.
@@ -1097,12 +1097,12 @@ function renderQuality(present, { checks, total, flagged }) {
   const share = total ? Math.floor((100 * clean) / total) : 0;
   $('#qualityRing').setAttribute('stroke-dasharray', `${share} 100`);
   $('#qualityPct').textContent = total ? `${share}%` : '–';
-  $('#qualityText').textContent = total ? `${NF.format(clean)} de ${plural(total, 'submissão', 'submissões')}` : 'Ainda sem submissões';
+  $('#qualityText').textContent = total ? tx`${NF.format(clean)} de ${plural(total, tx`submissão`, tx`submissões`)}` : tx`Ainda sem submissões`;
 
   const host = $('#qualityChecks');
   host.textContent = '';
   const found = checks.filter((c) => c.hits.length);
-  if (!found.length) host.append(el('p', 'muted', total ? 'Nenhum alerta.' : 'Ainda sem submissões para verificar.'));
+  if (!found.length) host.append(el('p', 'muted', total ? tx`Nenhum alerta.` : tx`Ainda sem submissões para verificar.`));
   const byId = new Map(present.map((s) => [s._id, s]));
   for (const c of found) host.append(alertRow(c, byId, total));
 
@@ -1114,7 +1114,7 @@ function renderQuality(present, { checks, total, flagged }) {
     if (c.ran) passed.append(el('span', null, CHECKS[c.key].passed));
     else skipped.push(CHECKS[c.key].title.toLowerCase().replace('gps', 'GPS'));
   }
-  $('#qualitySkipped').textContent = skipped.length ? `Não verificado, por o formulário ou os dados não o permitirem: ${skipped.join(', ')}.` : '';
+  $('#qualitySkipped').textContent = skipped.length ? tx`Não verificado, por o formulário ou os dados não o permitirem: ${skipped.join(', ')}.` : '';
 }
 
 function alertRow(c, byId, total) {
@@ -1129,7 +1129,7 @@ function alertRow(c, byId, total) {
   if (c.hits.length > 8) ids.append(el('span', null, `+${NF.format(c.hits.length - 8)}`));
   const mid = el('div');
   mid.append(el('h4', null, title), el('p', null, text(c)), ids);
-  const btn = el('button', 'tvbtn', 'Tabela');
+  const btn = el('button', 'tvbtn', tx`Tabela`);
   btn.type = 'button';
   btn.setAttribute('aria-expanded', 'false');
   const side = el('div', 'side');
@@ -1137,7 +1137,7 @@ function alertRow(c, byId, total) {
   const tv = el('div', 'tv');
   tv.hidden = true;
   row.append(ico, mid, side, tv);
-  tableToggle(btn, tv, () => ({ head: ['Código', 'Dia', 'Conta', 'Motivo'], rows: c.hits.map((h) => {
+  tableToggle(btn, tv, () => ({ head: [tx`Código`, tx`Dia`, tx`Conta`, tx`Motivo`], rows: c.hits.map((h) => {
     const s = byId.get(h.id);
     return [String(h.id), fmtDay(dayOf(s[state.form.meta.start]) || dayOf(s._submission_time)), s._submitted_by ? person(s._submitted_by) : '–', why(h)];
   }) }));
@@ -1149,7 +1149,7 @@ function renderCopy(missing) {
   const edited = state.records.filter((r) => r.versions.some((_, i) => isEdit(r, i))).length;
   const facts = $('#copyFacts');
   facts.textContent = '';
-  for (const [l, v] of [['Submissões guardadas', state.records.length], ['Versões guardadas', versions], ['Editadas no KoboToolbox', edited], ['Já não estão no KoboToolbox', missing], ['Sincronizações', state.syncs.length]]) {
+  for (const [l, v] of [[tx`Submissões guardadas`, state.records.length], [tx`Versões guardadas`, versions], [tx`Editadas no KoboToolbox`, edited], [tx`Já não estão no KoboToolbox`, missing], [tx`Sincronizações`, state.syncs.length]]) {
     const d = el('div');
     d.append(el('b', null, NF.format(v)), el('span', null, l));
     facts.append(d);
@@ -1159,8 +1159,8 @@ function renderCopy(missing) {
   for (const s of state.syncs.slice(-5)) {
     const d = el('div', 'tl');
     const c = s.counts;
-    d.append(el('b', null, fmtTime(s.syncedAt)), el('span', null, `${NF.format(s.kobo)} no KoboToolbox`),
-      el('em', null, `+${c.new} novas · ${c.edited} alteradas · ${c.missing} em falta`));
+    d.append(el('b', null, fmtTime(s.syncedAt)), el('span', null, tx`${NF.format(s.kobo)} no KoboToolbox`),
+      el('em', null, tx`+${c.new} novas · ${c.edited} alteradas · ${c.missing} em falta`));
     tl.append(d);
   }
   tl.lastElementChild?.classList.add('now');
@@ -1186,8 +1186,8 @@ function alertList({ checks }) {
 
 function exportCsv() {
   const { present, form, names } = state;
-  download('dados.csv', csv(completeTable(present, form, names, alertList(checkQuality(present)))), 'text/csv;charset=utf-8');
-  toast(`CSV descarregado: ${plural(present.length, 'submissão', 'submissões')}.`);
+  download(tx`dados.csv`, csv(completeTable(present, form, names, alertList(checkQuality(present)))), 'text/csv;charset=utf-8');
+  toast(tx`CSV descarregado: ${plural(present.length, tx`submissão`, tx`submissões`)}.`);
 }
 
 async function exportExcel() {
@@ -1197,18 +1197,18 @@ async function exportExcel() {
   const sheets = dataSheets({ subs: present, form, names, alerts: alertList(quality), flagged: quality.flagged, daily: { title, note, head, rows: bars.map((b) => [b.full, b.n]) } });
   const file = await workbook(sheets);
   if (state.uid !== uid) return; // another survey was opened meanwhile
-  download('graficos.xlsx', file, file.type);
-  toast(`Excel descarregado: ${plural(present.length, 'submissão', 'submissões')} e ${plural(sheets[0].charts.length, 'gráfico', 'gráficos')}.`);
+  download(tx`graficos.xlsx`, file, file.type);
+  toast(tx`Excel descarregado: ${plural(present.length, tx`submissão`, tx`submissões`)} e ${plural(sheets[0].charts.length, tx`gráfico`, tx`gráficos`)}.`);
 }
 
 async function exportReview() {
   const { uid, present, form } = state;
   const quality = checkQuality(present);
-  if (!quality.flagged) { toast('Nenhuma submissão tem alertas de qualidade.'); return; }
+  if (!quality.flagged) { toast(tx`Nenhuma submissão tem alertas de qualidade.`); return; }
   const file = await workbook([reviewSheet(present, form, alertList(quality))]);
   if (state.uid !== uid) return;
-  download('revisao.xlsx', file, file.type);
-  toast(`Lista de revisão descarregada: ${plural(quality.flagged, 'submissão', 'submissões')} com alertas.`);
+  download(tx`revisao.xlsx`, file, file.type);
+  toast(tx`Lista de revisão descarregada: ${plural(quality.flagged, tx`submissão`, tx`submissões`)} com alertas.`);
 }
 
 async function exportCopy() {
@@ -1219,18 +1219,18 @@ async function exportCopy() {
     exportedAt: new Date().toISOString(), project: uid, form: form?.asset ?? null,
     syncs, submissions: records,
   }, null, 2));
-  toast('Cópia completa descarregada, com todas as versões de cada submissão.');
+  toast(tx`Cópia completa descarregada, com todas as versões de cada submissão.`);
 }
 
 function exportPoints() {
   if (!mapState.data?.points.length) return;
-  download('pontos.geojson', JSON.stringify(pointsGeoJSON(mapState.data.points, state.form), null, 2), 'application/geo+json');
-  toast(`${plural(mapState.data.points.length, 'ponto exportado', 'pontos exportados')} em GeoJSON, para abrir no ArcGIS.`);
+  download(tx`pontos.geojson`, JSON.stringify(pointsGeoJSON(mapState.data.points, state.form), null, 2), 'application/geo+json');
+  toast(tx`${plural(mapState.data.points.length, tx`ponto exportado`, tx`pontos exportados`)} em GeoJSON, para abrir no ArcGIS.`);
 }
 
 const exporting = (run) => async () => {
   if (!state.uid || !state.form) return;
-  try { await run(); } catch { toast('Não foi possível criar o ficheiro neste navegador.'); }
+  try { await run(); } catch { toast(tx`Não foi possível criar o ficheiro neste navegador.`); }
 };
 
 /* ---------- start ---------- */
@@ -1251,11 +1251,11 @@ function start(splashGone) {
   initProjectList(chooseSurvey, openProject);
   initProjectView(changeView, chooseSurvey);
   $('#relay').value = getRelay();
-  if (getToken()) $('#token').placeholder = 'Token guardado neste navegador';
+  if (getToken()) $('#token').placeholder = tx`Token guardado neste navegador`;
   $('#remember').checked = !!safe(() => localStorage.getItem(KEYS.token));
   $('#connectForm').addEventListener('submit', connect);
-  $('#forget').addEventListener('click', () => { disconnect(); toast('Token removido deste navegador.'); });
-  $('#forgetAll').addEventListener('click', () => { disconnect(); forgetKeys(); toast('Token e chaves removidos deste navegador.'); });
+  $('#forget').addEventListener('click', () => { disconnect(); toast(tx`Token removido deste navegador.`); });
+  $('#forgetAll').addEventListener('click', () => { disconnect(); forgetKeys(); toast(tx`Token e chaves removidos deste navegador.`); });
   $('#leaveBtn').addEventListener('click', leave);
   $('#pconnect').addEventListener('click', () => openSettings('#token'));
   initTour(() => openSettings('#token'));
@@ -1286,4 +1286,5 @@ function start(splashGone) {
   if (last) openSurvey(last, true);
   else welcome(splashGone);
 }
+translatePage();
 enter(start);

@@ -1,8 +1,9 @@
 // Small DOM chart kit shared by the page: horizontal bars, columns, tooltip, table views, toast.
 // Every label is inserted with textContent: values from Kobo are data, never markup.
+import { LOCALE, tx } from './i18n.js';
 
-export const NF = new Intl.NumberFormat('pt-PT');
-export const NF1 = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const NF = new Intl.NumberFormat(LOCALE);
+export const NF1 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const COLOR = { bar: '#de791c', dim: '#e9e2da' };
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -110,7 +111,7 @@ export function pyramid(host, bands, total, tipFor) {
   host.textContent = '';
   const max = Math.max(1, ...bands.flatMap((b) => [b.female, b.male]));
   const head = el('div', 'pyr head');
-  head.append(el('span', 'side f', 'Feminino'), el('span', 'age', 'Idade'), el('span', 'side m', 'Masculino'));
+  head.append(el('span', 'side f', tx`Feminino`), el('span', 'age', tx`Idade`), el('span', 'side m', tx`Masculino`));
   host.append(head);
   for (const b of bands.toReversed()) {
     const row = el('div', 'pyr');
@@ -133,7 +134,7 @@ export function tableToggle(button, host, getTable) {
     const open = host.hidden;
     host.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
-    button.textContent = open ? 'Ocultar tabela' : 'Tabela';
+    button.textContent = open ? tx`Ocultar tabela` : tx`Tabela`;
     if (open) drawTable(host, getTable());
   });
 }
