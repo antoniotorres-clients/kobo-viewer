@@ -1,5 +1,5 @@
 {
-  "name": "nemus-kobotoolbox",
+  "name": "kobo-viewer",
   "version": "0.1.0",
   "private": true,
   "description": "Viewer web app for KoboToolbox: redundant copy, quality checks and analysis of field survey data",

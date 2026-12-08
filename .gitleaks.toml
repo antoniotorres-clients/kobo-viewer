@@ -1,4 +1,4 @@
-title = "nemus-kobotoolbox gitleaks config"
+title = "kobo-viewer gitleaks config"
 
 [extend]
 useDefault = true
