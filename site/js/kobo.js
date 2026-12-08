@@ -1,5 +1,6 @@
 // Read-only client for the KoboToolbox API, through the relay Worker.
 // Only GET requests to the three endpoints the relay allows.
+import { tx } from './i18n.js';
 
 const PAGE_SIZE = 1000; // Kobo's documented maximum per request
 
@@ -16,8 +17,8 @@ export class KoboClient {
   }
 
   async get(path, params = {}) {
-    if (!this.base) throw new KoboError('Indica primeiro o endereço da ponte.');
-    if (!this.token) throw new KoboError('Indica primeiro o teu token da API do KoboToolbox.');
+    if (!this.base) throw new KoboError(tx`Indica primeiro o endereço da ponte.`);
+    if (!this.token) throw new KoboError(tx`Indica primeiro o teu token da API do KoboToolbox.`);
     const qs = new URLSearchParams({ format: 'json', ...params });
     let res;
     try {
@@ -26,12 +27,12 @@ export class KoboClient {
         headers: { Authorization: `Token ${this.token}`, Accept: 'application/json' },
       });
     } catch {
-      throw new KoboError('Não foi possível contactar a ponte. Verifica o endereço e a ligação à internet.');
+      throw new KoboError(tx`Não foi possível contactar a ponte. Verifica o endereço e a ligação à internet.`);
     }
     if (res.status === 401 || res.status === 403) {
-      throw new KoboError('O KoboToolbox não aceitou este token, ou a ponte não autoriza esta página.', res.status);
+      throw new KoboError(tx`O KoboToolbox não aceitou este token, ou a ponte não autoriza esta página.`, res.status);
     }
-    if (!res.ok) throw new KoboError(`O KoboToolbox respondeu com um erro (${res.status}).`, res.status);
+    if (!res.ok) throw new KoboError(tx`O KoboToolbox respondeu com um erro (${res.status}).`, res.status);
     return res.json();
   }
 
@@ -48,7 +49,7 @@ export class KoboClient {
   }
 
   async getAsset(uid) {
-    if (!UID.test(uid)) throw new KoboError('Identificador de inquérito inválido.');
+    if (!UID.test(uid)) throw new KoboError(tx`Identificador de inquérito inválido.`);
     return this.get(`/api/v2/assets/${uid}/`);
   }
 
@@ -56,7 +57,7 @@ export class KoboClient {
   // Each page asks for the ids after the last one received. Asking by position would skip a submission
   // when another is deleted during the download, and the local copy would mark it as missing.
   async pullAll(uid, onProgress = () => {}) {
-    if (!UID.test(uid)) throw new KoboError('Identificador de inquérito inválido.');
+    if (!UID.test(uid)) throw new KoboError(tx`Identificador de inquérito inválido.`);
     const all = [];
     let last = null;
     for (let guard = 0; guard < 10000; guard++) {
@@ -66,7 +67,7 @@ export class KoboClient {
       if (last !== null || page.next) {
         // Out of order means that Kobo ignored the request: stop before anything is saved.
         for (const { _id } of rows) {
-          if (!Number.isFinite(_id) || (last !== null && _id <= last)) throw new KoboError('O KoboToolbox devolveu as submissões por uma ordem inesperada. Tenta de novo.');
+          if (!Number.isFinite(_id) || (last !== null && _id <= last)) throw new KoboError(tx`O KoboToolbox devolveu as submissões por uma ordem inesperada. Tenta de novo.`);
           last = _id;
         }
       }

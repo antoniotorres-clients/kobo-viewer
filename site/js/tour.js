@@ -1,6 +1,7 @@
 // First-visit tour: the yellow dot of the logo leaves its place and stops at a few points of the page.
 // The texts live in index.html (#tour). The dialog is modal, so the page behind it cannot be used meanwhile.
 import { $, $$ } from './charts.js';
+import { tx } from './i18n.js';
 
 const SEEN = 'kc.tour';
 // One stop per section of the card. A menu stop lights the tabs that its own rows describe.
@@ -115,11 +116,11 @@ function show(step) {
   const last = step === LAST;
   $$('#tourCard section').forEach((s, i) => { s.hidden = i !== step; });
   $('#tour').setAttribute('aria-labelledby', `tourTitle${step + 1}`);
-  $('#tourCount').textContent = `${tour.steps.indexOf(step) + 1} de ${tour.steps.length}`;
+  $('#tourCount').textContent = tx`${tour.steps.indexOf(step) + 1} de ${tour.steps.length}`;
   $('#tourBack').hidden = step === tour.steps[0];
   $('#tourSkip').hidden = last && !asksToken();
-  $('#tourSkip').textContent = last ? 'Fechar' : 'Saltar';
-  $('#tourNext').textContent = !last ? 'Seguinte' : asksToken() ? 'Ligar ao KoboToolbox' : 'Concluir';
+  $('#tourSkip').textContent = last ? tx`Fechar` : tx`Saltar`;
+  $('#tourNext').textContent = !last ? tx`Seguinte` : asksToken() ? tx`Ligar ao KoboToolbox` : tx`Concluir`;
   slideMenu();
   fly(place());
   $('#tourNext').focus();

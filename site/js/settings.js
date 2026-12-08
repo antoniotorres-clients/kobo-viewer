@@ -1,6 +1,7 @@
 // The settings dialog ("Definições"): opening it, the preference and the protection of the local copy.
 // The connection form is wired in main.js, and the AI provider in insights.js.
 import { $, NF, toast } from './charts.js';
+import { tx } from './i18n.js';
 
 const safe = (fn, fallback = null) => { try { return fn(); } catch { return fallback; } };
 
@@ -22,19 +23,19 @@ async function showStorage() {
   const text = $('#storageText');
   const { storage } = navigator;
   $('#storageBtn').hidden = true;
-  if (!storage?.persisted || !storage.estimate) { text.textContent = 'Este navegador não permite proteger a cópia.'; return; }
+  if (!storage?.persisted || !storage.estimate) { text.textContent = tx`Este navegador não permite proteger a cópia.`; return; }
   try {
     const [{ usage = 0 }, kept] = await Promise.all([storage.estimate(), storage.persisted()]);
     const mb = Math.round(usage / 1e6);
-    text.textContent = `Ocupa ${mb ? `cerca de ${NF.format(mb)} MB` : 'menos de 1 MB'}. ` +
-      (kept ? 'Está protegida: o navegador não a apaga para libertar espaço.' : 'O navegador pode apagá-la se faltar espaço no disco.');
+    text.textContent = tx`Ocupa ${mb ? tx`cerca de ${NF.format(mb)} MB` : tx`menos de 1 MB`}. ` +
+      (kept ? tx`Está protegida: o navegador não a apaga para libertar espaço.` : tx`O navegador pode apagá-la se faltar espaço no disco.`);
     $('#storageBtn').hidden = kept;
-  } catch { text.textContent = 'Não foi possível ver o estado da cópia.'; }
+  } catch { text.textContent = tx`Não foi possível ver o estado da cópia.`; }
 }
 
 async function protect() {
   const kept = await navigator.storage.persist().catch(() => false);
-  toast(kept ? 'Cópia local protegida.' : 'O navegador não aceitou por agora. Junta esta página aos favoritos e tenta de novo.');
+  toast(kept ? tx`Cópia local protegida.` : tx`O navegador não aceitou por agora. Junta esta página aos favoritos e tenta de novo.`);
   showStorage();
 }
 

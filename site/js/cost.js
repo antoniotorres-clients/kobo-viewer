@@ -1,5 +1,6 @@
 // What the AI analyses cost. Pure: no DOM, no network, no storage.
 // An estimate: the tokens the provider reports, at its list prices. The real bill is in the provider's account.
+import { LOCALE, tx } from './i18n.js';
 
 // USD per million tokens, standard tier, from the providers' pricing pages on 2026-12-08. Besides the two
 // models the page asks for, the Claude model that may answer after a refusal (see `fallbacks` in ai.js).
@@ -34,5 +35,5 @@ export function addCost(spent, uid, usd, now) {
 }
 export const totalCost = (spent) => Object.values(spent?.projects ?? {}).reduce((a, b) => a + b, 0);
 
-const USD = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const showCost = (usd) => (usd > 0 && usd < 0.01 ? 'menos de 0,01 $' : `${USD.format(usd)} $`);
+const USD = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const showCost = (usd) => (usd > 0 && usd < 0.01 ? tx`menos de 0,01 $` : tx`${USD.format(usd)} $`);

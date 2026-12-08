@@ -1,7 +1,8 @@
 // Deterministic analysis of submissions. Every number shown on the page comes from here.
 // Pure functions: no DOM, no network.
+import { LOCALE, tx } from './i18n.js';
 
-export const NO_ANSWER = '(sem resposta)';
+export const NO_ANSWER = tx`(sem resposta)`;
 
 const isBlank = (v) => v === undefined || v === null || v === '';
 
@@ -25,15 +26,15 @@ const decimalsOf = (values) => Math.min(6, Math.max(...values.map((v) => (String
 // A number for the reader: one decimal place more than the data.
 export function figure(x, decimals = 0) {
   if (x === null || x === undefined) return '–';
-  return new Intl.NumberFormat('pt-PT', Number.isInteger(x) ? {} : { minimumFractionDigits: 1, maximumFractionDigits: decimals + 1 }).format(x);
+  return new Intl.NumberFormat(LOCALE, Number.isInteger(x) ? {} : { minimumFractionDigits: 1, maximumFractionDigits: decimals + 1 }).format(x);
 }
 
 // 100% always means everyone and 0% no one: 199 of 200 is 99,5%.
-export function percent(x) {
-  if (x > 0 && x < 0.05) return '<0,1%';
-  if (x >= 99.95 && x < 100) return '>99,9%';
-  const whole = x === 0 || x === 100 || (x >= 9.95 && x < 99.5);
-  return `${new Intl.NumberFormat('pt-PT', { minimumFractionDigits: whole ? 0 : 1, maximumFractionDigits: whole ? 0 : 1 }).format(x)}%`;
+export function percent(x, locale = LOCALE) {
+  const shown = (n, digits) => `${new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n)}%`;
+  if (x > 0 && x < 0.05) return `<${shown(0.1, 1)}`;
+  if (x >= 99.95 && x < 100) return `>${shown(99.9, 1)}`;
+  return shown(x, x === 0 || x === 100 || (x >= 9.95 && x < 99.5) ? 0 : 1);
 }
 
 export function numericStats(values) {
