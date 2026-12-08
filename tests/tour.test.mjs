@@ -10,8 +10,8 @@ const tour = part(/<dialog id="tour"[\s\S]*?<\/dialog>/);
 
 test('the tour covers every section of the menu, in the same order', () => {
   const menu = all(part(/<nav class="areas"[\s\S]*?<\/nav>/), /href="(#\w+)"/g);
-  assert.equal(menu[0], '#projects'); // has a stop of its own
-  assert.deepEqual(all(tour, /data-tab="(#\w+)"/g), menu.slice(1));
+  assert.ok(menu.length > 0);
+  assert.deepEqual(all(tour, /data-tab="(#\w+)"/g), menu);
 });
 
 test('every button and setting named in the tour exists', () => {

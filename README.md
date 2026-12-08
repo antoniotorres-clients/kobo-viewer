@@ -16,7 +16,8 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
 - A project holds any number of surveys; Kobo calls each survey a project. The list
   (`site/js/project-list.js`, rules in `projects.js`) groups the active surveys by the project code that
   their Kobo names share, a T and digits, as in "T25012 Menongue - Agregado familiar". Text before the code
-  makes another project ("TEST - T25012"). The search also finds archived, deleted and draft surveys.
+  makes another project ("TEST - T25012"). The list shows one line per project; an open project has its surveys in
+  tabs at the top. The search finds projects and surveys, also archived, deleted and draft ones.
 - The project overview (`site/js/project.js`, limits in `PROJECT`, drawn by `project-view.js`) reads every survey
   of the project: what it studies, who was heard, where, the effort, and what the surveys answer on the same
   subjects. It uses fixed rules on the form texts, without AI. Opening a survey syncs its whole project; a survey

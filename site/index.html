@@ -57,17 +57,20 @@
 </section>
 
 <div class="menu">
-<div class="scope" id="viewTabs" role="group" aria-label="O que a página mostra" hidden>
-  <div class="wrap"><button type="button" data-view="project" aria-pressed="false"><span>Projeto</span> <b></b></button><button type="button" data-view="survey" aria-pressed="true"><span>Inquérito</span> <b></b></button></div>
+<div class="scope" id="viewTabs" role="group" aria-label="O que a página mostra">
+  <div class="wrap">
+    <button type="button" data-view="list" aria-pressed="true" title="Escolher ou pesquisar um projeto"><b>Projetos</b></button>
+    <div class="strip" id="strip"><button type="button" data-view="project" aria-pressed="false" hidden><span>Projeto</span> <b></b></button><span id="tabsLabel" hidden></span><div id="surveyTabs" role="group" aria-labelledby="tabsLabel"></div></div>
+  </div>
 </div>
 <nav class="areas" aria-label="Secções">
-  <div class="wrap"><a href="#projects">Projetos</a><a class="needs-data" href="#overview" hidden>Visão Geral</a><a class="needs-data" href="#collection" hidden>Acompanhamento da recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#crosstabs" hidden>Cruzamentos</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#ai" hidden>Análise com IA</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
+  <div class="wrap"><a class="needs-data" href="#overview" hidden>Visão Geral</a><a class="needs-data" href="#collection" hidden>Acompanhamento da recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#crosstabs" hidden>Cruzamentos</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#ai" hidden>Análise com IA</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
 </nav>
 </div>
 
 <main class="wrap">
   <section class="block" id="projects">
-    <div class="shead"><div><h2>Projetos</h2><p>Cada projeto junta os seus inquéritos. Clica no nome do projeto para veres o conjunto, ou num inquérito para veres os resultados dele.</p></div><span class="muted" id="activeCount"></span></div>
+    <div class="shead"><div><h2>Projetos</h2><p>Escolhe um projeto para veres os seus inquéritos. A pesquisa também abre um inquérito diretamente.</p></div><span class="muted" id="activeCount"></span></div>
     <div class="card">
       <input class="in" id="psearch" type="search" placeholder="Pesquisar projetos e inquéritos" aria-label="Pesquisar projetos e inquéritos" autocomplete="off" hidden>
       <p class="muted" id="pfound" role="status"></p>
@@ -83,6 +86,8 @@
       </details>
     </div>
   </section>
+
+  <section class="block" id="pending" hidden><div class="card"><p class="muted" role="status"></p></div></section>
 
   <section class="block needs-data" id="overview" hidden>
     <div class="shead"><div><h2>Visão geral do inquérito</h2><p id="projectNote" hidden></p><p id="analysisNote"></p></div><button class="btn" id="projectPdf" type="button" aria-haspopup="dialog" hidden>Relatório em PDF</button><div class="auto">Calculado automaticamente</div></div>
@@ -327,9 +332,9 @@
         </div>
       </section>
       <section hidden>
-        <h2 id="tourTitle2">Escolhe um inquérito</h2>
-        <p>Os teus inquéritos aparecem aqui, por projeto. Clica num e a página descarrega as respostas e calcula os resultados. O nome do projeto abre o conjunto.</p>
-        <p>Ao abrir um inquérito, a página atualiza todos os do mesmo projeto. Também podes atualizar no topo.</p>
+        <h2 id="tourTitle2">Escolhe um projeto</h2>
+        <p>Os teus projetos aparecem aqui. Clica num e a página descarrega as respostas e calcula os resultados. A pesquisa também encontra inquéritos e abre-os logo.</p>
+        <p>Ao abrir um projeto, a página atualiza todos os seus inquéritos. Também podes atualizar no topo.</p>
         <dl>
           <div><dt>O inquérito aberto</dt><dd>Sincronizar Inquérito</dd></div>
           <div><dt>Todos os inquéritos</dt><dd>Sincronizar tudo</dd></div>
@@ -337,7 +342,7 @@
       </section>
       <section hidden>
         <h2 id="tourTitle3">Vê os resultados</h2>
-        <p>Com um inquérito aberto, este menu leva-te a cada secção e mostra onde estás. Por cima dele, escolhes entre ver o projeto ou o inquérito.</p>
+        <p>Com um inquérito aberto, este menu leva-te a cada secção e mostra onde estás. Por cima dele, mudas de inquérito com um clique. «Projetos» leva-te aos outros projetos.</p>
         <dl>
           <div data-tab="#overview"><dt>O essencial do projeto e do inquérito</dt><dd></dd></div>
           <div data-tab="#collection"><dt>O ritmo do trabalho</dt><dd></dd></div>

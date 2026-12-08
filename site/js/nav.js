@@ -16,26 +16,45 @@ export function sectionAt(tops, scroll, maxScroll, line) {
   return Math.max(0, starts.findLastIndex((y) => scroll + 1 >= y)); // browsers round the scroll position
 }
 
-// Sections are left out when the survey does not have them, and in the project view.
+// Sections are left out when the survey does not have them, in the project view and in the list of projects.
 const onPage = (link) => $(link.getAttribute('href')).getClientRects().length > 0;
+
+let clicked = null; // stays marked until the user moves the page, even if the section cannot reach the top
+
+// Where the user is, taken before the page shows something else. null: the hero is still above the bar.
+export function readingPlace() {
+  if ($('.menu').getBoundingClientRect().top > 0) return null;
+  return (document.body.dataset.view === 'survey' && $('nav.areas a[aria-current]')?.getAttribute('href')) || '#overview';
+}
+
+// Goes back to that section, or to the first one when what is open now does not have it. The page does not
+// move while the hero is in sight, so the tabs stay under the pointer.
+export function returnTo(place) {
+  if (!place) return;
+  const link = $$('nav.areas a').find((a) => a.getAttribute('href') === place && onPage(a));
+  if (link && place !== '#overview') $(place).scrollIntoView({ behavior: 'instant' });
+  else window.scrollTo({ top: Math.ceil($('main').getBoundingClientRect().top + scrollY - $('.menu').offsetHeight), behavior: 'instant' }); // the bar just reaches the top
+  if (link) { clicked = link; mark(link); }
+}
+
+function mark(link) {
+  if (link.hasAttribute('aria-current')) return;
+  for (const a of $$('nav.areas a')) a.removeAttribute('aria-current');
+  link.setAttribute('aria-current', 'true');
+  // On a narrow screen the bar slides too, to keep the marked tab in view.
+  const bar = $('nav.areas .wrap');
+  bar.scrollTo({ left: link.offsetLeft - bar.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2 });
+}
 
 export function initNav() {
   const bar = $('nav.areas .wrap');
-  let clicked = null; // stays marked until the user moves the page, even if the section cannot reach the top
   let waiting = false;
-
-  function mark(link) {
-    if (link.hasAttribute('aria-current')) return;
-    for (const a of $$('nav.areas a')) a.removeAttribute('aria-current');
-    link.setAttribute('aria-current', 'true');
-    // On a narrow screen the bar slides too, to keep the marked tab in view.
-    bar.scrollTo({ left: link.offsetLeft - bar.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2 });
-  }
 
   function update() {
     waiting = false;
     if (clicked && onPage(clicked)) { mark(clicked); return; }
     const links = $$('nav.areas a').filter(onPage);
+    if (!links.length) return; // the list of projects has no sections
     const tops = links.map((a) => $(a.getAttribute('href')).getBoundingClientRect().top + scrollY);
     mark(links[sectionAt(tops, scrollY, document.documentElement.scrollHeight - innerHeight, innerHeight * READING)]);
   }

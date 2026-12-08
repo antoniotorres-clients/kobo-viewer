@@ -109,6 +109,14 @@ export function surveyGroups({ active, other }, typed = '') {
   return { active: found(groups), other: found(['archived', 'deleted', 'draft'].map((state) => ({ state, surveys: other.filter((s) => s.state === state) }))) };
 }
 
+// The surveys of a project that hold data in Kobo, by title: its tabs and what its overview reads. Those deleted
+// in Kobo count only when nothing else is left of the project.
+export function projectMembers({ active, other }, key) {
+  const all = key ? [...active, ...other].filter((s) => s.project?.key === key && s.state !== 'draft') : [];
+  const inKobo = all.filter((s) => s.state !== 'deleted');
+  return (inKobo.length ? inKobo : all).sort((a, b) => a.title.localeCompare(b.title, 'pt', { numeric: true }));
+}
+
 // A first connection: the account has surveys to sync and this browser has no copy of any of them.
 export function isFirstSync(targets, local) {
   const saved = new Set(local.map((l) => l.uid));

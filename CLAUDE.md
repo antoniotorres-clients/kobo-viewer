@@ -65,9 +65,11 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   a survey ("Inquérito") is one part of it, which Kobo calls a project. The project is the code in the Kobo name,
   a T and digits ("T25012"). Text before the code makes another project, so test data ("TEST - T25012") never
   mixes with real data. Nothing is stored: `site/js/projects.js` reads the names each time.
-- **One scope at a time.** Owner decisions of 2026-12-08: the bar over the menu switches the whole page between the
-  project and the open survey (title, large number, menu, sections, sync button, PDF). In the list, a survey opens the
-  survey and the project's name opens the project; only a reload keeps the last view.
+- **One scope at a time, in tabs.** Owner decisions of 2026-12-08: the bar over the menu switches the whole page (title,
+  large number, menu, sections, sync button, PDF) between "Projetos", the open project and each of its surveys. Survey
+  tabs exist only once something is open. The list has one line per project, made for 50 projects of 5 surveys, and
+  its search also opens a survey directly. A project opens on its overview; changing survey keeps the section, if the
+  other survey has it. Only a reload keeps the last view.
 - **Project overview by fixed rules.** Owner decisions of 2026-12-08: what a project is and studies comes only from
   the content of its surveys, and its results from fixed rules; AI text may come later. Opening a survey always
   syncs every survey of its project, so the "Sincronizar ao abrir" option is gone. Counts of different surveys are
