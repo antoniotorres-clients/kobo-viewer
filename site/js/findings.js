@@ -7,7 +7,7 @@ import { answerByPlace, association, crossQuestions, groupLabels, placeQuestion,
 
 export const FINDINGS = {
   minBase: 0.75,     // share of submissions that must answer a question for it to describe the survey
-  smallBase: 20,     // below it "9 de 14" is shown, because a percentage would look too precise
+  smallBase: 20,     // below it percentages have no decimals, which would look too precise
   followUpWords: 4,  // a conditional question this short ("De quê?") cannot be read on its own
   perTheme: 2,       // choice questions per section
   minGroupBase: 0.8, // share of submissions that must answer the question that forms the groups

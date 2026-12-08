@@ -15,6 +15,7 @@ test('the technical sheet quotes the limits used by the code', () => {
     `a partir de ${CROSS.minTest} submissões`,
     `permutação com ${CROSS.shuffles} repetições`,
     `p &lt; ${pt(CROSS.alpha)}`,
+    `Com menos de ${FINDINGS.smallBase} respostas`,
     `grupos com ${FINDINGS.minPerGroup} ou mais respostas`,
     `mais de ${DATES.daysBefore} dias antes`,
     `menos de ${LIMITS.duplicateMinutes} minutos`,

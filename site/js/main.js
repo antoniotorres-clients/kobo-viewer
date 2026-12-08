@@ -12,7 +12,7 @@ import { qualityChecks, LIMITS } from './quality.js';
 import { crossQuestions, crosstab, placeQuestion, CROSS } from './crosstab.js';
 import { createMap } from './map.js';
 import { forgetKeys, initInsights, renderInsights } from './insights.js';
-import { share } from './report.js';
+import { groupShare, ofBase, part, share } from './report.js';
 import { openQuestions } from './themes.js';
 import { closeSettings, initSettings, isOn, openSettings } from './settings.js';
 import { initNav } from './nav.js';
@@ -479,12 +479,12 @@ function renderFindings(f, flagged, total) {
     list.append(sentence(parts));
   }
   for (const d of f.differences.list) {
-    list.append(sentence([`${d.question.label.replace(/:$/, '')} `, [`«${d.answer}»`], ': ', [`${pct(d.high.pct)} em ${d.high.label}`], ', contra ', [`${pct(d.low.pct)} em ${d.low.label}`], '.'],
-      `Comparação por «${d.group.label}»${d.groups > 2 ? ', grupos com a maior e a menor percentagem' : ''} · ${NF.format(d.high.n)} e ${NF.format(d.low.n)} respostas`));
+    list.append(sentence([`${d.question.label.replace(/:$/, '')} `, [`«${d.answer}»`], ': ', [groupShare(d.high)], ', contra ', [groupShare(d.low)], '.'],
+      `Comparação por «${d.group.label}»${d.groups > 2 ? ', grupos com a maior e a menor percentagem' : ''}`));
   }
   for (const r of f.answers) list.append(answerSentence(r, total));
   if (!f.people && !f.differences.list.length && !f.answers.length) list.append(nothingToSum());
-  const alerts = sentence(flagged ? [[plural(flagged, 'submissão tem', 'submissões têm')], ' alertas de qualidade para rever antes da análise final. '] : ['Nenhuma submissão tem alertas de qualidade. ']);
+  const alerts = sentence(flagged ? [[`${ofBase(flagged, total)} ${total === 1 ? 'submissão' : 'submissões'} (${part(flagged, total)})`], ` ${flagged === 1 ? 'tem' : 'têm'} alertas de qualidade para rever antes da análise final. `] : ['Nenhuma submissão tem alertas de qualidade. ']);
   const link = el('a', 'noprint', 'Ver qualidade dos dados');
   link.href = '#quality';
   alerts.firstChild.append(link);
@@ -500,7 +500,7 @@ function renderFindings(f, flagged, total) {
   if (notes.length) host.append(el('p', 'note', notes.join(' ')));
 }
 
-// "Como conseguem a água que usam? «Pagam a alguém»: 9 de 12 submissões." The base is named when some left it blank.
+// "Como conseguem a água que usam? «Pagam a alguém»: 9 de 12 submissões (75%)." The base is named when some left it blank.
 function answerSentence(r, total) {
   const label = r.question.label.replace(/:$/, '');
   const who = `${r.base === 1 ? 'submissão' : 'submissões'}${r.base < total ? ' com resposta' : ''}`;
@@ -509,13 +509,12 @@ function answerSentence(r, total) {
     return sentence([`${label} `, [figure(median, decimals)], n > 1 ? ' é o valor do meio (mediana).' : '.'],
       `${n > 3 ? `Metade das respostas está entre ${figure(q1, decimals)} e ${figure(q3, decimals)} · ` : ''}${NF.format(n)} ${who}`);
   }
-  const few = r.base < FINDINGS.smallBase;
   const tie = r.tied.length > 1;
   const details = [];
-  if (r.next.length === 1 || r.next.length === 2) details.push(`A seguir: ${r.next.map((x) => `«${x.label}»`).join(' e ')} (${few ? NF.format(r.next[0].n) : pct(r.next[0].pct)}${r.next.length > 1 ? ' cada' : ''})`);
+  if (r.next.length === 1 || r.next.length === 2) details.push(`A seguir: ${r.next.map((x) => `«${x.label}»`).join(' e ')}, ${share(r.next[0].n, r.base)}${r.next.length > 1 ? ' cada' : ''}`);
   if (r.multiple) details.push('resposta múltipla');
   const small = details.join(' · ');
-  return sentence([`${label} `, [tie ? topAnswers(r) : `«${r.top.label}»`], ': ', [share(r.top.n, r.base)], `${few ? ' ' : ` das ${NF.format(r.base)} `}${who}${tie ? ', cada resposta' : ''}.`],
+  return sentence([`${label} `, [tie ? topAnswers(r) : `«${r.top.label}»`], ': ', [ofBase(r.top.n, r.base)], ` ${who} `, [`(${part(r.top.n, r.base)})`], `${tie ? ', cada resposta' : ''}.`],
     small && small[0].toUpperCase() + small.slice(1));
 }
 
@@ -582,7 +581,7 @@ function renderCollection(s) {
   tables.daily = () => ({ head: [head, 'Submissões'], rows: bars.map((b) => [b.full, NF.format(b.n)]) });
   const people = $('#people');
   if (!s.perPerson.length) { people.textContent = ''; people.append(el('p', 'muted', 'As submissões foram enviadas sem nome de conta do KoboToolbox.')); return; }
-  hbars(people, s.perPerson.map((p) => ({ label: person(p.who), value: p.n, display: NF.format(p.n), tip: [{ v: plural(p.n, 'submissão', 'submissões'), l: person(p.who) }] })));
+  hbars(people, s.perPerson.map((p) => ({ label: person(p.who), value: p.n, display: share(p.n, s.count), tip: [{ v: plural(p.n, 'submissão', 'submissões'), l: person(p.who) }] })));
 }
 
 /* ---------- questions: closed by section, because a form can have a hundred ---------- */
@@ -708,15 +707,13 @@ function questionCards(host, items, n, unit) {
     if (item.kind === 'freq') {
       const r = item.result;
       const missing = blankText(unit, q, r.blank);
-      const few = r.answered < FINDINGS.smallBase; // counts instead of percentages
-      titles.append(el('p', null, `${r.multiple ? 'Resposta múltipla · ' : ''}${few ? '' : `${unit.base} · `}${NF.format(r.answered)} com resposta${r.blank ? `, ${missing.text}` : ''}`));
+      titles.append(el('p', null, `${r.multiple ? 'Resposta múltipla · ' : ''}${unit.base} · ${NF.format(r.answered)} com resposta${r.blank ? `, ${missing.text}` : ''}`));
       const rows = r.rows.slice().sort((x, y) => y.n - x.n);
       hbars(body, rows.map((x) => ({ label: x.label, value: x.n, display: share(x.n, r.answered), tip: [{ v: plural(x.n, unit.one, unit.many), l: `${x.label} · ${share(x.n, r.answered)}` }] })));
-      const cells = (row) => (few ? row.slice(0, 2) : row);
-      tableToggle(btn, tv, () => ({ head: cells(['Resposta', 'N.º', '%']), rows: rows.map((x) => cells([x.label, NF.format(x.n), pct(x.pct)])).concat(r.blank ? [cells([missing.row, NF.format(r.blank), ''])] : []) }));
+      tableToggle(btn, tv, () => ({ head: ['Resposta', 'N.º', '%'], rows: rows.map((x) => [x.label, NF.format(x.n), part(x.n, r.answered)]).concat(r.blank ? [[missing.row, NF.format(r.blank), '']] : []) }));
     } else {
       const r = item.result;
-      titles.append(el('p', null, `Número · ${NF.format(r.n)} de ${NF.format(n)} com resposta`));
+      titles.append(el('p', null, `Número · ${share(r.n, n)} com resposta`));
       const grid = el('dl', 'stats');
       for (const [k, v] of [['Média', r.mean], ['Mediana', r.median], ['Desvio-padrão', r.sd], ['Mínimo', r.min], ['1.º quartil', r.q1], ['3.º quartil', r.q3], ['Máximo', r.max]]) {
         const cell = el('div');
@@ -796,14 +793,12 @@ function pyramidCard({ bands, counted, excluded }) {
   const tv = el('div', 'tv');
   tv.hidden = true;
   card.append(body, tv);
-  const part = (n) => share(n, counted);
   pyramid(body, bands, counted, (b) => [
-    { v: plural(b.female, 'pessoa', 'pessoas'), l: `Feminino, ${b.label} anos · ${part(b.female)}` },
-    { v: plural(b.male, 'pessoa', 'pessoas'), l: `Masculino, ${b.label} anos · ${part(b.male)}` },
+    { v: plural(b.female, 'pessoa', 'pessoas'), l: `Feminino, ${b.label} anos · ${share(b.female, counted)}` },
+    { v: plural(b.male, 'pessoa', 'pessoas'), l: `Masculino, ${b.label} anos · ${share(b.male, counted)}` },
   ]);
-  const few = counted < FINDINGS.smallBase;
-  tableToggle(btn, tv, () => (few ? { head: ['Idade', 'Feminino', 'Masculino'], rows: bands.map((b) => [b.label, NF.format(b.female), NF.format(b.male)]) }
-    : { head: ['Idade', 'Feminino', '%', 'Masculino', '%'], rows: bands.map((b) => [b.label, NF.format(b.female), part(b.female), NF.format(b.male), part(b.male)]) }));
+  tableToggle(btn, tv, () => ({ head: ['Idade', 'Feminino', '%', 'Masculino', '%'],
+    rows: bands.map((b) => [b.label, NF.format(b.female), part(b.female, counted), NF.format(b.male), part(b.male, counted)]) }));
   return card;
 }
 
@@ -922,7 +917,7 @@ function renderMap(data) {
   if (mapState.uid !== state.uid || !data.points.length) closeMap();
   mapState.data = data;
   $('#mapCount').textContent = `${plural(data.points.length, 'submissão', 'submissões')} com coordenadas` +
-    (data.without ? ` · ${NF.format(data.without)} sem coordenadas, fora do mapa` : '');
+    (data.without ? ` (${part(data.points.length, data.points.length + data.without)}) · ${NF.format(data.without)} sem coordenadas, fora do mapa` : '');
   const select = $('#mapColour');
   const before = mapState.uid ? select.value : null;
   select.textContent = '';
@@ -948,7 +943,7 @@ function colouredPoints() {
     const item = el('span');
     const dot = el('i');
     dot.style.background = g.color;
-    item.append(dot, `${g.label} (${NF.format(g.n)})`);
+    item.append(dot, `${g.label} (${NF.format(g.n)}${q ? `, ${part(g.n, points.length)}` : ''})`);
     host.append(item);
   }
   return points;
@@ -1023,7 +1018,7 @@ function renderQuality(present, { checks, total, flagged }) {
   const found = checks.filter((c) => c.hits.length);
   if (!found.length) host.append(el('p', 'muted', total ? 'Nenhum alerta.' : 'Ainda sem submissões para verificar.'));
   const byId = new Map(present.map((s) => [s._id, s]));
-  for (const c of found) host.append(alertRow(c, byId));
+  for (const c of found) host.append(alertRow(c, byId, total));
 
   const passed = $('#qualityPassed');
   passed.textContent = '';
@@ -1036,7 +1031,7 @@ function renderQuality(present, { checks, total, flagged }) {
   $('#qualitySkipped').textContent = skipped.length ? `Não verificado, por o formulário ou os dados não o permitirem: ${skipped.join(', ')}.` : '';
 }
 
-function alertRow(c, byId) {
+function alertRow(c, byId, total) {
   const { title, text, why } = CHECKS[c.key];
   const [icon, name] = SEVERITY[c.severity];
   const row = el('div', 'alert');
@@ -1052,7 +1047,7 @@ function alertRow(c, byId) {
   btn.type = 'button';
   btn.setAttribute('aria-expanded', 'false');
   const side = el('div', 'side');
-  side.append(el('div', 'cnt', NF.format(c.hits.length)), btn);
+  side.append(el('div', 'cnt', NF.format(c.hits.length)), el('div', 'muted', part(c.hits.length, total)), btn);
   const tv = el('div', 'tv');
   tv.hidden = true;
   row.append(ico, mid, side, tv);

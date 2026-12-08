@@ -2,7 +2,7 @@
 // charts of the page and the list of submissions to review.
 // Pure functions: no DOM, no network. They read the submissions and never change them.
 import { analyse, analyseRepeats, dayOf } from './analysis.js';
-import { bySection, FINDINGS } from './findings.js';
+import { bySection } from './findings.js';
 import { sectionTitle } from './form.js';
 import { isOwnField } from './merge.js';
 
@@ -155,7 +155,9 @@ function chartSheet({ subs, form, daily, flagged }) {
     rows.push([], []);
   };
   const label = (v) => ({ v, s: 'wrap' });
-  const counts = (title, note, head, list, kind = 'bar') => block(title, note, [head, 'N.º'], list.map(([l, n]) => [label(l), n]), { kind, series: [{ column: 1, name: 'N.º', color: ORANGE }] });
+  // total: what the percentages are of. Without it there is no such column.
+  const counts = (title, note, head, list, { kind = 'bar', total } = {}) => block(title, note, [head, 'N.º', ...(total ? ['%'] : [])],
+    list.map(([l, n]) => [label(l), n, ...(total ? [{ v: n / total, s: 'percent' }] : [])]), { kind, series: [{ column: 1, name: 'N.º', color: ORANGE }] });
 
   const questions = (items, unit) => {
     for (const { kind, question, result: r } of items) {
@@ -165,19 +167,18 @@ function chartSheet({ subs, form, daily, flagged }) {
           ['Mínimo', r.min], ['1.º quartil', r.q1], ['3.º quartil', r.q3], ['Máximo', r.max]].map(([l, v]) => [l, round(v)]) : []);
         continue;
       }
-      const few = r.answered < FINDINGS.smallBase; // counts instead of percentages, as on the page
-      const note = `${r.multiple ? 'Resposta múltipla · ' : ''}${few ? '' : `% ${unit} com resposta · `}${NF.format(r.answered)} com resposta${r.blank ? `, ${NF.format(r.blank)} sem resposta ou a quem não foi feita` : ''}`;
-      const body = r.rows.toSorted((a, b) => b.n - a.n).map((x) => [label(x.label), x.n, ...(few ? [] : [{ v: x.n / r.answered, s: 'percent' }])]);
-      block(question.label, note, ['Resposta', 'N.º', ...(few ? [] : ['%'])], body,
-        r.answered ? { kind: 'bar', format: few ? undefined : '0.0%', series: [{ column: few ? 1 : 2, name: few ? 'N.º' : '%', color: ORANGE }] } : null);
+      const note = `${r.multiple ? 'Resposta múltipla · ' : ''}% ${unit} com resposta · ${NF.format(r.answered)} com resposta${r.blank ? `, ${NF.format(r.blank)} sem resposta ou a quem não foi feita` : ''}`;
+      const body = r.rows.toSorted((a, b) => b.n - a.n).map((x) => [label(x.label), x.n, r.answered ? { v: x.n / r.answered, s: 'percent' } : null]);
+      block(question.label, note, ['Resposta', 'N.º', '%'], body,
+        r.answered ? { kind: 'bar', format: '0.0%', series: [{ column: 2, name: '%', color: ORANGE }] } : null);
     }
   };
 
   const a = analyse(subs, form);
   section('Acompanhamento da recolha');
-  counts(daily.title, daily.note, daily.head, daily.rows, 'column');
-  if (a.summary.perPerson.length) counts('Submissões por conta', 'Contas do KoboToolbox', 'Conta', a.summary.perPerson.map((p) => [p.who, p.n]));
-  counts('Qualidade dos dados', 'Os alertas estão na lista de revisão', 'Submissões', [['Sem alertas', subs.length - flagged], ['Com alertas', flagged]]);
+  counts(daily.title, daily.note, daily.head, daily.rows, { kind: 'column' });
+  if (a.summary.perPerson.length) counts('Submissões por conta', 'Contas do KoboToolbox', 'Conta', a.summary.perPerson.map((p) => [p.who, p.n]), { total: subs.length });
+  counts('Qualidade dos dados', 'Os alertas estão na lista de revisão', 'Submissões', [['Sem alertas', subs.length - flagged], ['Com alertas', flagged]], { total: subs.length });
   const themes = bySection(a.items, form);
   for (const [theme, items] of themes) {
     section(theme?.label ?? (themes.size > 1 ? 'Outras perguntas' : 'Todas as perguntas'));

@@ -105,6 +105,9 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   computed tables and open answers, and only interprets. In the general analysis it cites results by
   reference, the page puts the figures in, and a figure typed by the AI, in digits or in words, is
   shown in red unless the form or the answers have it (`site/js/figures.js`).
+- **Counts with percentages.** Owner decision of 2026-12-08, replacing counts alone below 20 answers: every result shows
+  both, "9 de 14 (64%)", in the project, the survey, the PDF and Excel. The results sent to the AI keep their old format
+  (`sentShare` in `site/js/report.js`), or every kept analysis would say that the data changed.
 - **Exports without a library.** Owner decisions of 2026-12-07: the PDF comes from the browser's print
   window, with the map unticked at first because it shows where the houses are; the GeoJSON for ArcGIS
   carries closed and numeric answers, never names, codes or contacts. `site/js/xlsx.js` writes the Excel
