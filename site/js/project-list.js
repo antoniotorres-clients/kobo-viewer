@@ -1,7 +1,8 @@
-// The list under "Projetos": the surveys of each project, one line each, with search.
+// The list under "Projetos": one line per project, then the surveys without one. The search also lists the
+// surveys that match, under their project.
 // Grouping and search rules live in projects.js.
 import { $, $$, el, NF } from './charts.js';
-import { shownCount, surveyGroups } from './projects.js';
+import { projectMembers, shownCount, surveyGroups } from './projects.js';
 
 const STATES = { archived: 'Arquivados no Kobo', deleted: 'Apagados do Kobo, só nesta cópia', draft: 'Rascunhos' };
 const MONTH = new Intl.DateTimeFormat('pt-PT', { month: 'short' });
@@ -15,8 +16,8 @@ function dayLabel(iso) {
   return `${t.getDate()} ${MONTH.format(t)}${t.getFullYear() === today.getFullYear() ? '' : ` ${t.getFullYear()}`}`;
 }
 
-// What is marked as open: the project in its own view, or else the survey.
-const isOpen = (b) => (view.openProject ? b.dataset.project === view.openProject : !!b.dataset.uid && b.dataset.uid === view.open);
+// What is marked as open: the survey and its project.
+const isOpen = (b) => (b.dataset.project ? b.dataset.project === view.openProject : b.dataset.uid === view.open);
 const setCurrent = (b, on) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); };
 
 // Under its project a survey needs only its title. Elsewhere it keeps the whole name.
@@ -38,29 +39,35 @@ function row(p, title) {
 
 const countOf = (n, one, many) => `${NF.format(n)} ${n === 1 ? one : many}`;
 
-function heading(g, whole) {
-  if (g.state) return el('h4', null, STATES[g.state]);
-  if (!g.project) return el('h4', null, 'Sem projeto');
-  const h = el('h4', 'proj');
-  const b = el('button', null, g.project.name);
+const newest = (surveys) => surveys.map((s) => s.last).filter(Boolean).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+
+// Counts the same surveys that become tabs when the project opens.
+function projectRow({ project }) {
+  const members = projectMembers(view.surveys, project.key);
+  const last = newest(members.filter((s) => s.state !== 'archived')); // the order of the list
+  const saved = members.every((s) => s.hasLocal);
+  const b = el('button', 'prow proj');
   b.type = 'button';
-  b.title = 'Ver o projeto';
-  b.dataset.project = g.project.key;
+  b.dataset.project = project.key;
   setCurrent(b, isOpen(b));
-  b.addEventListener('click', () => view.onProject(g.project.key));
-  h.append(b);
-  if (whole) h.append(el('span', null, countOf(g.surveys.length, 'inquérito', 'inquéritos')));
-  return h;
+  const when = el('span', 'when', last ? dayLabel(last) : '');
+  if (last) when.prepend(el('span', 'sr', 'última submissão: '));
+  const count = el('span', 'n', countOf(members.length, 'inquérito', 'inquéritos'));
+  if (saved) count.append(el('span', 'sr', ', com cópia neste computador'));
+  b.append(el('i', saved ? 'saved' : null), el('b', null, project.name), when, count);
+  b.addEventListener('click', () => view.onProject(project.key));
+  return b;
 }
 
-// whole: every survey of each project is listed, so their number can be shown.
+// whole: nothing was searched, so a project is a single line.
 function fill(host, groups, whole = true) {
-  const nodes = groups.flatMap((g) => {
-    const list = el('ul');
+  host.replaceChildren(...groups.flatMap((g) => {
+    const head = g.project ? projectRow(g) : g.state ? el('h4', null, STATES[g.state]) : el('h4', null, 'Sem projeto');
+    if (g.project && whole) return [head];
+    const list = el('ul', g.project ? 'in' : null);
     for (const p of g.surveys) { const li = el('li'); li.append(row(p, g.project ? p.title : p.name)); list.append(li); }
-    return [heading(g, whole), list];
-  });
-  host.replaceChildren(...nodes);
+    return [head, list];
+  }));
 }
 
 // While searching, matches among archived, deleted and draft surveys join the main list.
@@ -100,8 +107,15 @@ export function showListLoading() {
   $('#activeList').replaceChildren(el('p', 'muted', 'A carregar projetos…'));
 }
 
-// project: the key of the project, in its own view.
+// project: the key of the open project.
 export function markOpen(uid, project = null) {
   Object.assign(view, { open: uid, openProject: project });
-  for (const b of $$('.prow, .proj button')) setCurrent(b, isOpen(b));
+  for (const b of $$('.prow')) setCurrent(b, isOpen(b));
+}
+
+// Ready to type. The last search stays, selected, so typing replaces it. Not with touch: the keyboard would cover the list.
+export function readySearch() {
+  if (!matchMedia('(pointer: fine)').matches) return;
+  $('#psearch').focus({ preventScroll: true });
+  $('#psearch').select();
 }

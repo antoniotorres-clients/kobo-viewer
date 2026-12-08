@@ -129,12 +129,12 @@ function next() {
 }
 
 // Someone already connected skips the first stop, which is about getting the token. The stop that says
-// to choose a survey waits until there is one to choose.
+// to choose a project waits until there is one to choose.
 export function startTour(connected) {
   if ($('dialog[open]')) return;
   try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ }
   tour.connected = connected;
-  const listed = !!$('#activeList .prow');
+  const listed = !!$('#activeList .prow'); // the list shows during the tour, whatever is open (app.css)
   tour.steps = [...STOPS.keys()].filter((i) => (i > 0 || !connected) && (STOPS[i] !== 'projects' || listed));
   choosePath('ready');
   fillMenu();

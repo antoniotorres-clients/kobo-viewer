@@ -193,7 +193,7 @@ export function drawProject({ name, surveys, note, warning }) {
 
 export const OVERVIEW = { project: 'Visão geral do projeto', survey: 'Visão geral do inquérito' };
 
-// The whole page shows either the project or the open survey. Kept only so that a reload stays in the same one.
+// The whole page shows the list of projects, the open project or the open survey. Kept only so that a reload stays there.
 let view = null;
 export function setView(next) {
   view = next;
@@ -201,27 +201,55 @@ export function setView(next) {
 }
 function wanted() {
   if (view) return view;
-  try { return localStorage.getItem(VIEW) === 'project' ? 'project' : 'survey'; } catch { return 'survey'; }
+  try { return ['list', 'project'].find((v) => v === localStorage.getItem(VIEW)) ?? 'survey'; } catch { return 'survey'; }
 }
 
-// The names of what is open, if anything. Without a project there is only the survey to show. Returns the view.
-export function showView({ project, survey } = {}) {
-  const now = project ? wanted() : 'survey';
+let onSurvey = () => {};
+let tabs = ''; // what the survey tabs show, so that a sync in the background does not draw them again
+let pressed = null;
+
+function drawTabs(surveys) {
+  const now = JSON.stringify(surveys.map((s) => [s.uid, s.title]));
+  if (now === tabs) return;
+  tabs = now;
+  pressed = null;
+  $('#surveyTabs').replaceChildren(...surveys.map(({ uid, title }) => {
+    const b = el('button');
+    b.type = 'button';
+    b.title = title;
+    b.dataset.uid = uid;
+    b.append(el('b', null, title));
+    b.addEventListener('click', () => onSurvey(uid));
+    return b;
+  }));
+}
+
+// project: the name of the open one, if any. surveys: its tabs. open: the uid of the open survey. With nothing open
+// there is only the list, and a survey without a project has no project to show. Returns the view.
+export function showView({ project, surveys = [], open = null }) {
+  const now = !open ? 'list' : !project && wanted() === 'project' ? 'survey' : wanted();
   document.body.dataset.view = now;
-  $('#viewTabs').hidden = !survey;
-  for (const b of $$('#viewTabs button')) {
-    const name = b.dataset.view === 'project' ? project : survey;
-    b.hidden = !name;
-    b.title = name ?? '';
-    b.querySelector('b').textContent = name ?? '';
-    b.setAttribute('aria-pressed', String(b.dataset.view === now));
+  drawTabs(surveys);
+  const tab = $('#viewTabs [data-view=project]');
+  tab.hidden = !project;
+  tab.title = project ?? '';
+  tab.querySelector('b').textContent = project ?? '';
+  $('#tabsLabel').hidden = !surveys.length;
+  $('#tabsLabel').textContent = project ? 'Inquéritos' : 'Inquérito';
+  for (const b of $$('#viewTabs button')) b.setAttribute('aria-pressed', String(b.dataset.uid ? now === 'survey' && b.dataset.uid === open : b.dataset.view === now));
+  const chosen = $('#viewTabs [aria-pressed=true]');
+  if (chosen !== pressed && now !== 'list') { // when the tabs do not all fit
+    const strip = $('#strip');
+    strip.scrollTo({ left: chosen.offsetLeft - strip.offsetLeft - (strip.clientWidth - chosen.offsetWidth) / 2 });
   }
-  $('#overview h2').textContent = OVERVIEW[now];
+  pressed = chosen;
+  if (now !== 'list') $('#overview h2').textContent = OVERVIEW[now];
   for (const id of ['#projectView', '#projectNote', '#projectPdf']) $(id).hidden = now !== 'project';
   for (const id of ['#surveyView', '#analysisNote']) $(id).hidden = now !== 'survey';
   return now;
 }
 
-export function initProjectView(onChange) {
-  for (const b of $$('#viewTabs button')) b.addEventListener('click', () => onChange(b.dataset.view));
+export function initProjectView(onChange, openSurvey) {
+  onSurvey = openSurvey;
+  for (const b of $$('#viewTabs [data-view]')) b.addEventListener('click', () => onChange(b.dataset.view));
 }

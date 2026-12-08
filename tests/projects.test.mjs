@@ -1,7 +1,7 @@
 // Survey list classification and projects: active first, archived/deleted/draft collapsed, local copies kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifySurveys, isFirstSync, knownStates, koboState, lastArrival, shownCount, surveyGroups, surveyTitle } from '../site/js/projects.js';
+import { classifySurveys, isFirstSync, knownStates, koboState, lastArrival, projectMembers, shownCount, surveyGroups, surveyTitle } from '../site/js/projects.js';
 
 const remote = [
   { uid: 'aB', name: 'Beta', deployment_status: 'deployed', deployment__submission_count: 12 },
@@ -89,6 +89,17 @@ test('the search ignores accents and case, needs every word and covers the other
   assert.deepEqual([shape(g.active), shape(g.other)], [[[null, ['loose1']]], [['archived', ['arch']]]]);
   assert.deepEqual(shape(surveyGroups(many, 'mulheres t25012').active), [['T25012 Menongue', ['group']]]);
   assert.deepEqual(surveyGroups(many, 'xyz'), { active: [], other: [] });
+});
+
+test('the tabs of a project are its surveys with data in Kobo, by title, and never those of another project', () => {
+  const tabs = (key, list = many) => projectMembers(list, key).map((s) => s.uid);
+  assert.deepEqual(tabs('t25012'), ['home', 'arch', 'group']);
+  assert.deepEqual(tabs('test t25012'), ['test']);
+  assert.deepEqual([tabs(undefined), tabs('t99999')], [[], []]);
+  const one = (uid, status) => ({ ...asset(uid, `T40001 Lobito - ${uid}`), deployment_status: status });
+  const copy = { uid: 'gone', name: 'T40001 Lobito - gone', savedAt: 't0' };
+  assert.deepEqual(tabs('t40001', classifySurveys([one('b', 'deployed'), one('a', 'archived'), one('c', 'draft')], [copy])), ['a', 'b']);
+  assert.deepEqual(tabs('t40001', classifySurveys([], [copy])), ['gone']); // nothing else is left of it
 });
 
 test('a project is a T and its digits, and the rest of the name is the survey', () => {
