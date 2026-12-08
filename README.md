@@ -1,4 +1,4 @@
-# nemus-kobotoolbox
+# kobo-viewer
 
 Kobo Viewer, a web app for KoboToolbox: it pulls field survey submissions from a KoboToolbox account,
 keeps a redundant local copy, runs quality checks and presents ready-made analysis (tables, charts,
