@@ -1,21 +1,17 @@
 // What the AI analyses cost. Pure: no DOM, no network, no storage.
 // An estimate: the tokens the provider reports, at its list prices. The real bill is in the provider's account.
 
-// USD per million tokens, standard tier, from the providers' pricing pages on 2026-12-07. Besides the two
-// models the page asks for, the Claude models that may answer after a refusal (see `fallbacks` in ai.js).
+// USD per million tokens, standard tier, from the providers' pricing pages on 2026-12-08. Besides the two
+// models the page asks for, the Claude model that may answer after a refusal (see `fallbacks` in ai.js).
 const claude = (input, output, read) => ({ input, output, read, write: input * 1.25 });
 const PRICES = {
-  'claude-opus-5-5': claude(4, 20, 0.2),
-  'claude-opus-5': claude(5, 25, 0.5),
-  'claude-opus-4-8': claude(5, 25, 0.5),
-  'claude-opus-4-7': claude(5, 25, 0.5),
   'claude-sonnet-5-5': claude(2, 10, 0.1),
   'claude-sonnet-5': claude(2, 10, 0.2),
   // Above 272 000 input tokens, the whole request costs more.
-  'gpt-6.2-astra': { input: 8, output: 40, read: 0.4, write: 10, long: { over: 272000, input: 2, output: 1.5 } },
+  'gpt-6.2-sol': { input: 2, output: 10, read: 0.1, write: 2.5, long: { over: 272000, input: 2, output: 1.5 } },
 };
 
-// A reply may name a dated version of the model. The longest name wins: claude-opus-5-5 is not claude-opus-5.
+// A reply may name a dated version of the model. The longest name wins: claude-sonnet-5-5 is not claude-sonnet-5.
 const priceOf = (model) => PRICES[Object.keys(PRICES).filter((name) => String(model).startsWith(name)).sort((a, b) => b.length - a.length)[0]];
 
 // attempts: [{ model, input, read, write, output }], in tokens, where `input` leaves out the cached ones.
