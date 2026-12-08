@@ -1234,15 +1234,16 @@ const exporting = (run) => async () => {
 };
 
 /* ---------- start ---------- */
-// The tour opens by itself only in a new browser: never seen, no token and no local copies.
-async function welcome() {
+// The tour opens by itself only in a new browser: never seen, no token and no local copies. It waits for the splash to go.
+async function welcome(splashGone) {
+  await splashGone;
   if (tourSeen() || getToken()) return;
   const local = await db.localSurveys().catch(() => null);
   if (local?.length === 0 && !getToken()) startTour(false);
 }
 
 const tables = {};
-function start() {
+function start(splashGone) {
   initTooltip();
   initNav();
   initSettings({ presentationChanged: render });
@@ -1283,6 +1284,6 @@ function start() {
   const last = safe(() => localStorage.getItem(KEYS.project));
   if (getRelay() && getToken()) connect();
   if (last) openSurvey(last, true);
-  else welcome();
+  else welcome(splashGone);
 }
 enter(start);

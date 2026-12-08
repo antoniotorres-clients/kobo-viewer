@@ -17,12 +17,34 @@ button, input, select { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 .muted { color: var(--ink-2); }
 
-/* login screen */
+/* splash and login: earthy paper with grain. 100vw keeps it still when the page's scrollbar appears behind it. */
 body.locked > :not(#gate) { display: none !important; }
-.gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
-.gate .card { width: min(340px, 100%); border-top: 4px solid var(--gold); }
-.gate .brand, .gate .in { margin-bottom: 18px; }
+.gate {
+  --soil: #8a6a48;
+  position: fixed; inset: 0; z-index: 50; width: 100vw; display: grid; padding: 24px; overflow: hidden auto; transition: opacity .45s ease;
+  background-color: #eadfce; /* the grain is in index.html: stylesheets load nothing */
+}
+.gate.out { opacity: 0; pointer-events: none; }
+/* The land appears from left to right: a window slides in while the drawing inside slides back, so the lines stay
+   still. Only transforms, which run smoothly while the page starts behind. */
+.land { position: fixed; inset: 0; width: 100vw; overflow: hidden; animation: reveal 1.6s ease-in-out backwards; }
+.land svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--soil); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; animation: still 1.6s ease-in-out backwards; }
+.land svg > path { opacity: .3; }
+.land svg > .index { opacity: .5; stroke-width: 2.4; }
+.land svg > .transect { opacity: .8; stroke: var(--orange-dk); stroke-dasharray: 8 10; }
+.land circle { fill: var(--orange); stroke: #fff; }
+.gatebox { position: relative; width: min(340px, 100%); margin: auto; }
+.gatename { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0; font-size: 34px; font-weight: 300; line-height: 1.3; animation: appear .7s ease-out backwards; }
+.gatename i { width: 15px; height: 15px; border-radius: 50%; background: var(--yellow); outline: 1px solid #e3d400; }
+.gatelogin { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; }
+.gate.ask .gatelogin { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows .6s .8s ease, opacity .6s 1s ease; }
+.gatelogin > div { overflow: hidden; }
+.gate .card { margin-top: 22px; border-top: 4px solid var(--gold); }
+.gate .in { margin-bottom: 18px; }
 .gate .btn { width: 100%; }
+@keyframes reveal { from { transform: translateX(-100%); } }
+@keyframes still { from { transform: translateX(100%); } }
+@keyframes appear { from { opacity: 0; } }
 
 /* header */
 header.top { background: #fff; border-bottom: 1px solid var(--beige); }
