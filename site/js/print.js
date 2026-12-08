@@ -15,7 +15,8 @@ function parts() {
   const themes = $$('#qgroups > .qgroup').map((group, i) => ({ key: `theme ${i} ${group.querySelector('b').textContent}`, label: group.querySelector('b').textContent,
     note: `${group.querySelectorAll('.qgrid > .card').length}`, build: () => [themeCopy(group)] }));
   return [
-    { key: 'overview', label: heading('#overview'), build: () => clone('#overview') },
+    !$('#viewTabs').hidden && $('#projectView').hasChildNodes() && { key: 'project', label: `${heading('#overview')}: projeto`, build: () => overviewCopy('project') },
+    { key: 'overview', label: $('#viewTabs').hidden ? heading('#overview') : `${heading('#overview')}: inquérito`, build: () => overviewCopy('survey') },
     { key: 'collection', label: heading('#collection'), build: () => clone('#collection') },
     themes.length && { key: 'questions', label: heading('#questions'), children: themes, build: () => [el('h2', 'ptitle', heading('#questions'))] },
     shown('#members') && { key: 'members', label: heading('#members'), build: () => clone('#members') },
@@ -27,6 +28,15 @@ function parts() {
     { key: 'quality', label: heading('#quality'), build: () => clone('#quality') },
     { key: 'copy', label: heading('#copy'), off: true, build: () => clone('#copy') },
   ].filter(Boolean);
+}
+
+// The page shows the project or the survey. Either can be printed, whichever is on the screen.
+function overviewCopy(view) {
+  const copy = $('#overview').cloneNode(true);
+  for (const id of ['#projectView', '#projectNote']) copy.querySelector(id).hidden = view !== 'project';
+  for (const id of ['#surveyView', '#analysisNote']) copy.querySelector(id).hidden = view !== 'survey';
+  if (view === 'project') copy.querySelector('h2').textContent = 'Visão geral do projeto';
+  return [copy];
 }
 
 const optionText = (select) => $(select).selectedOptions[0]?.textContent ?? '';
