@@ -87,7 +87,7 @@ function showProgress(button, reading, last) {
   };
 }
 
-// Asks the provider and keeps the result under `name`, in the project it was asked for.
+// Asks the provider and keeps the result under `name`, in the survey it was asked for.
 async function run({ name, button, error, request, reading, step, read, draw }) {
   if (view.busy) return;
   const provider = $('#aiProvider').value;

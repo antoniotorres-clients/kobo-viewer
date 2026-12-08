@@ -61,6 +61,10 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
 
 ## Decisions, argued
 
+- **Projects hold surveys.** Owner decision of 2026-12-08: a project ("Projeto") is the whole piece of work and
+  a survey ("Inquérito") is one part of it, which Kobo calls a project. The project is the code in the Kobo name,
+  a T and digits ("T25012"). Text before the code makes another project, so test data ("TEST - T25012") never
+  mixes with real data. Nothing is stored: `site/js/projects.js` reads the names each time.
 - **Relay instead of direct calls.** Tested on 2026-12-05: the KoboToolbox API returns no
   `Access-Control-Allow-Origin` header, so a browser page on another origin cannot read it. The OpenAI
   and Anthropic APIs both allow browser origins (the Anthropic API needs the

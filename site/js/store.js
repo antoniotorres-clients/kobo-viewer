@@ -53,7 +53,7 @@ export async function formVersions(uid) {
 
 export const latestForm = async (uid) => (await formVersions(uid)).at(-1) ?? null;
 
-export async function localProjects() {
+export async function localSurveys() {
   const s = await store('forms');
   const rows = await req(s.getAll());
   const byUid = new Map();

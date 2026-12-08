@@ -10,11 +10,13 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
 - `site/` is a static page published on GitHub Pages. It runs entirely in the browser.
 - A small stateless Cloudflare Worker relays read-only requests from the page to the KoboToolbox
   API, because the KoboToolbox API does not allow cross-origin browser requests.
-- The map opens by itself when a project has points, and its points can be exported as GeoJSON for
+- The map opens by itself when a survey has points, and its points can be exported as GeoJSON for
   ArcGIS. Its library (MapLibre GL JS, BSD-3-Clause) is served from `site/vendor/`; the background comes from OpenFreeMap (OpenStreetMap data) or the
   EOX Sentinel-2 cloudless 2016 mosaic (CC BY 4.0). Both allow commercial use with attribution.
-- The project list (`site/js/project-list.js`, rules in `projects.js`) groups the active projects by last
-  submission, newest first. Its search also finds archived, deleted and draft projects.
+- A project holds any number of surveys; Kobo calls each survey a project. The list
+  (`site/js/project-list.js`, rules in `projects.js`) groups the active surveys by the project code that
+  their Kobo names share, a T and digits, as in "T25012 Menongue - Agregado familiar". Text before the code
+  makes another project ("TEST - T25012"). The search also finds archived, deleted and draft surveys.
 - The technical sheet, opened from the footer, says how the numbers are calculated and which standards
   and methods they follow. `tests/methods.test.mjs` checks the limits it quotes against the code.
 - The quality checks (`site/js/quality.js`, thresholds in `LIMITS`) point at submissions to review and
@@ -60,10 +62,10 @@ python -m http.server 8000 --directory site       # the page on http://localhost
 
 In the page settings (gear icon, interface in Portuguese), enter `http://localhost:8787` as the relay address
 ("Endereço da ponte") and any token made of letters and digits. The mock serves six invented
-projects: four deployed (one with household members and coordinates, one with a case for each quality
+surveys: four deployed (one with household members and coordinates, one with a case for each quality
 check), one archived and one draft (skipped by "Sincronizar tudo", sync all).
-Start it with `MOCK_DELETED=aTestForm02` to see how a project deleted in Kobo is shown: its local
-copy stays, in the collapsed group of archived, deleted and draft projects. Editing
+Start it with `MOCK_DELETED=aTestForm02` to see how a survey deleted in Kobo is shown: its local
+copy stays, in the collapsed group of archived, deleted and draft surveys. Editing
 `tests/fixtures/submissions.json` and syncing again shows how edited and missing submissions are
 kept.
 

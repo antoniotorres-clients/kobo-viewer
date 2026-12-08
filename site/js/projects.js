@@ -1,11 +1,53 @@
-// Classifies projects for the "Projetos ativos" list. Pure: no DOM, no network.
+// Surveys ("inquéritos") and the projects they belong to. Pure: no DOM, no network.
+// Kobo calls each survey a project. Here a project is the whole piece of work, with any number of surveys.
 //
-// Sources: the project list from Kobo (null when it could not be read), the local copies in this
-// browser, and the last state seen for each project. Active (deployed) projects are shown first;
-// archived, deleted and draft projects go to a collapsed group. A local copy is never hidden
+// Sources: the survey list from Kobo (null when it could not be read), the local copies in this
+// browser, and the last state seen for each survey. Active (deployed) surveys are shown first;
+// archived, deleted and draft surveys go to a collapsed group. A local copy is never hidden
 // because of its state: it only moves to the collapsed group.
 import { words } from './analysis.js';
 
+/* ---------- the project, read from the survey's name in Kobo ---------- */
+// "T25012 Menongue - Agregado familiar": the code is a T and at least three digits, because T0, T1 and T2 are
+// often the rounds of a study. Text before the code makes another project, so "TEST - T25012" never mixes
+// with "T25012".
+const CODE = /^(.*?)(?<![\p{L}\p{N}])(T\d{3,})(?![\p{L}\p{N}])/iu;
+const SEPARATOR = /\s+[-–—]\s+|\s*[:|]\s+/;
+const trimmed = (text) => text.replace(/^[\s\-–—:|_,.]+|[\s\-–—:|_,]+$/g, '');
+
+function readName(name) {
+  const [start, before, code] = CODE.exec(name) ?? [];
+  if (!start) return null;
+  const rest = name.slice(start.length);
+  const place = SEPARATOR.test(rest) ? rest.split(SEPARATOR)[0] : ''; // "T25012 Agregado familiar" names no place
+  return { key: [...words(before), code.toLowerCase()].filter(Boolean).join(' '), head: trimmed(start + place), rest };
+}
+
+// The words that every name starts with.
+function commonStart(names) {
+  const all = names.map((n) => n.split(/\s+/));
+  const differs = all[0].findIndex((w, i) => all.some((n) => n[i]?.toLowerCase() !== w.toLowerCase()));
+  return trimmed(all[0].slice(0, differs < 0 ? undefined : differs).join(' '));
+}
+
+// Adds to each survey its project, { key, name } or null, and its title without the project's name.
+// Drafts and deleted surveys do not change the name of a project that has others.
+function addProjects(surveys) {
+  const read = new Map(surveys.map((s) => [s, readName(s.name)]));
+  for (const s of surveys) {
+    const own = read.get(s);
+    if (!own) { Object.assign(s, { project: null, title: s.name }); continue; }
+    const all = surveys.filter((x) => read.get(x)?.key === own.key);
+    const inUse = all.filter((x) => x.state !== 'draft' && x.state !== 'deleted');
+    const name = commonStart((inUse.length ? inUse : all).map((x) => read.get(x).head));
+    const title = trimmed(s.name.toLowerCase().startsWith(name.toLowerCase()) ? s.name.slice(name.length) : own.rest);
+    Object.assign(s, { project: { key: own.key, name }, title: title || s.name });
+  }
+  return surveys;
+}
+export const surveyTitle = (name) => addProjects([{ name }])[0];
+
+/* ---------- state in Kobo ---------- */
 export function koboState(asset) {
   if (asset.deployment_status === 'deployed' || asset.deployment_status === 'archived' || asset.deployment_status === 'draft') return asset.deployment_status;
   if (asset.has_deployment) return asset.deployment__active === false ? 'archived' : 'deployed';
@@ -15,7 +57,7 @@ export function koboState(asset) {
 const ORDER = { archived: 1, deleted: 2, draft: 3 };
 const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'pt', { numeric: true });
 
-export function classifyProjects(remote, local, known = {}) {
+export function classifySurveys(remote, local, known = {}) {
   const items = new Map();
   for (const a of remote || []) {
     items.set(a.uid, {
@@ -30,7 +72,7 @@ export function classifyProjects(remote, local, known = {}) {
     // Not in the Kobo list: deleted when that list was read, otherwise the last state seen.
     items.set(l.uid, { uid: l.uid, name: l.name || l.uid, state: remote ? 'deleted' : (known[l.uid] || 'unknown'), count: null, last: null, hasLocal: true, savedAt: l.savedAt, localCount: l.count ?? null });
   }
-  const all = [...items.values()];
+  const all = addProjects([...items.values()]);
   const active = all.filter((i) => i.state === 'deployed' || i.state === 'unknown').sort(byName);
   const other = all.filter((i) => !(i.state === 'deployed' || i.state === 'unknown'))
     .sort((a, b) => (ORDER[a.state] - ORDER[b.state]) || byName(a, b));
@@ -49,28 +91,25 @@ export function lastArrival(subs) {
   return !last ? null : /(Z|[+-]\d\d:?\d\d)$/.test(last) ? last : `${last}Z`;
 }
 
-const DAY = 86400000;
-function activityOf(p, now) {
-  if (p.count === null) return 'local';
-  if (!p.last) return p.count ? 'older' : 'empty';
-  const age = now - Date.parse(p.last);
-  return age <= 7 * DAY ? 'week' : age <= 30 * DAY ? 'month' : 'older';
-}
-
-// Dozens of projects stay readable in short groups: the active ones by last submission, newest first,
-// the others by state. Every word typed must appear in the name, ignoring case and accents.
-export function projectGroups({ active, other }, typed = '', now = Date.now()) {
+// Active surveys by project, the project with the newest submission first. Surveys without a project come
+// last, newest first. The others go by state. Every word typed must appear in the name, ignoring case and accents.
+export function surveyGroups({ active, other }, typed = '') {
   const wanted = words(typed).filter(Boolean);
-  const matches = (p) => { const name = words(p.name).join(' '); return wanted.every((w) => name.includes(w)); };
-  const split = (list, keys, keyOf) => keys.map((key) => ({ key, projects: list.filter((p) => matches(p) && keyOf(p) === key) })).filter((g) => g.projects.length);
-  const recent = active.slice().sort((a, b) => (Date.parse(b.last) || 0) - (Date.parse(a.last) || 0));
-  return {
-    active: split(recent, ['local', 'week', 'month', 'older', 'empty'], (p) => activityOf(p, now)),
-    other: split(other, ['archived', 'deleted', 'draft'], (p) => p.state),
-  };
+  const matches = (s) => { const name = words(s.name).join(' '); return wanted.every((w) => name.includes(w)); };
+  const newest = (a, b) => (Date.parse(b.last) || 0) - (Date.parse(a.last) || 0);
+  const byProject = new Map();
+  for (const s of active.slice().sort(newest)) {
+    const key = s.project?.key ?? null;
+    if (!byProject.has(key)) byProject.set(key, { project: s.project, surveys: [] });
+    byProject.get(key).surveys.push(s);
+  }
+  const groups = [...byProject.values()].sort((a, b) => !a.project - !b.project);
+  for (const g of groups) if (g.project) g.surveys.sort((a, b) => a.title.localeCompare(b.title, 'pt', { numeric: true }));
+  const found = (list) => list.map((g) => ({ ...g, surveys: g.surveys.filter(matches) })).filter((g) => g.surveys.length);
+  return { active: found(groups), other: found(['archived', 'deleted', 'draft'].map((state) => ({ state, surveys: other.filter((s) => s.state === state) }))) };
 }
 
-// A first connection: the account has projects to sync and this browser has no copy of any of them.
+// A first connection: the account has surveys to sync and this browser has no copy of any of them.
 export function isFirstSync(targets, local) {
   const saved = new Set(local.map((l) => l.uid));
   return targets.length > 0 && !targets.some((a) => saved.has(a.uid));

@@ -30,8 +30,8 @@
     <div class="sync">
       <span id="syncText" aria-live="polite" hidden></span>
       <div class="syncbtns" id="syncBtns" hidden>
-        <button class="btn" id="syncBtn" type="button" disabled title="Sincroniza o projeto aberto">Sincronizar Inquérito</button>
-        <button class="btn" id="syncAllBtn" type="button" disabled title="Sincroniza todos os projetos publicados da conta">Sincronizar tudo</button>
+        <button class="btn" id="syncBtn" type="button" disabled title="Sincroniza o inquérito aberto">Sincronizar Inquérito</button>
+        <button class="btn" id="syncAllBtn" type="button" disabled title="Sincroniza todos os inquéritos publicados da conta">Sincronizar tudo</button>
       </div>
     </div>
     <button class="gear" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Definições" title="Definições">
@@ -44,14 +44,14 @@
   <svg class="contours" id="contours" viewBox="0 0 760 620" aria-hidden="true"></svg>
   <div class="wrap">
     <div>
-      <div class="eyebrow">Projeto de inquérito</div>
+      <div class="eyebrow" id="heroProject">Projetos e inquéritos</div>
       <h1 id="heroTitle">Liga a tua conta do KoboToolbox</h1>
       <div class="meta" id="heroMeta"><span>Só leitura: esta página nunca altera nem apaga nada no KoboToolbox</span><span>O teu token fica neste navegador</span></div>
     </div>
     <div class="herofig">
       <div class="num" id="heroNum">0</div>
       <div class="lbl" id="heroLbl">submissões</div>
-      <small id="heroSub">Sincroniza um projeto para criar uma cópia neste computador</small>
+      <small id="heroSub">Sincroniza um inquérito para criar uma cópia neste computador</small>
     </div>
   </div>
 </section>
@@ -62,17 +62,18 @@
 
 <main class="wrap">
   <section class="block" id="projects">
-    <div class="shead"><div><h2>Projetos ativos</h2><p>Escolhe um projeto para ver os resultados.</p></div><span class="muted" id="activeCount"></span></div>
+    <div class="shead"><div><h2>Projetos</h2><p>Cada projeto junta os seus inquéritos. Escolhe um inquérito para ver os resultados.</p></div><span class="muted" id="activeCount"></span></div>
     <div class="card">
-      <input class="in" id="psearch" type="search" placeholder="Pesquisar projetos" aria-label="Pesquisar projetos" autocomplete="off" hidden>
+      <input class="in" id="psearch" type="search" placeholder="Pesquisar projetos e inquéritos" aria-label="Pesquisar projetos e inquéritos" autocomplete="off" hidden>
       <p class="muted" id="pfound" role="status"></p>
       <div class="plist" id="activeList"></div>
+      <p class="help" id="pcode" hidden>Para juntares inquéritos num projeto, começa o nome de cada um, no KoboToolbox, pelo código do projeto: T25012, por exemplo.</p>
       <div class="error" id="projectsError" role="alert" hidden></div>
       <button class="btn primary" id="pconnect" type="button" aria-haspopup="dialog" hidden>Ligar ao KoboToolbox</button>
       <p class="pkey" id="pkey" hidden><i class="saved" aria-hidden="true"></i>com cópia neste computador</p>
       <details class="more" id="moreProjects" hidden>
-        <summary>Arquivados, apagados e rascunhos <span id="moreCount"></span></summary>
-        <p class="help">As cópias locais destes projetos continuam guardadas neste computador e podem ser abertas e exportadas.</p>
+        <summary>Inquéritos arquivados, apagados e rascunhos <span id="moreCount"></span></summary>
+        <p class="help">As cópias locais destes inquéritos continuam guardadas neste computador e podem ser abertas e exportadas.</p>
         <div class="plist" id="otherList"></div>
       </details>
     </div>
@@ -262,7 +263,7 @@
         <button class="btn primary" type="submit">Guardar chave</button>
       </form>
       <div class="facts costs">
-        <div><b id="costProject"></b><span>Gasto neste projeto</span></div>
+        <div><b id="costProject"></b><span>Gasto neste inquérito</span></div>
         <div><b id="costTotal"></b><span>Gasto total</span></div>
       </div>
       <p class="help" id="costNote"></p>
@@ -271,7 +272,7 @@
     <section class="set">
       <h3>Preferências</h3>
       <div class="opt"><div><b>Idioma</b><p>A versão em inglês chega em breve.</p></div><div class="row"><button class="btn" type="button" aria-pressed="true">Português</button><button class="btn" type="button" disabled>English</button></div></div>
-      <label class="opt"><span><b>Sincronizar ao abrir</b><span>Atualiza cada projeto com o KoboToolbox quando o abres.</span></span><input id="optAutosync" type="checkbox"></label>
+      <label class="opt"><span><b>Sincronizar ao abrir</b><span>Atualiza cada inquérito com o KoboToolbox quando o abres.</span></span><input id="optAutosync" type="checkbox"></label>
       <label class="opt"><span><b>Modo apresentação</b><span>Mostra «Conta 1», «Conta 2» em vez das contas do KoboToolbox. As respostas continuam à vista.</span></span><input id="optPresentation" type="checkbox"></label>
       <div class="opt"><div><b>Visita guiada</b><p>O que há em cada secção e o que podes ajustar.</p></div><button class="btn" id="tourBtn" type="button">Repetir tour</button></div>
     </section>
@@ -319,17 +320,17 @@
         </div>
       </section>
       <section hidden>
-        <h2 id="tourTitle2">Escolhe um projeto</h2>
-        <p>Os teus inquéritos aparecem aqui. Clica num e a página descarrega as respostas e calcula os resultados.</p>
+        <h2 id="tourTitle2">Escolhe um inquérito</h2>
+        <p>Os teus inquéritos aparecem aqui, por projeto. Clica num e a página descarrega as respostas e calcula os resultados.</p>
         <p>Quando houver respostas novas, atualiza no topo da página.</p>
         <dl>
-          <div><dt>O projeto aberto</dt><dd>Sincronizar Inquérito</dd></div>
-          <div><dt>Todos os projetos</dt><dd>Sincronizar tudo</dd></div>
+          <div><dt>O inquérito aberto</dt><dd>Sincronizar Inquérito</dd></div>
+          <div><dt>Todos os inquéritos</dt><dd>Sincronizar tudo</dd></div>
         </dl>
       </section>
       <section hidden>
         <h2 id="tourTitle3">Vê os resultados</h2>
-        <p>Com um projeto aberto, este menu leva-te a cada secção e mostra onde estás.</p>
+        <p>Com um inquérito aberto, este menu leva-te a cada secção e mostra onde estás.</p>
         <dl>
           <div data-tab="#overview"><dt>O essencial</dt><dd></dd></div>
           <div data-tab="#collection"><dt>O ritmo do trabalho</dt><dd></dd></div>

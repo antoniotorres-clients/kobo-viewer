@@ -1,7 +1,7 @@
-// Project list classification: active first, archived/deleted/draft collapsed, local copies kept.
+// Survey list classification and projects: active first, archived/deleted/draft collapsed, local copies kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyProjects, isFirstSync, knownStates, koboState, lastArrival, projectGroups, shownCount } from '../site/js/projects.js';
+import { classifySurveys, isFirstSync, knownStates, koboState, lastArrival, shownCount, surveyGroups, surveyTitle } from '../site/js/projects.js';
 
 const remote = [
   { uid: 'aB', name: 'Beta', deployment_status: 'deployed', deployment__submission_count: 12 },
@@ -15,8 +15,8 @@ const local = [
   { uid: 'aX', name: 'Apagado', savedAt: 't0' },
 ];
 
-test('active projects come first, sorted by name; the rest is grouped by state', () => {
-  const { active, other } = classifyProjects(remote, local);
+test('active surveys come first, sorted by name; the rest is grouped by state', () => {
+  const { active, other } = classifySurveys(remote, local);
   assert.deepEqual(active.map((p) => p.uid), ['aA', 'aB']);
   assert.deepEqual(other.map((p) => [p.uid, p.state]), [['aR', 'archived'], ['aX', 'deleted'], ['aD', 'draft']]);
   assert.equal(active[0].hasLocal, true);
@@ -24,14 +24,14 @@ test('active projects come first, sorted by name; the rest is grouped by state',
 });
 
 test('a local copy missing from the Kobo list is deleted, and is still listed', () => {
-  const { other } = classifyProjects(remote, local);
+  const { other } = classifySurveys(remote, local);
   const gone = other.find((p) => p.uid === 'aX');
   assert.equal(gone.state, 'deleted');
   assert.equal(gone.hasLocal, true);
 });
 
 test('offline (no Kobo list) uses the last known state, else unknown and shown as active', () => {
-  const { active, other } = classifyProjects(null, local, { aR: 'archived', aX: 'deleted' });
+  const { active, other } = classifySurveys(null, local, { aR: 'archived', aX: 'deleted' });
   assert.deepEqual(active.map((p) => [p.uid, p.state]), [['aA', 'unknown']]);
   assert.deepEqual(other.map((p) => [p.uid, p.state]), [['aR', 'archived'], ['aX', 'deleted']]);
 });
@@ -46,10 +46,10 @@ test('known states record deletions and keep earlier entries', () => {
 
 test('shown count: Kobo count while in Kobo, local count once deleted or offline', () => {
   const withCounts = local.map((l) => ({ ...l, count: { aA: 30, aR: 8, aX: 12 }[l.uid] }));
-  const { active, other } = classifyProjects(remote, withCounts);
+  const { active, other } = classifySurveys(remote, withCounts);
   assert.deepEqual(active.map(shownCount), [{ n: 30, source: 'kobo' }, { n: 12, source: 'kobo' }]);
   assert.deepEqual(other.map((p) => [p.uid, shownCount(p)]), [['aR', { n: 8, source: 'kobo' }], ['aX', { n: 12, source: 'local' }], ['aD', { n: 0, source: 'kobo' }]]);
-  const offline = classifyProjects(null, withCounts);
+  const offline = classifySurveys(null, withCounts);
   assert.deepEqual(shownCount(offline.active[0]), { n: 30, source: 'local' });
 });
 
@@ -59,36 +59,53 @@ test('state falls back to has_deployment when deployment_status is absent', () =
   assert.equal(koboState({}), 'draft');
 });
 
-test('offline, an active project shows the submissions of its local copy', () => {
-  const { active } = classifyProjects(null, [{ uid: 'aA', name: 'Alfa', savedAt: 't1', count: 30 }], { aA: 'deployed' });
+test('offline, an active survey shows the submissions of its local copy', () => {
+  const { active } = classifySurveys(null, [{ uid: 'aA', name: 'Alfa', savedAt: 't1', count: 30 }], { aA: 'deployed' });
   assert.deepEqual(shownCount(active[0]), { n: 30, source: 'local' });
-  assert.deepEqual(projectGroups({ active, other: [] }).active.map((g) => g.key), ['local']);
 });
 
-const now = Date.parse('2026-12-07T12:00:00Z');
-const asset = (uid, name, last, count = 5, status = 'deployed') => ({ uid, name, deployment_status: status, deployment__submission_count: count, deployment__last_submission_time: last });
-const many = classifyProjects([
-  asset('old', 'Água em Menongue', '2026-03-06T15:00:00Z'),
-  asset('week1', 'Aldeia 10', '2026-12-01T09:00:00Z'),
-  asset('week2', 'Aldeia 2', '2026-12-07T09:00:00Z'),
-  asset('month', 'Saúde', '2026-11-20T09:00:00Z'),
-  asset('none', 'Novo', null, 0),
-  asset('undated', 'Sem data', null, 3),
-  asset('arch', 'Agua antiga', '2026-12-06T09:00:00Z', 5, 'archived'),
+const asset = (uid, name, last = null, status = 'deployed') => ({ uid, name, deployment_status: status, deployment__submission_count: last ? 5 : 0, deployment__last_submission_time: last });
+const many = classifySurveys([
+  asset('new1', 'T30001 Huambo - Escolas'),
+  asset('home', 'T25012 Menongue - Agregado familiar', '2026-12-01T09:00:00Z'),
+  asset('loose1', 'Água na aldeia', '2026-03-06T15:00:00Z'),
+  asset('group', 'T25012 Menongue - Grupo de mulheres', '2026-12-03T09:00:00Z'),
+  asset('loose2', 'Saúde T2', '2026-12-07T09:00:00Z'),
+  asset('test', 'TEST - T25012 Menongue - Agregado familiar', '2026-12-05T09:00:00Z'),
+  asset('arch', 'T25012 Menongue - Água antiga', '2026-12-06T09:00:00Z', 'archived'),
+  asset('draft', 'T25012 ideias', null, 'draft'),
 ], []);
-const shape = (groups) => groups.map((g) => [g.key, g.projects.map((p) => p.uid)]);
+const shape = (groups) => groups.map((g) => [g.state ?? g.project?.name ?? null, g.surveys.map((s) => s.uid)]);
 
-test('active projects are grouped by last submission, newest first', () => {
-  const g = projectGroups(many, '', now);
-  assert.deepEqual(shape(g.active), [['week', ['week2', 'week1']], ['month', ['month']], ['older', ['old', 'undated']], ['empty', ['none']]]);
-  assert.deepEqual(shape(g.other), [['archived', ['arch']]]);
+test('active surveys are grouped by project, the newest submission first and those without a project last', () => {
+  const g = surveyGroups(many);
+  assert.deepEqual(shape(g.active), [['TEST - T25012 Menongue', ['test']], ['T25012 Menongue', ['home', 'group']], ['T30001 Huambo', ['new1']], [null, ['loose2', 'loose1']]]);
+  assert.deepEqual(shape(g.other), [['archived', ['arch']], ['draft', ['draft']]]);
+  assert.deepEqual(g.active[1].surveys.map((s) => s.title), ['Agregado familiar', 'Grupo de mulheres']);
 });
 
-test('the search ignores accents and case, needs every word and covers the other projects', () => {
-  const g = projectGroups(many, 'AGUA', now);
-  assert.deepEqual([shape(g.active), shape(g.other)], [[['older', ['old']]], [['archived', ['arch']]]]);
-  assert.deepEqual(shape(projectGroups(many, 'menongue água', now).active), [['older', ['old']]]);
-  assert.deepEqual(projectGroups(many, 'xyz', now), { active: [], other: [] });
+test('the search ignores accents and case, needs every word and covers the other surveys', () => {
+  const g = surveyGroups(many, 'AGUA');
+  assert.deepEqual([shape(g.active), shape(g.other)], [[[null, ['loose1']]], [['archived', ['arch']]]]);
+  assert.deepEqual(shape(surveyGroups(many, 'mulheres t25012').active), [['T25012 Menongue', ['group']]]);
+  assert.deepEqual(surveyGroups(many, 'xyz'), { active: [], other: [] });
+});
+
+test('a project is a T and its digits, and the rest of the name is the survey', () => {
+  const read = (name) => { const { project, title } = surveyTitle(name); return [project?.key ?? null, project?.name ?? null, title]; };
+  assert.deepEqual(read('T25012 Menongue - Agregado familiar'), ['t25012', 'T25012 Menongue', 'Agregado familiar']);
+  assert.deepEqual(read('t25012 Menongue – Grupo A - manhã'), ['t25012', 't25012 Menongue', 'Grupo A - manhã']);
+  assert.deepEqual(read('T25012 - Agregado familiar'), ['t25012', 'T25012', 'Agregado familiar']);
+  assert.deepEqual(read('T25012_Agregado familiar'), ['t25012', 'T25012', 'Agregado familiar']);
+  assert.deepEqual(read('TEST - T25012 Agregado'), ['test t25012', 'TEST - T25012', 'Agregado']);
+  assert.deepEqual(read('T25012'), ['t25012', 'T25012', 'T25012']);
+  for (const name of ['Escola T1 - alunos', 'AT25012 x', 'T25012b x', 'Saúde']) assert.deepEqual(read(name), [null, null, name]);
+});
+
+test('surveys of one project that name different places share the code', () => {
+  const { active } = classifySurveys([asset('a', 'T25012 Menongue - Famílias'), asset('b', 'T25012 Cuito - Famílias'), asset('c', 'T25012 Escolas')], []);
+  assert.deepEqual(Object.fromEntries(active.map((s) => [s.uid, [s.project.name, s.title]])),
+    { a: ['T25012', 'Menongue - Famílias'], b: ['T25012', 'Cuito - Famílias'], c: ['T25012', 'Escolas'] });
 });
 
 test('the last arrival is the newest _submission_time, read as UTC', () => {
@@ -97,7 +114,7 @@ test('the last arrival is the newest _submission_time, read as UTC', () => {
   assert.equal(lastArrival([]), null);
 });
 
-test('the first sync runs only when this browser has no copy of any project of the account', () => {
+test('the first sync runs only when this browser has no copy of any survey of the account', () => {
   const account = [{ uid: 'a' }, { uid: 'b' }];
   assert.equal(isFirstSync(account, []), true);
   assert.equal(isFirstSync(account, [{ uid: 'other-account' }]), true);
