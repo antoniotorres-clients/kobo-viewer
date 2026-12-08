@@ -41,7 +41,8 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
   submission, an Excel file with the data and the charts of the page as native charts (`xlsx.js`, no
   library), the list of submissions to review, the map points and the complete local copy. The PDF
   report (`print.js`) prints the sections ticked in a dialog.
-- A login screen (`site/js/gate.js`) asks for a shared user and password once per browser. It is a
+- A short splash shows on every load while the page starts behind it. The login screen (`site/js/gate.js`)
+  is part of it and asks for a shared user and password once per browser. It is a
   deterrent, not security: the code is public and the check runs in the browser.
 - API tokens and keys are pasted into the page by the user and stay in that browser. They are never
   committed. This repository is public and holds code only: no survey data, no secrets.

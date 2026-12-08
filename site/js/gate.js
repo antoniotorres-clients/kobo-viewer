@@ -1,9 +1,12 @@
-// The login screen. It keeps passers-by out of the page, and nothing more: this code is public and runs in
-// the visitor's browser, so it can be bypassed. It protects no data: submissions still need a Kobo token.
+// The splash, shown on every load, and the login screen that is part of it. The login keeps passers-by out of
+// the page, and nothing more: this code is public and runs in the visitor's browser, so it can be bypassed.
+// It protects no data: submissions still need a Kobo token.
 import { LOGIN } from './config.js';
 import { $ } from './charts.js';
 
 const KEY = 'kc.login';
+const SPLASH = 1900; // ms on screen for who is already in: the drawing in app.css takes about as long
+const FADE = 450; // as .gate in app.css
 const ROUNDS = 1_000_000; // slow on purpose: the result is public, and each guess should cost something
 
 // User names ignore case and outer spaces, because phones add both.
@@ -14,12 +17,32 @@ export async function digest(user, password, salt) {
   return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Runs start() once the visitor is in. The browser remembers the hash, so new credentials ask everyone again.
+// Takes the splash away after some time, or at once on a click or key. Resolves when it is gone.
+function clear(ms) {
+  return new Promise((gone) => {
+    const out = () => {
+      clearTimeout(timer);
+      removeEventListener('keydown', out);
+      $('#gate').classList.add('out');
+      setTimeout(() => { $('#gate').hidden = true; gone(); }, FADE);
+    };
+    const timer = setTimeout(out, ms);
+    addEventListener('keydown', out);
+    $('#gate').addEventListener('click', out, { once: true });
+  });
+}
+
+// Runs start(gone) once the visitor is in. The page starts behind the splash, so the splash delays nothing;
+// "gone" is for what must wait for it. The browser remembers the hash, so new credentials ask everyone again.
 export function enter(start) {
-  const open = () => { $('#gate').hidden = true; document.body.classList.remove('locked'); start(); };
+  const open = (ms) => { document.body.classList.remove('locked'); start(clear(ms)); };
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch { /* storage blocked: asks on every visit */ }
-  if (saved === LOGIN.hash) { open(); return; }
+  if (saved === LOGIN.hash) {
+    const painted = performance.getEntriesByType('paint')[0]?.startTime ?? performance.now(); // a slow download counts as splash
+    open(Math.max(0, painted + SPLASH - performance.now()));
+    return;
+  }
 
   const error = $('#gateError');
   $('#gateForm').addEventListener('submit', async (e) => {
@@ -32,7 +55,7 @@ export function enter(start) {
       if (await digest($('#gateUser').value, $('#gatePass').value, LOGIN.salt) === LOGIN.hash) {
         $('#gatePass').value = '';
         try { localStorage.setItem(KEY, LOGIN.hash); } catch { /* storage blocked */ }
-        open();
+        open(0);
         return;
       }
       error.textContent = 'Utilizador ou palavra-passe errados.';
@@ -43,7 +66,7 @@ export function enter(start) {
     button.disabled = false;
     $('#gatePass').select();
   });
-  $('#gate').hidden = false;
+  $('#gate').classList.add('ask');
   $('#gateUser').focus();
 }
 
