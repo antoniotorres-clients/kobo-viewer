@@ -179,7 +179,7 @@ function resultsCard(o) {
 }
 
 /* ---------- drawing and switching ---------- */
-// surveys: [{ title, form, subs }]. warning: what is missing from the totals, if anything.
+// surveys: [{ title, form, subs }]. warning: what is missing from the totals, if anything. Returns the overview.
 export function drawProject({ name, surveys, note, warning }) {
   const o = projectOverview(surveys);
   const pair = el('div', 'pair');
@@ -188,26 +188,40 @@ export function drawProject({ name, surveys, note, warning }) {
   if (warning) { const w = el('p', 'pwarn', warning); w.setAttribute('role', 'status'); parts.unshift(w); }
   $('#projectView').replaceChildren(...parts);
   $('#projectNote').textContent = note;
+  return o;
 }
 
-let clicked = null; // in case the browser blocks storage
-const chosen = () => { if (clicked) return clicked; try { return localStorage.getItem(VIEW) === 'survey' ? 'survey' : 'project'; } catch { return 'project'; } };
+export const OVERVIEW = { project: 'Visão geral do projeto', survey: 'Visão geral do inquérito' };
 
-// Without a project there is only the survey to show.
-export function showView(hasProject) {
-  const view = hasProject ? chosen() : 'survey';
-  $('#viewTabs').hidden = !hasProject;
-  for (const b of $$('#viewTabs button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
-  for (const id of ['#projectView', '#projectNote']) $(id).hidden = view !== 'project';
-  for (const id of ['#surveyView', '#analysisNote']) $(id).hidden = view !== 'survey';
+// The whole page shows either the project or the open survey. Kept only so that a reload stays in the same one.
+let view = null;
+export function setView(next) {
+  view = next;
+  try { localStorage.setItem(VIEW, next); } catch { /* not remembered after a reload */ }
+}
+function wanted() {
+  if (view) return view;
+  try { return localStorage.getItem(VIEW) === 'project' ? 'project' : 'survey'; } catch { return 'survey'; }
 }
 
-export function initProjectView() {
+// The names of what is open, if anything. Without a project there is only the survey to show. Returns the view.
+export function showView({ project, survey } = {}) {
+  const now = project ? wanted() : 'survey';
+  document.body.dataset.view = now;
+  $('#viewTabs').hidden = !survey;
   for (const b of $$('#viewTabs button')) {
-    b.addEventListener('click', () => {
-      clicked = b.dataset.view;
-      try { localStorage.setItem(VIEW, clicked); } catch { /* not remembered next time */ }
-      showView(true);
-    });
+    const name = b.dataset.view === 'project' ? project : survey;
+    b.hidden = !name;
+    b.title = name ?? '';
+    b.querySelector('b').textContent = name ?? '';
+    b.setAttribute('aria-pressed', String(b.dataset.view === now));
   }
+  $('#overview h2').textContent = OVERVIEW[now];
+  for (const id of ['#projectView', '#projectNote', '#projectPdf']) $(id).hidden = now !== 'project';
+  for (const id of ['#surveyView', '#analysisNote']) $(id).hidden = now !== 'survey';
+  return now;
+}
+
+export function initProjectView(onChange) {
+  for (const b of $$('#viewTabs button')) b.addEventListener('click', () => onChange(b.dataset.view));
 }

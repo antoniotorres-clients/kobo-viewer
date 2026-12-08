@@ -23,7 +23,7 @@ import { enter, leave } from './gate.js';
 import { initTour, startTour, tourSeen } from './tour.js';
 import * as db from './store.js';
 import { classifySurveys, isFirstSync, knownStates, koboState, lastArrival, surveyTitle } from './projects.js';
-import { drawProject, initProjectView, showView } from './project-view.js';
+import { drawProject, initProjectView, setView, showView } from './project-view.js';
 import { initProjectList, showSurveys, showListLoading, markOpen } from './project-list.js';
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
 
@@ -98,7 +98,7 @@ async function renderList() {
   if (state.form && getKnown()[state.uid] !== before) render(); // the open survey was archived or deleted in Kobo
   surveys = classifySurveys(state.remote, local, getKnown());
   showSurveys(surveys, { connected: !!state.remote, open: state.uid });
-  renderTitle();
+  renderScope();
   renderProject();
 }
 
@@ -106,16 +106,65 @@ async function renderList() {
 let surveys = { active: [], other: [] };
 const listedSurvey = () => [...surveys.active, ...surveys.other].find((s) => s.uid === state.uid);
 const openTitle = () => listedSurvey() ?? surveyTitle(state.form.name);
-function renderTitle() {
-  const { project, title } = state.form ? openTitle() : { title: state.remote ? 'Escolhe um inquérito' : 'Liga a tua conta do KoboToolbox' };
-  $('#heroProject').textContent = project ? `Projeto ${project.name}` : state.form ? 'Inquérito' : 'Projetos e inquéritos';
+
+// Everything that tells whether the page is about the project or about the open survey.
+function renderScope() {
+  const { project, title } = state.form ? openTitle() : {};
+  const inProject = showView({ project: project?.name, survey: title }) === 'project';
+  markOpen(state.uid, inProject ? project.key : null);
+  $('#syncBtn').textContent = inProject ? 'Sincronizar Projeto' : 'Sincronizar Inquérito';
+  $('#syncBtn').title = inProject ? 'Sincroniza todos os inquéritos deste projeto' : 'Sincroniza o inquérito aberto';
+  if (inProject) projectHero(project);
+  else if (state.form) surveyHero(project, title);
+  else {
+    $('#heroProject').textContent = 'Projetos e inquéritos';
+    $('#heroTitle').textContent = state.remote ? 'Escolhe um inquérito' : 'Liga a tua conta do KoboToolbox';
+  }
+  return inProject;
+}
+
+function hero(eyebrow, title, meta, num, label, small) {
+  $('#heroProject').textContent = eyebrow;
   $('#heroTitle').textContent = title;
+  $('#heroMeta').replaceChildren(...meta.filter(Boolean).map((t) => el('span', null, t)));
+  $('#heroNum').textContent = num;
+  $('#heroLbl').textContent = label;
+  $('#heroSub').textContent = small;
+}
+
+// Headline: what Kobo held at the last sync. Submissions kept only here are a side note.
+function surveyHero(project, title) {
+  const { present } = state;
+  const missing = state.records.filter((r) => r.missingSince).length;
+  const { first, last } = analyse(present, state.form).summary;
+  const kstate = getKnown()[state.uid];
+  const gone = kstate === 'deleted';
+  const stateNote = gone ? 'Apagado do KoboToolbox · só existe nesta cópia' : kstate === 'archived' ? 'Arquivado no KoboToolbox' : KOBO_SERVER_LABEL;
+  hero(project ? `Inquérito do projeto ${project.name}` : 'Inquérito', title,
+    [`ID no KoboToolbox: ${state.uid}`, first ? `${fmtDay(first)} a ${fmtDay(last)}` : 'Ainda sem submissões', stateNote],
+    NF.format(present.length), `${present.length === 1 ? 'submissão' : 'submissões'} ${gone ? 'à data da última sincronização' : 'no KoboToolbox'}`,
+    gone ? `o inquérito já não existe no KoboToolbox${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')}, fora da análise` : ''}`
+      : `à data da última sincronização${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')} só neste computador` : ''}`);
+}
+
+let totals = null; // of the project on the page: { key, surveys, submissions, days }
+function projectHero({ key, name }) {
+  const t = totals?.key === key ? totals : null;
+  hero('Projeto', name, t ? [plural(t.surveys, 'inquérito', 'inquéritos'), t.days ? `${fmtDay(t.days.first)} a ${fmtDay(t.days.last)}` : 'Ainda sem submissões'] : [],
+    t ? NF.format(t.submissions) : '–', t?.submissions === 1 ? 'submissão no projeto' : 'submissões no projeto',
+    t ? `${t.surveys === 1 ? 'em 1 inquérito' : `nos ${NF.format(t.surveys)} inquéritos`}, à data da última sincronização` : '');
+}
+
+function changeView(view) {
+  setView(view);
+  renderScope();
+  showMap();
+  document.getElementById('overview').scrollIntoView();
 }
 
 /* ---------- the project of the open survey ---------- */
 // Its surveys that hold data in Kobo. Those deleted there count only when nothing else is left of the project.
-function projectSurveys() {
-  const key = (state.form ? openTitle() : listedSurvey())?.project?.key;
+function projectSurveys(key = (state.form ? openTitle() : listedSurvey())?.project?.key) {
   const all = key ? [...surveys.active, ...surveys.other].filter((s) => s.project?.key === key && s.state !== 'draft') : [];
   const inKobo = all.filter((s) => s.state !== 'deleted');
   return (inKobo.length ? inKobo : all).sort((a, b) => a.title.localeCompare(b.title, 'pt', { numeric: true }));
@@ -133,7 +182,6 @@ let drawn = null; // key of the project on the page
 async function renderProject() {
   const turn = ++drawing;
   const { project } = state.form ? openTitle() : {};
-  showView(!!project);
   if (!project) return;
   if (drawn !== project.key) { $('#projectView').replaceChildren(el('p', 'muted', 'A juntar os inquéritos do projeto…')); $('#projectNote').textContent = ''; drawn = project.key; }
   try {
@@ -145,9 +193,11 @@ async function renderProject() {
     const absent = read.filter((s) => !s.form).map((s) => `«${s.title}»`);
     const old = ready.filter((s) => failures.has(s.uid)).map((s) => `«${s.title}»`);
     const oldest = ready.map((s) => s.syncs.at(-1)?.syncedAt).filter(Boolean).sort()[0];
-    drawProject({ name: project.name, surveys: ready,
+    const { days } = drawProject({ name: project.name, surveys: ready,
       note: `${project.name}: ${plural(ready.length, 'inquérito', 'inquéritos')}${oldest ? `, com dados de ${fmtTime(oldest)}${ready.length > 1 ? ' ou mais recentes' : ''}` : ''}.`,
       warning: [absent.length && `Totais incompletos. Ainda sem dados neste computador: ${absent.join(', ')}.`, old.length && `Não foi possível atualizar: ${old.join(', ')}. São usados os dados da última sincronização.`].filter(Boolean).join(' ') });
+    totals = { key: project.key, surveys: ready.length, submissions: ready.reduce((n, s) => n + s.subs.length, 0), days };
+    renderScope();
   } catch (err) {
     if (turn === drawing) $('#projectView').replaceChildren(el('p', 'pwarn', `Não foi possível mostrar a visão geral do projeto. ${err.message}`));
   }
@@ -159,11 +209,12 @@ const failures = new Set(); // surveys that the last try could not update
 let connecting = false;
 
 // Opening a survey updates every survey of its project, the open one first, so that the totals belong together.
-async function refreshProject() {
+// asked: by the button, so it also reads what is fresh and always says how it went.
+async function refreshProject(asked = false) {
   const { uid } = state;
   if (!uid || state.busy || connecting || !getRelay() || !getToken()) return; // connect() calls it again
   const members = projectSurveys().filter((s) => s.state !== 'deleted').map((s) => s.uid);
-  const targets = [uid, ...members.filter((m) => m !== uid)].filter((m) => getKnown()[m] !== 'deleted' && !(Date.now() - pulledAt.get(m) < FRESH));
+  const targets = [uid, ...members.filter((m) => m !== uid)].filter((m) => getKnown()[m] !== 'deleted' && (asked || !(Date.now() - pulledAt.get(m) < FRESH)));
   if (!targets.length) return;
   setBusy(true);
   const total = { new: 0, edited: 0, missing: 0 };
@@ -181,7 +232,7 @@ async function refreshProject() {
       if (target === state.uid) { await reloadCurrent(); render(); }
     }
     if (errors.size) toast(`Não foi possível atualizar tudo. ${[...errors].join(' ')}`);
-    else if (total.new || total.edited || total.missing) toast(syncedText('Sincronizado', total));
+    else if (asked || total.new || total.edited || total.missing) toast(syncedText('Sincronizado', total));
   } catch (err) {
     toast(err.message);
   } finally {
@@ -284,6 +335,16 @@ async function openSurvey(uid, atStart = false) {
   if (atStart) window.scrollTo(0, 0);
   else if (state.records.length) document.getElementById('overview').scrollIntoView();
   await refreshProject();
+}
+
+// The name of a project in the list. The page always has an open survey: the same one, if it is of this project.
+async function openProject(key) {
+  if (state.form && openTitle().project?.key === key) { changeView('project'); await refreshProject(); return; }
+  const members = projectSurveys(key);
+  const target = members.find((s) => s.hasLocal) ?? members[0];
+  if (!target) { toast('Este projeto ainda não tem inquéritos publicados.'); return; }
+  setView('project');
+  await openSurvey(target.uid);
 }
 
 // Pulls one survey into the local copy. Only adds and updates; never deletes.
@@ -400,7 +461,7 @@ function render() {
   $$('nav.areas a.needs-data').forEach((a) => { a.hidden = !has; });
   const last = state.syncs[state.syncs.length - 1];
   if (!queue.length) setStatus(last ? `Última sincronização ${fmtTime(last.syncedAt)}` : 'Ainda não sincronizado');
-  if (!has) { closeMap(); return; }
+  if (!has) { showView(); closeMap(); return; }
 
   const { present } = state;
   const missing = state.records.filter((r) => r.missingSince).length;
@@ -408,19 +469,8 @@ function render() {
   const s = a.summary;
   state.people = s.perPerson.map((p) => p.who);
 
-  renderTitle();
+  renderScope();
   renderProject();
-  const meta = $('#heroMeta');
-  meta.textContent = '';
-  const kstate = getKnown()[state.uid];
-  const stateNote = kstate === 'deleted' ? 'Apagado do KoboToolbox · só existe nesta cópia' : kstate === 'archived' ? 'Arquivado no KoboToolbox' : KOBO_SERVER_LABEL;
-  for (const t of [`ID no KoboToolbox: ${state.uid}`, s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}` : 'Ainda sem submissões', stateNote]) meta.append(el('span', null, t));
-  // Headline: what Kobo held at the last sync. Submissions kept only here are a side note.
-  const gone = kstate === 'deleted';
-  $('#heroNum').textContent = NF.format(present.length);
-  $('#heroLbl').textContent = `${present.length === 1 ? 'submissão' : 'submissões'} ${gone ? 'à data da última sincronização' : 'no KoboToolbox'}`;
-  $('#heroSub').textContent = gone ? `o inquérito já não existe no KoboToolbox${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')}, fora da análise` : ''}`
-    : `à data da última sincronização${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')} só neste computador` : ''}`;
 
   const quality = checkQuality(present);
   renderKpis(s, a);
@@ -936,7 +986,12 @@ function renderMap(data) {
   select.append(none);
   select.value = [...select.options].some((o) => o.value === before) ? before : select.options[0].value;
   mapState.view?.setPoints(colouredPoints());
-  if (data.points.length && mapState.uid !== state.uid) openMap();
+  showMap();
+}
+
+// Not in the project view, where the map has no size to fit the points in.
+function showMap() {
+  if (document.body.dataset.view === 'survey' && state.form && mapState.data?.points.length && mapState.uid !== state.uid) openMap();
 }
 
 function colouredPoints() {
@@ -1166,8 +1221,8 @@ function start() {
   initNav();
   initSettings({ presentationChanged: render });
   initInsights();
-  initProjectList(openSurvey);
-  initProjectView();
+  initProjectList((uid) => { setView('survey'); openSurvey(uid); }, openProject);
+  initProjectView(changeView);
   $('#relay').value = getRelay();
   if (getToken()) $('#token').placeholder = 'Token guardado neste navegador';
   $('#remember').checked = !!safe(() => localStorage.getItem(KEYS.token));
@@ -1178,13 +1233,15 @@ function start() {
   $('#pconnect').addEventListener('click', () => openSettings('#token'));
   initTour(() => openSettings('#token'));
   $('#tourBtn').addEventListener('click', () => { closeSettings(); startTour(!!state.remote || !!(getToken() && state.form)); }); // offline, a saved token and an open survey are enough
-  $('#syncBtn').addEventListener('click', sync);
+  $('#syncBtn').addEventListener('click', () => (document.body.dataset.view === 'project' ? refreshProject(true) : sync()));
   $('#syncAllBtn').addEventListener('click', syncAll);
   for (const [id, run] of [['#exportCsv', exportCsv], ['#exportExcel', exportExcel], ['#exportBtn', exportCopy], ['#exportReview', exportReview], ['#exportMap', exportPoints], ['#mapExport', exportPoints]]) {
     $(id).addEventListener('click', exporting(run));
   }
   initReport();
-  $('#exportPdf').addEventListener('click', () => openReport({ uid: state.uid, title: openTitle().name, mapImage: () => mapState.view.image() }));
+  const report = (title) => () => openReport({ uid: state.uid, title: title(openTitle()), mapImage: () => mapState.view.image() });
+  $('#exportPdf').addEventListener('click', report((survey) => survey.name));
+  $('#projectPdf').addEventListener('click', report((survey) => survey.project.name));
   $('#qsearch').addEventListener('input', searchQuestions);
   $('#qtoggle').addEventListener('click', toggleQuestions);
   $('#methodsBtn').addEventListener('click', () => $('#methods').showModal());

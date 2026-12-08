@@ -56,13 +56,18 @@
   </div>
 </section>
 
+<div class="menu">
+<div class="scope" id="viewTabs" role="group" aria-label="O que a página mostra" hidden>
+  <div class="wrap"><button type="button" data-view="project" aria-pressed="false"><span>Projeto</span> <b></b></button><button type="button" data-view="survey" aria-pressed="true"><span>Inquérito</span> <b></b></button></div>
+</div>
 <nav class="areas" aria-label="Secções">
   <div class="wrap"><a href="#projects">Projetos</a><a class="needs-data" href="#overview" hidden>Visão Geral</a><a class="needs-data" href="#collection" hidden>Acompanhamento da recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#crosstabs" hidden>Cruzamentos</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#ai" hidden>Análise com IA</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
 </nav>
+</div>
 
 <main class="wrap">
   <section class="block" id="projects">
-    <div class="shead"><div><h2>Projetos</h2><p>Cada projeto junta os seus inquéritos. Escolhe um inquérito para ver os resultados.</p></div><span class="muted" id="activeCount"></span></div>
+    <div class="shead"><div><h2>Projetos</h2><p>Cada projeto junta os seus inquéritos. Clica no nome do projeto para veres o conjunto, ou num inquérito para veres os resultados dele.</p></div><span class="muted" id="activeCount"></span></div>
     <div class="card">
       <input class="in" id="psearch" type="search" placeholder="Pesquisar projetos e inquéritos" aria-label="Pesquisar projetos e inquéritos" autocomplete="off" hidden>
       <p class="muted" id="pfound" role="status"></p>
@@ -80,8 +85,7 @@
   </section>
 
   <section class="block needs-data" id="overview" hidden>
-    <div class="shead"><div><h2>Visão Geral</h2><p id="projectNote" hidden></p><p id="analysisNote"></p></div><div class="auto">Calculado automaticamente</div></div>
-    <div class="views noprint" id="viewTabs" role="group" aria-label="O que mostrar na Visão Geral" hidden><button type="button" data-view="project" aria-pressed="true">Projeto</button><button type="button" data-view="survey" aria-pressed="false">Inquérito</button></div>
+    <div class="shead"><div><h2>Visão geral do inquérito</h2><p id="projectNote" hidden></p><p id="analysisNote"></p></div><button class="btn" id="projectPdf" type="button" aria-haspopup="dialog" hidden>Relatório em PDF</button><div class="auto">Calculado automaticamente</div></div>
     <div id="projectView" hidden></div>
     <div id="surveyView">
     <div class="kpis" id="kpis"></div>
@@ -324,7 +328,7 @@
       </section>
       <section hidden>
         <h2 id="tourTitle2">Escolhe um inquérito</h2>
-        <p>Os teus inquéritos aparecem aqui, por projeto. Clica num e a página descarrega as respostas e calcula os resultados.</p>
+        <p>Os teus inquéritos aparecem aqui, por projeto. Clica num e a página descarrega as respostas e calcula os resultados. O nome do projeto abre o conjunto.</p>
         <p>Ao abrir um inquérito, a página atualiza todos os do mesmo projeto. Também podes atualizar no topo.</p>
         <dl>
           <div><dt>O inquérito aberto</dt><dd>Sincronizar Inquérito</dd></div>
@@ -333,7 +337,7 @@
       </section>
       <section hidden>
         <h2 id="tourTitle3">Vê os resultados</h2>
-        <p>Com um inquérito aberto, este menu leva-te a cada secção e mostra onde estás.</p>
+        <p>Com um inquérito aberto, este menu leva-te a cada secção e mostra onde estás. Por cima dele, escolhes entre ver o projeto ou o inquérito.</p>
         <dl>
           <div data-tab="#overview"><dt>O essencial do projeto e do inquérito</dt><dd></dd></div>
           <div data-tab="#collection"><dt>O ritmo do trabalho</dt><dd></dd></div>
