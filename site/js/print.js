@@ -1,6 +1,7 @@
 // The PDF report: a dialog to choose the sections, and a printed copy of what the page shows. The browser's
 // print window saves it as PDF. Only clones are changed, and nothing is requested from any server or AI.
 import { $, $$, el } from './charts.js';
+import { OVERVIEW } from './project-view.js';
 
 const chosen = new Map(); // ticks by section, kept while the same survey is open
 let source = null;        // { uid, title, mapImage }; title: the whole name, for the file
@@ -10,13 +11,15 @@ const shown = (id) => !$(id).hidden;
 const heading = (id) => $(`${id} h2`).textContent;
 const clone = (selector) => [$(selector).cloneNode(true)];
 
+// The project view prints only the project, under its own title.
 // off: not ticked at first. The map shows where the houses are, and a PDF tends to be passed on.
 function parts() {
   const themes = $$('#qgroups > .qgroup').map((group, i) => ({ key: `theme ${i} ${group.querySelector('b').textContent}`, label: group.querySelector('b').textContent,
     note: `${group.querySelectorAll('.qgrid > .card').length}`, build: () => [themeCopy(group)] }));
+  if (document.body.dataset.view === 'project') return [{ key: 'only project', label: OVERVIEW.project, build: () => overviewCopy('project') }];
   return [
-    !$('#viewTabs').hidden && $('#projectView').hasChildNodes() && { key: 'project', label: `${heading('#overview')}: projeto`, build: () => overviewCopy('project') },
-    { key: 'overview', label: $('#viewTabs').hidden ? heading('#overview') : `${heading('#overview')}: inquérito`, build: () => overviewCopy('survey') },
+    !$('#viewTabs [data-view=project]').hidden && $('#projectView').hasChildNodes() && { key: 'project', label: OVERVIEW.project, build: () => overviewCopy('project') },
+    { key: 'overview', label: OVERVIEW.survey, build: () => overviewCopy('survey') },
     { key: 'collection', label: heading('#collection'), build: () => clone('#collection') },
     themes.length && { key: 'questions', label: heading('#questions'), children: themes, build: () => [el('h2', 'ptitle', heading('#questions'))] },
     shown('#members') && { key: 'members', label: heading('#members'), build: () => clone('#members') },
@@ -35,7 +38,7 @@ function overviewCopy(view) {
   const copy = $('#overview').cloneNode(true);
   for (const id of ['#projectView', '#projectNote']) copy.querySelector(id).hidden = view !== 'project';
   for (const id of ['#surveyView', '#analysisNote']) copy.querySelector(id).hidden = view !== 'survey';
-  if (view === 'project') copy.querySelector('h2').textContent = 'Visão geral do projeto';
+  copy.querySelector('h2').textContent = OVERVIEW[view];
   return [copy];
 }
 

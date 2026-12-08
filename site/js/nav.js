@@ -16,6 +16,9 @@ export function sectionAt(tops, scroll, maxScroll, line) {
   return Math.max(0, starts.findLastIndex((y) => scroll + 1 >= y)); // browsers round the scroll position
 }
 
+// Sections are left out when the survey does not have them, and in the project view.
+const onPage = (link) => $(link.getAttribute('href')).getClientRects().length > 0;
+
 export function initNav() {
   const bar = $('nav.areas .wrap');
   let clicked = null; // stays marked until the user moves the page, even if the section cannot reach the top
@@ -31,8 +34,8 @@ export function initNav() {
 
   function update() {
     waiting = false;
-    if (clicked && !clicked.hidden) { mark(clicked); return; }
-    const links = $$('nav.areas a').filter((a) => !a.hidden);
+    if (clicked && onPage(clicked)) { mark(clicked); return; }
+    const links = $$('nav.areas a').filter(onPage);
     const tops = links.map((a) => $(a.getAttribute('href')).getBoundingClientRect().top + scrollY);
     mark(links[sectionAt(tops, scrollY, document.documentElement.scrollHeight - innerHeight, innerHeight * READING)]);
   }

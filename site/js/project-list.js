@@ -5,7 +5,7 @@ import { shownCount, surveyGroups } from './projects.js';
 
 const STATES = { archived: 'Arquivados no Kobo', deleted: 'Apagados do Kobo, só nesta cópia', draft: 'Rascunhos' };
 const MONTH = new Intl.DateTimeFormat('pt-PT', { month: 'short' });
-const view = { surveys: { active: [], other: [] }, connected: false, open: null, onOpen: () => {} };
+const view = { surveys: { active: [], other: [] }, connected: false, open: null, openProject: null, onOpen: () => {}, onProject: () => {} };
 
 function dayLabel(iso) {
   const t = new Date(iso);
@@ -15,13 +15,17 @@ function dayLabel(iso) {
   return `${t.getDate()} ${MONTH.format(t)}${t.getFullYear() === today.getFullYear() ? '' : ` ${t.getFullYear()}`}`;
 }
 
+// What is marked as open: the project in its own view, or else the survey.
+const isOpen = (b) => (view.openProject ? b.dataset.project === view.openProject : !!b.dataset.uid && b.dataset.uid === view.open);
+const setCurrent = (b, on) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); };
+
 // Under its project a survey needs only its title. Elsewhere it keeps the whole name.
 function row(p, title) {
   const b = el('button', 'prow');
   b.type = 'button';
   b.dataset.uid = p.uid;
   b.title = p.name;
-  if (p.uid === view.open) b.setAttribute('aria-current', 'true');
+  setCurrent(b, isOpen(b));
   const { n, source } = shownCount(p);
   const count = el('span', 'n', NF.format(n));
   count.append(el('span', 'sr', `${n === 1 ? ' submissão' : ' submissões'}${source === 'local' ? ' à data da última sincronização' : ''}${p.hasLocal ? ', com cópia neste computador' : ''}`));
@@ -37,7 +41,14 @@ const countOf = (n, one, many) => `${NF.format(n)} ${n === 1 ? one : many}`;
 function heading(g, whole) {
   if (g.state) return el('h4', null, STATES[g.state]);
   if (!g.project) return el('h4', null, 'Sem projeto');
-  const h = el('h4', 'proj', g.project.name);
+  const h = el('h4', 'proj');
+  const b = el('button', null, g.project.name);
+  b.type = 'button';
+  b.title = 'Ver o projeto';
+  b.dataset.project = g.project.key;
+  setCurrent(b, isOpen(b));
+  b.addEventListener('click', () => view.onProject(g.project.key));
+  h.append(b);
   if (whole) h.append(el('span', null, countOf(g.surveys.length, 'inquérito', 'inquéritos')));
   return h;
 }
@@ -74,8 +85,8 @@ function draw() {
   $('#moreProjects').hidden = !other.length || !!typed;
 }
 
-export function initProjectList(onOpen) {
-  view.onOpen = onOpen;
+export function initProjectList(onOpen, onProject) {
+  Object.assign(view, { onOpen, onProject });
   $('#psearch').addEventListener('input', () => { draw(); $('#activeList').scrollTop = 0; });
 }
 
@@ -89,7 +100,8 @@ export function showListLoading() {
   $('#activeList').replaceChildren(el('p', 'muted', 'A carregar projetos…'));
 }
 
-export function markOpen(uid) {
-  view.open = uid;
-  for (const b of $$('.prow')) { if (b.dataset.uid === uid) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
+// project: the key of the project, in its own view.
+export function markOpen(uid, project = null) {
+  Object.assign(view, { open: uid, openProject: project });
+  for (const b of $$('.prow, .proj button')) setCurrent(b, isOpen(b));
 }
