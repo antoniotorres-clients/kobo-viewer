@@ -1,0 +1,129 @@
+// The demo for visitors without an account: it must never touch the real storage, Kobo or an AI provider, it must
+// exist only behind the login screen, and its invented study must have something to show at every stop.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { demoHistory, demoSurveys, HOUSEHOLDS, OPEN, PROJECT, SHORTAGE, VILLAGE } from '../site/js/demo-data.js';
+import { demoReply } from '../site/js/demo-replies.js';
+import { isolate } from '../site/js/demo.js';
+import { ask, PROVIDERS } from '../site/js/ai.js';
+import { keyFindings } from '../site/js/findings.js';
+import { parseForm } from '../site/js/form.js';
+import { colourPoints, mapPoints } from '../site/js/geo.js';
+import { KoboClient } from '../site/js/kobo.js';
+import { projectOverview } from '../site/js/project.js';
+import { qualityChecks } from '../site/js/quality.js';
+import { projectContext, readReport, surveyData } from '../site/js/report.js';
+import { groupedAnswers, openQuestions, readThemes, themesInput } from '../site/js/themes.js';
+import * as db from '../site/js/store.js';
+
+const read = (path) => readFileSync(new URL(`../site/${path}`, import.meta.url), 'utf8');
+const NOW = Date.parse('2026-12-08T10:00:00Z');
+const surveys = demoSurveys(NOW).map(({ asset, subs }) => ({ uid: asset.uid, title: asset.name, form: parseForm(asset), subs }));
+const households = surveys.find((s) => s.uid === HOUSEHOLDS);
+
+test('the demo is loaded only by its button on the login screen, and its visit is not in the page', () => {
+  const html = read('index.html');
+  assert.match(html.match(/<section class="gate"[\s\S]*?<\/section>/)[0], /id="gateDemo"/);
+  assert.doesNotMatch(html, /id="visit"|mailto:/);
+  const users = readdirSync(new URL('../site/js/', import.meta.url)).filter((f) => !f.startsWith('demo') && /\.\/demo/.test(read(`js/${f}`)));
+  assert.deepEqual(users, ['gate.js']);
+  assert.match(read('js/gate.js'), /await import\('\.\/demo\.js'\);\s+await demo\.prepareDemo\(\);/); // isolated before the page starts
+});
+
+test('inside the demo nothing reads or writes the real storage, and only maps and this site use the network', async () => {
+  const real = { touched: 0, getItem() { this.touched++; return 'REAL'; }, setItem() { this.touched++; }, removeItem() { this.touched++; } };
+  const reached = [];
+  const before = Object.fromEntries(['localStorage', 'sessionStorage', 'indexedDB', 'location', 'fetch'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  const set = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  try {
+    set('localStorage', real);
+    set('sessionStorage', real);
+    set('indexedDB', { open() { throw new Error('the real database was opened'); } });
+    set('location', new URL('https://page.example/'));
+    set('fetch', async (url) => { reached.push(String(url)); return new Response('{}'); });
+    isolate(demoSurveys(NOW));
+
+    for (const s of [localStorage, sessionStorage]) {
+      assert.equal(s.getItem('kc.token'), null);
+      s.setItem('kc.token', 'demo');
+      assert.equal(s.getItem('kc.token'), 'demo');
+      s.removeItem('kc.token');
+      assert.equal(s.getItem('kc.token'), null);
+    }
+    assert.equal(real.touched, 0);
+
+    await db.saveForm({ uid: 'a', name: 'A', version_id: 'v1' }, '2026-01-01');
+    await db.putRecords([{ assetUid: 'a', id: 1 }, { assetUid: 'b', id: 1 }]);
+    await db.putRecords([{ assetUid: 'a', id: 1, again: true }]);
+    await db.addSync({ assetUid: 'a' });
+    await db.addSync({ assetUid: 'a' });
+    assert.deepEqual((await db.localSurveys()).map((s) => s.uid), ['a']);
+    assert.deepEqual(await db.getRecords('a'), [{ assetUid: 'a', id: 1, again: true }]);
+    assert.equal(await db.countRecords('b'), 1);
+    assert.deepEqual((await db.getSyncs('a')).map((s) => s.seq), [1, 2]);
+
+    const kobo = new KoboClient('https://demo.invalid', 'demo');
+    assert.equal((await kobo.listAssets()).length, 3);
+    assert.equal((await kobo.getAsset(HOUSEHOLDS)).uid, HOUSEHOLDS);
+    assert.equal((await kobo.pullAll(HOUSEHOLDS)).length, households.subs.length);
+    const { text } = surveyData(households.subs, households.form);
+    const reply = await ask('anthropic', 'demo', { task: '', schema: {}, input: `${projectContext(households.form)}\n\n${text}` }, () => {}, (usage) => assert.deepEqual(usage, []));
+    assert.ok(reply.findings.length);
+    for (const url of ['https://kobo-relay.example.workers.dev/api/v2/assets/', 'https://eu.kobotoolbox.org/api/v2/assets/', PROVIDERS.openai.url]) await assert.rejects(fetch(url), TypeError);
+    assert.deepEqual(reached, []);
+    await fetch('https://tiles.openfreemap.org/styles/positron');
+    await fetch('/vendor/x');
+    assert.equal(reached.length, 2);
+  } finally {
+    for (const [name, was] of Object.entries(before)) { if (was) Object.defineProperty(globalThis, name, was); else delete globalThis[name]; }
+  }
+});
+
+test('the project says that it is a demo, and its overview joins the three surveys', () => {
+  assert.match(PROJECT, /^DEMO - /);
+  const o = projectOverview(surveys);
+  assert.match(o.study, /barragem do Vale da Lontra/);
+  assert.deepEqual(o.surveys.map((s) => s.kind), ['interview', 'session', 'record']);
+  assert.equal(o.places.list.length, 6);
+  assert.ok(o.comparisons.length >= 2);
+});
+
+test('the stops of the visit have what their texts promise', () => {
+  const { subs, form } = households;
+  const shortage = form.questions.find((q) => q.path === SHORTAGE);
+  const { differences, people } = keyFindings(subs, form);
+  assert.ok(people.count);
+  assert.ok(differences.list.some((d) => d.question === shortage && d.group.path === VILLAGE));
+  const { legend } = colourPoints(mapPoints(subs, form).points, shortage, form.choices[shortage.list]);
+  assert.deepEqual(legend.slice(0, 2).map((l) => l.label), ['Várias semanas', 'Nunca']); // orange and blue
+  const checks = Object.fromEntries(qualityChecks(subs, form).checks.map((c) => [c.key, c.hits.length]));
+  assert.deepEqual(checks, { duplicates: 2, dates: 0, short: 1, required: 1, outliers: 1, gps: 1, other: 1, edited: 0 });
+});
+
+test('the replies cite results that exist, type no figure and use every theme', () => {
+  for (const { title, form, subs } of surveys) {
+    const data = surveyData(subs, form);
+    const report = readReport(demoReply(`${projectContext(form)}\n\n${data.text}`), data);
+    assert.ok(report.findings.every((f) => f.quotes.length), title);
+    assert.doesNotMatch(JSON.stringify(report), /"unchecked":true/, title);
+    const open = openQuestions(subs, form);
+    assert.equal(open.length, 1);
+    assert.ok(Object.values(OPEN).includes(open[0].question.label));
+    const { answers } = groupedAnswers(subs, open[0].question);
+    const reply = demoReply(themesInput(open[0].question, answers, projectContext(form)));
+    assert.equal(readThemes(reply, answers).themes.length, reply.themes.length, title);
+  }
+});
+
+test('on any day the fieldwork of the study ended the day before, and the earlier syncs hold less than the last one', () => {
+  for (const now of ['2026-12-08T00:00:30Z', '2027-03-01T23:59:00Z'].map(Date.parse)) {
+    const given = demoSurveys(now);
+    const yesterday = new Date(now - 86400000).toISOString().slice(0, 10);
+    assert.equal(given.flatMap((s) => s.subs.map((x) => x.start.slice(0, 10))).sort().at(-1), yesterday);
+    for (const { asset, subs } of given) {
+      const counts = demoHistory(given, now).filter((h) => h.asset.uid === asset.uid).map((h) => h.pulled.length);
+      assert.ok(counts[0] > 0 && counts[0] < counts[1] && counts[1] < subs.length, `${asset.name}: ${counts}`);
+    }
+  }
+});
