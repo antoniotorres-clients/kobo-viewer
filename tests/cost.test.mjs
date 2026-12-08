@@ -9,32 +9,32 @@ const attempt = (model, input, output, read = 0, write = 0) => ({ model, input, 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
 test('Anthropic: the last totals count once, and a fallback counts each model that ran', () => {
-  const start = { type: 'message_start', message: { model: 'claude-opus-5-5', usage: { input_tokens: 1000, output_tokens: 1 } } };
+  const start = { type: 'message_start', message: { model: 'claude-sonnet-5-5', usage: { input_tokens: 1000, output_tokens: 1 } } };
   const { usage } = PROVIDERS.anthropic;
-  assert.deepEqual(usage(sse(start, { type: 'message_delta', delta: {}, usage: { output_tokens: 500 } })), [attempt('claude-opus-5-5', 1000, 500)]);
-  const iterations = [{ type: 'message', model: 'claude-opus-5-5', input_tokens: 1000, output_tokens: 20 }, { type: 'fallback_message', model: 'claude-opus-4-8', input_tokens: 1000, output_tokens: 500 }];
+  assert.deepEqual(usage(sse(start, { type: 'message_delta', delta: {}, usage: { output_tokens: 500 } })), [attempt('claude-sonnet-5-5', 1000, 500)]);
+  const iterations = [{ type: 'message', model: 'claude-sonnet-5-5', input_tokens: 1000, output_tokens: 20 }, { type: 'fallback_message', model: 'claude-sonnet-5', input_tokens: 1000, output_tokens: 500 }];
   assert.deepEqual(usage(sse(start, { type: 'message_delta', delta: {}, usage: { output_tokens: 500, iterations } })),
-    [attempt('claude-opus-5-5', 1000, 20), attempt('claude-opus-4-8', 1000, 500)]);
-  assert.deepEqual(usage(sse(start)), [attempt('claude-opus-5-5', 1000, 1)]);
+    [attempt('claude-sonnet-5-5', 1000, 20), attempt('claude-sonnet-5', 1000, 500)]);
+  assert.deepEqual(usage(sse(start)), [attempt('claude-sonnet-5-5', 1000, 1)]);
   assert.deepEqual(usage(''), []);
 });
 
 test('OpenAI: cached tokens are taken out of the input', () => {
   const { usage } = PROVIDERS.openai;
-  const reply = (details) => sse({ type: 'response.completed', response: { model: 'gpt-6.2-astra', usage: { input_tokens: 3000, input_tokens_details: details, output_tokens: 700 } } });
-  assert.deepEqual(usage(reply({ cached_tokens: 1000, cache_write_tokens: 500 })), [attempt('gpt-6.2-astra', 1500, 700, 1000, 500)]);
-  assert.deepEqual(usage(reply(undefined)), [attempt('gpt-6.2-astra', 3000, 700)]);
+  const reply = (details) => sse({ type: 'response.completed', response: { model: 'gpt-6.2-sol', usage: { input_tokens: 3000, input_tokens_details: details, output_tokens: 700 } } });
+  assert.deepEqual(usage(reply({ cached_tokens: 1000, cache_write_tokens: 500 })), [attempt('gpt-6.2-sol', 1500, 700, 1000, 500)]);
+  assert.deepEqual(usage(reply(undefined)), [attempt('gpt-6.2-sol', 3000, 700)]);
   assert.deepEqual(usage(sse({ type: 'response.failed', response: { status: 'failed' } })), []);
 });
 
 test('each model has its own price, and an unknown one counts as the model asked for', () => {
   const M = 1e6;
-  near(costOf([attempt('claude-opus-5-5', M, M)], 'claude-opus-5-5'), 24);
-  near(costOf([attempt('claude-opus-5', M, M)], 'claude-opus-5-5'), 30);
-  near(costOf([attempt('claude-opus-5-5-20261001', 0, 0, M, M)], 'claude-opus-5-5'), 5.2);
-  near(costOf([attempt('claude-new', M, 0), attempt(undefined, 0, M)], 'claude-opus-5-5'), 24);
-  near(costOf([attempt('gpt-6.2-astra', 100000, 10000)], 'gpt-6.2-astra'), 1.2);
-  near(costOf([attempt('gpt-6.2-astra', 300000, 10000)], 'gpt-6.2-astra'), 5.4);
+  near(costOf([attempt('claude-sonnet-5-5', M, M)], 'claude-sonnet-5-5'), 12);
+  near(costOf([attempt('claude-sonnet-5', 0, 0, M)], 'claude-sonnet-5-5'), 0.2);
+  near(costOf([attempt('claude-sonnet-5-5-20261001', 0, 0, M, M)], 'claude-sonnet-5-5'), 2.6);
+  near(costOf([attempt('claude-new', M, 0), attempt(undefined, 0, M)], 'claude-sonnet-5-5'), 12);
+  near(costOf([attempt('gpt-6.2-sol', 100000, 10000)], 'gpt-6.2-sol'), 0.3);
+  near(costOf([attempt('gpt-6.2-sol', 300000, 10000)], 'gpt-6.2-sol'), 1.35);
   for (const p of Object.values(PROVIDERS)) assert.ok(costOf([attempt(null, M, 0)], p.model) > 0, `${p.model} has no price`);
 });
 

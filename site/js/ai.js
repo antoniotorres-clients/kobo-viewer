@@ -15,10 +15,10 @@ const lastResponse = (body) => events(body).findLast((e) => ['response.completed
 // `usage` lists the tokens of each attempt, for cost.js.
 export const PROVIDERS = {
   anthropic: {
-    label: 'Anthropic (Claude Opus 5.5)', model: 'claude-opus-5-5', company: 'Anthropic', url: 'https://api.anthropic.com/v1/messages',
+    label: 'Anthropic (Claude Sonnet 5.5)', model: 'claude-sonnet-5-5', company: 'Anthropic', url: 'https://api.anthropic.com/v1/messages',
     headers: (key) => ({ 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2026-10-21',
       'anthropic-dangerous-direct-browser-access': 'true', 'anthropic-beta': 'server-side-fallback-2026-07-01' }),
-    // fallbacks: a request declined by the model's safety filter is tried again on another Claude model.
+    // fallbacks: some requests declined by the model's safety filter are tried again on Claude Sonnet 5.
     body: ({ task, input, schema }) => ({ model: PROVIDERS.anthropic.model, max_tokens: 32000, stream: true, fallbacks: 'default', system: task + COMMON,
       messages: [{ role: 'user', content: input }], output_config: { effort: 'high', format: { type: 'json_schema', schema } } }),
     // A new text block starts again: after a fallback, another model writes the answer from the beginning.
@@ -52,7 +52,7 @@ export const PROVIDERS = {
     },
   },
   openai: {
-    label: 'OpenAI (GPT-6.2 Astra)', model: 'gpt-6.2-astra', company: 'OpenAI', url: 'https://api.openai.com/v1/responses',
+    label: 'OpenAI (GPT-6.2 Sol)', model: 'gpt-6.2-sol', company: 'OpenAI', url: 'https://api.openai.com/v1/responses',
     headers: (key) => ({ 'content-type': 'application/json', authorization: `Bearer ${key}` }),
     // store: false, because by default OpenAI keeps every response for 30 days.
     body: ({ task, input, schema }) => ({ model: PROVIDERS.openai.model, store: false, stream: true, max_output_tokens: 32000, instructions: task + COMMON, input,
