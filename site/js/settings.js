@@ -1,4 +1,4 @@
-// The settings dialog ("Definições"): opening it, the two preferences and the protection of the local copy.
+// The settings dialog ("Definições"): opening it, the preference and the protection of the local copy.
 // The connection form is wired in main.js, and the AI provider in insights.js.
 import { $, NF, toast } from './charts.js';
 
@@ -14,7 +14,7 @@ export function openSettings(field) {
 export const closeSettings = () => $('#settings').close();
 
 /* ---------- preferences, off until the user turns them on ---------- */
-const OPTIONS = { autosync: '#optAutosync', presentation: '#optPresentation' };
+const OPTIONS = { presentation: '#optPresentation' };
 export const isOn = (name) => $(OPTIONS[name]).checked;
 
 /* ---------- local copy: space used, and a request that the browser does not clear it by itself ---------- */

@@ -133,6 +133,27 @@ details.more .help { margin: 6px 0 10px; }
 .main-message { background: var(--yellow-3); border: 1px solid var(--yellow-2); padding: 16px 20px; margin-bottom: 16px; }
 .main-message > :last-child { margin-bottom: 0; }
 
+/* project and survey overviews */
+.views { display: flex; width: fit-content; margin-bottom: 20px; border: 1px solid var(--ink); background: #fff; }
+.views[hidden] { display: none; }
+.views button { min-height: 40px; padding: 8px 24px; border: 0; background: none; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.views button:hover { background: var(--beige-3); }
+.views button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.about { margin-bottom: 20px; }
+.about h3 { margin: 0 0 10px; font-size: 24px; font-weight: 300; line-height: 1.3; }
+.about p { max-width: 88ch; margin: 0 0 10px; font-size: 16px; line-height: 1.55; }
+.about p:last-child { margin: 0; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+.pair .findings { margin: 0; }
+.pair .flist { margin: 0; }
+.ptable { overflow-x: auto; }
+.ptable table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.ptable th, .ptable td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+.ptable th { font-size: 12.5px; color: var(--ink-2); }
+.ptable :is(th, td):first-child { text-align: left; }
+.ptable .total td { border-bottom: 0; font-weight: 700; }
+.pwarn { margin: 0 0 20px; padding: 12px 16px; background: var(--yellow-3); border: 1px solid var(--yellow-2); }
+
 /* key results */
 .findings { margin-top: 20px; }
 .findings > .chead h3 { font-size: 20px; font-weight: 400; color: var(--orange-dk); }
@@ -150,6 +171,11 @@ details.more .help { margin: 6px 0 10px; }
 .theme button:hover { text-decoration: underline; }
 .theme p { margin: 0; }
 .res { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 68px; gap: 0 12px; align-items: baseline; font-size: 14.5px; line-height: 1.6; }
+.res.of { grid-template-columns: minmax(0, 140px) minmax(0, 3fr) minmax(0, 2fr) 68px; }
+.res.of { padding: 2px 0; line-height: 1.4; }
+.res.of span { white-space: normal; }
+@media (min-width: 601px) { .theme:has(.of) { grid-template-columns: minmax(0, 180px) minmax(0, 1fr); } }
+.res em { font-size: 13px; font-style: normal; font-weight: 700; }
 .res b { text-align: right; font-variant-numeric: tabular-nums; }
 .res strong { font-weight: 400; overflow-wrap: anywhere; }
 .res span { font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -432,6 +458,7 @@ nav.areas.preview a[hidden] { display: block !important; }
 .loading:not([hidden]) ~ .toast { bottom: 128px; }
 
 @media (max-width: 900px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
   .top .wrap { flex-wrap: wrap; }
   .brand { flex: 1; }
   .sync { order: 1; flex: 1 0 100%; justify-content: space-between; }
@@ -469,6 +496,8 @@ nav.areas.preview a[hidden] { display: block !important; }
   .theme { grid-template-columns: minmax(0, 1fr); }
   .res { grid-template-columns: minmax(0, 1fr) 68px; line-height: 1.4; margin-top: 6px; }
   .res span { grid-column: 1 / -1; white-space: normal; }
+  .res.of { grid-template-columns: minmax(0, 1fr) 68px; }
+  .res em { grid-column: 1 / -1; }
   .qgroup > summary { flex-wrap: wrap; gap: 2px 14px; }
   .qgroup > summary b { flex-basis: 100%; }
   .qgroup > summary span { flex: 1; }
@@ -504,10 +533,19 @@ nav.areas.preview a[hidden] { display: block !important; }
   .printout .chead { margin-bottom: 6px; }
   .printout .chead h3 { font-size: 13px; }
   .printout .findings { margin-top: 10px; }
+  .printout .about { margin-bottom: 10px; }
+  .printout .about h3 { font-size: 18px; }
+  .printout .about p { font-size: 12.5px; }
+  .printout .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .printout .ptable { overflow: visible; }
+  .printout .ptable table { font-size: 11.5px; }
+  .printout .ptable :is(th, td) { padding: 4px 5px; }
   .printout .flist li, .printout .res { font-size: 12.5px; }
   .printout .theme { grid-template-columns: 170px minmax(0, 1fr); padding: 6px 0; }
   .printout .theme h4 { font-size: 12.5px; break-after: auto; } /* else the whole list moves to the next page */
   .printout .res { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 60px; }
+  .printout .res.of { grid-template-columns: 90px minmax(0, 3fr) minmax(0, 2fr) 60px; }
+  .printout .res em { grid-column: auto; font-size: 11px; }
   .printout .res span { grid-column: auto; font-size: 11px; white-space: normal; }
   .printout .hb { grid-template-columns: 42% minmax(0, 1fr) 52px; gap: 8px; padding: 2px 0; }
   .printout .hb .lab, .printout .hb .val { font-size: 11.5px; }

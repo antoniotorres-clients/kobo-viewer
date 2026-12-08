@@ -65,6 +65,10 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   a survey ("Inquérito") is one part of it, which Kobo calls a project. The project is the code in the Kobo name,
   a T and digits ("T25012"). Text before the code makes another project, so test data ("TEST - T25012") never
   mixes with real data. Nothing is stored: `site/js/projects.js` reads the names each time.
+- **Project overview by fixed rules.** Owner decisions of 2026-12-08: what a project is and studies comes only from
+  the content of its surveys, and its results from fixed rules; AI text may come later. Opening a survey always
+  syncs every survey of its project, so the "Sincronizar ao abrir" option is gone. Counts of different surveys are
+  compared, never added, because a share of households and a number of group sessions measure different things.
 - **Relay instead of direct calls.** Tested on 2026-12-05: the KoboToolbox API returns no
   `Access-Control-Allow-Origin` header, so a browser page on another origin cannot read it. The OpenAI
   and Anthropic APIs both allow browser origins (the Anthropic API needs the

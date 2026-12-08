@@ -23,6 +23,7 @@ import { enter, leave } from './gate.js';
 import { initTour, startTour, tourSeen } from './tour.js';
 import * as db from './store.js';
 import { classifySurveys, isFirstSync, knownStates, koboState, lastArrival, surveyTitle } from './projects.js';
+import { drawProject, initProjectView, showView } from './project-view.js';
 import { initProjectList, showSurveys, showListLoading, markOpen } from './project-list.js';
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
 
@@ -98,15 +99,107 @@ async function renderList() {
   surveys = classifySurveys(state.remote, local, getKnown());
   showSurveys(surveys, { connected: !!state.remote, open: state.uid });
   renderTitle();
+  renderProject();
 }
 
 // The project and the survey. The name in the list is the current one in Kobo; the copy may hold an older name.
 let surveys = { active: [], other: [] };
-const openTitle = () => [...surveys.active, ...surveys.other].find((s) => s.uid === state.uid) ?? surveyTitle(state.form.name);
+const listedSurvey = () => [...surveys.active, ...surveys.other].find((s) => s.uid === state.uid);
+const openTitle = () => listedSurvey() ?? surveyTitle(state.form.name);
 function renderTitle() {
   const { project, title } = state.form ? openTitle() : { title: state.remote ? 'Escolhe um inquérito' : 'Liga a tua conta do KoboToolbox' };
   $('#heroProject').textContent = project ? `Projeto ${project.name}` : state.form ? 'Inquérito' : 'Projetos e inquéritos';
   $('#heroTitle').textContent = title;
+}
+
+/* ---------- the project of the open survey ---------- */
+// Its surveys that hold data in Kobo. Those deleted there count only when nothing else is left of the project.
+function projectSurveys() {
+  const key = (state.form ? openTitle() : listedSurvey())?.project?.key;
+  const all = key ? [...surveys.active, ...surveys.other].filter((s) => s.project?.key === key && s.state !== 'draft') : [];
+  const inKobo = all.filter((s) => s.state !== 'deleted');
+  return (inKobo.length ? inKobo : all).sort((a, b) => a.title.localeCompare(b.title, 'pt', { numeric: true }));
+}
+
+async function readSurvey(uid) {
+  const [versions, records, syncs] = await Promise.all([db.formVersions(uid), db.getRecords(uid), db.getSyncs(uid)]);
+  const present = records.filter((r) => !r.missingSince).map(latest);
+  const read = versions.length ? readWithHistory(versions.map((v) => v.asset), present) : { form: null, subs: present, unknown: 0 };
+  return { versions, records, syncs, ...read };
+}
+
+let drawing = 0; // only the last drawing asked for is shown
+let drawn = null; // key of the project on the page
+async function renderProject() {
+  const turn = ++drawing;
+  const { project } = state.form ? openTitle() : {};
+  showView(!!project);
+  if (!project) return;
+  if (drawn !== project.key) { $('#projectView').replaceChildren(el('p', 'muted', 'A juntar os inquéritos do projeto…')); $('#projectNote').textContent = ''; drawn = project.key; }
+  try {
+    const members = projectSurveys();
+    const read = await Promise.all(members.map(async (s) => ({ ...s, ...(await readSurvey(s.uid)) })));
+    if (turn !== drawing) return;
+    const ready = read.filter((s) => s.form);
+    if (!ready.length) { $('#projectView').replaceChildren(el('p', 'muted', 'Ainda não há dados dos inquéritos deste projeto neste computador.')); return; }
+    const absent = read.filter((s) => !s.form).map((s) => `«${s.title}»`);
+    const old = ready.filter((s) => failures.has(s.uid)).map((s) => `«${s.title}»`);
+    const oldest = ready.map((s) => s.syncs.at(-1)?.syncedAt).filter(Boolean).sort()[0];
+    drawProject({ name: project.name, surveys: ready,
+      note: `${project.name}: ${plural(ready.length, 'inquérito', 'inquéritos')}${oldest ? `, com dados de ${fmtTime(oldest)}${ready.length > 1 ? ' ou mais recentes' : ''}` : ''}.`,
+      warning: [absent.length && `Totais incompletos. Ainda sem dados neste computador: ${absent.join(', ')}.`, old.length && `Não foi possível atualizar: ${old.join(', ')}. São usados os dados da última sincronização.`].filter(Boolean).join(' ') });
+  } catch (err) {
+    if (turn === drawing) $('#projectView').replaceChildren(el('p', 'pwarn', `Não foi possível mostrar a visão geral do projeto. ${err.message}`));
+  }
+}
+
+const FRESH = 5 * 60000; // changing between surveys of one project does not read them all from Kobo each time
+const pulledAt = new Map(); // by survey, when this page last synced it
+const failures = new Set(); // surveys that the last try could not update
+let connecting = false;
+
+// Opening a survey updates every survey of its project, the open one first, so that the totals belong together.
+async function refreshProject() {
+  const { uid } = state;
+  if (!uid || state.busy || connecting || !getRelay() || !getToken()) return; // connect() calls it again
+  const members = projectSurveys().filter((s) => s.state !== 'deleted').map((s) => s.uid);
+  const targets = [uid, ...members.filter((m) => m !== uid)].filter((m) => getKnown()[m] !== 'deleted' && !(Date.now() - pulledAt.get(m) < FRESH));
+  if (!targets.length) return;
+  setBusy(true);
+  const total = { new: 0, edited: 0, missing: 0 };
+  const errors = new Set();
+  try {
+    const kc = client();
+    for (const [i, target] of targets.entries()) {
+      try {
+        const { counts } = await syncSurvey(kc, target, targets.length > 1 ? `${i + 1} de ${targets.length}: ` : '');
+        for (const k of Object.keys(total)) total[k] += counts[k];
+      } catch (err) {
+        if (err.status !== 404) errors.add(err.message);
+        else { markDeleted(target); if (target === uid) toast(GONE); }
+      }
+      if (target === state.uid) { await reloadCurrent(); render(); }
+    }
+    if (errors.size) toast(`Não foi possível atualizar tudo. ${[...errors].join(' ')}`);
+    else if (total.new || total.edited || total.missing) toast(syncedText('Sincronizado', total));
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    setBusy(false);
+  }
+  render();
+  await renderList();
+  if (state.uid !== uid) await refreshProject(); // another survey was opened meanwhile
+}
+
+const GONE = 'Este inquérito já não existe no KoboToolbox. A cópia local continua guardada e pode ser exportada.';
+const syncedText = (head, c) => `${head}: ${c.new} novas, ${c.edited} alteradas, ${c.missing} deixaram de estar no KoboToolbox. Nada foi apagado.`;
+
+function markDeleted(uid) {
+  const known = getKnown();
+  known[uid] = 'deleted';
+  if (state.remote) state.remote = state.remote.filter((a) => a.uid !== uid);
+  safe(() => localStorage.setItem(KEYS.known, JSON.stringify(known)));
 }
 
 const syncable = (a) => a.has_deployment === true || a.deployment_status === 'deployed' || a.deployment_status === 'archived';
@@ -129,6 +222,7 @@ async function connect(e) {
     $('#loading').hidden = false;
   }
   let connected = false;
+  connecting = true;
   try {
     const listed = await client().listAssets();
     if (getToken() === token) { // unless it was removed or replaced meanwhile
@@ -141,8 +235,10 @@ async function connect(e) {
     if (e) openSettings('#token'); // the error shows under the form
   }
   await renderList();
+  connecting = false;
   if (e && connected) await firstSync();
   if (!queue.length) $('#loading').hidden = true;
+  await refreshProject();
 }
 
 // Connecting an account for the first time brings its answers too, and opens the survey when there is only one.
@@ -167,15 +263,12 @@ function disconnect() {
 }
 
 /* ---------- open, sync, render ---------- */
-const syncsOnOpen = () => isOn('autosync') && !!getToken() && getKnown()[state.uid] !== 'deleted';
 
 // Reads the local copy. `present` is what Kobo held at the last sync, read with the current form.
 async function loadSurvey(uid) {
-  const [versions, records, syncs] = await Promise.all([db.formVersions(uid), db.getRecords(uid), db.getSyncs(uid)]);
+  const { versions, records, syncs, form, subs, unknown } = await readSurvey(uid);
   if (state.uid !== uid) return; // another survey was opened meanwhile
-  const present = records.filter((r) => !r.missingSince).map(latest);
-  const read = versions.length ? readWithHistory(versions.map((v) => v.asset), present) : { form: null, subs: present, unknown: 0 };
-  Object.assign(state, { records, syncs, names: formNames(versions.map((v) => v.asset)), form: read.form, present: read.subs, unknown: read.unknown });
+  Object.assign(state, { records, syncs, names: formNames(versions.map((v) => v.asset)), form, present: subs, unknown });
 }
 
 async function openSurvey(uid, atStart = false) {
@@ -190,11 +283,11 @@ async function openSurvey(uid, atStart = false) {
   if (!state.form && queue.some((a) => a.uid === uid)) toast('A descarregar as respostas. O inquérito abre a seguir.');
   if (atStart) window.scrollTo(0, 0);
   else if (state.records.length) document.getElementById('overview').scrollIntoView();
-  if (!state.records.length || syncsOnOpen()) await sync();
+  await refreshProject();
 }
 
 // Pulls one survey into the local copy. Only adds and updates; never deletes.
-async function syncSurvey(kc, uid, label = '', onPull = () => {}) {
+async function pullSurvey(kc, uid, label = '', onPull = () => {}) {
   const syncedAt = new Date().toISOString();
   setStatus(`${label}A ler o formulário…`);
   const asset = await kc.getAsset(uid);
@@ -215,6 +308,19 @@ async function syncSurvey(kc, uid, label = '', onPull = () => {}) {
   return { asset, counts };
 }
 
+// Remembers how it went, for the overview of the project.
+async function syncSurvey(kc, uid, ...rest) {
+  try {
+    const result = await pullSurvey(kc, uid, ...rest);
+    failures.delete(uid);
+    pulledAt.set(uid, Date.now());
+    return result;
+  } catch (err) {
+    failures.add(uid);
+    throw err;
+  }
+}
+
 async function reloadCurrent() {
   if (!state.uid) return;
   await loadSurvey(state.uid);
@@ -229,22 +335,19 @@ async function sync() {
     await reloadCurrent();
     render();
     renderList();
-    toast(`Sincronizado: ${counts.new} novas, ${counts.edited} alteradas, ${counts.missing} deixaram de estar no KoboToolbox. Nada foi apagado.`);
+    toast(syncedText('Sincronizado', counts));
   } catch (err) {
     setStatus('A sincronização falhou. A cópia local ficou como estava.');
     if (err.status === 404) {
-      const known = getKnown();
-      known[uid] = 'deleted';
-      if (state.remote) state.remote = state.remote.filter((a) => a.uid !== uid);
-      safe(() => localStorage.setItem(KEYS.known, JSON.stringify(known)));
-      toast('Este inquérito já não existe no KoboToolbox. A cópia local continua guardada e pode ser exportada.');
+      markDeleted(uid);
+      toast(GONE);
       render();
       renderList();
     } else toast(err.message);
   } finally {
     setBusy(false);
   }
-  if (state.uid !== uid && syncsOnOpen()) await sync();
+  if (state.uid !== uid) await refreshProject();
 }
 
 // Still to sync in syncAll. A survey opened meanwhile goes next, and shows as soon as it arrives.
@@ -279,7 +382,7 @@ async function syncAll() {
     render();
     if (!state.uid) setStatus(`Tudo sincronizado ${fmtTime(new Date().toISOString())}`);
     renderList();
-    const head = `${plural(done, 'inquérito sincronizado', 'inquéritos sincronizados')}: ${total.new} novas, ${total.edited} alteradas, ${total.missing} deixaram de estar no KoboToolbox. Nada foi apagado.`;
+    const head = syncedText(plural(done, 'inquérito sincronizado', 'inquéritos sincronizados'), total);
     toast(failed.length ? `${head} Falharam: ${failed.join('; ')}` : head);
   } catch (err) {
     setStatus('A sincronização falhou. As cópias locais ficaram como estavam.');
@@ -306,6 +409,7 @@ function render() {
   state.people = s.perPerson.map((p) => p.who);
 
   renderTitle();
+  renderProject();
   const meta = $('#heroMeta');
   meta.textContent = '';
   const kstate = getKnown()[state.uid];
@@ -1063,6 +1167,7 @@ function start() {
   initSettings({ presentationChanged: render });
   initInsights();
   initProjectList(openSurvey);
+  initProjectView();
   $('#relay').value = getRelay();
   if (getToken()) $('#token').placeholder = 'Token guardado neste navegador';
   $('#remember').checked = !!safe(() => localStorage.getItem(KEYS.token));

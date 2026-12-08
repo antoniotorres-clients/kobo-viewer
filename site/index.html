@@ -80,11 +80,15 @@
   </section>
 
   <section class="block needs-data" id="overview" hidden>
-    <div class="shead"><div><h2>Visão Geral</h2><p id="analysisNote"></p></div><div class="auto">Calculado automaticamente</div></div>
+    <div class="shead"><div><h2>Visão Geral</h2><p id="projectNote" hidden></p><p id="analysisNote"></p></div><div class="auto">Calculado automaticamente</div></div>
+    <div class="views noprint" id="viewTabs" role="group" aria-label="O que mostrar na Visão Geral" hidden><button type="button" data-view="project" aria-pressed="true">Projeto</button><button type="button" data-view="survey" aria-pressed="false">Inquérito</button></div>
+    <div id="projectView" hidden></div>
+    <div id="surveyView">
     <div class="kpis" id="kpis"></div>
     <div class="card findings">
       <div class="chead"><div><h3>Principais resultados</h3><p>Escolhidos por regras fixas a partir dos números calculados pela página, sem IA.<span class="noprint"> Clica num tema para ver todas as perguntas.</span></p></div></div>
       <div id="findings"></div>
+    </div>
     </div>
   </section>
 
@@ -272,7 +276,6 @@
     <section class="set">
       <h3>Preferências</h3>
       <div class="opt"><div><b>Idioma</b><p>A versão em inglês chega em breve.</p></div><div class="row"><button class="btn" type="button" aria-pressed="true">Português</button><button class="btn" type="button" disabled>English</button></div></div>
-      <label class="opt"><span><b>Sincronizar ao abrir</b><span>Atualiza cada inquérito com o KoboToolbox quando o abres.</span></span><input id="optAutosync" type="checkbox"></label>
       <label class="opt"><span><b>Modo apresentação</b><span>Mostra «Conta 1», «Conta 2» em vez das contas do KoboToolbox. As respostas continuam à vista.</span></span><input id="optPresentation" type="checkbox"></label>
       <div class="opt"><div><b>Visita guiada</b><p>O que há em cada secção e o que podes ajustar.</p></div><button class="btn" id="tourBtn" type="button">Repetir tour</button></div>
     </section>
@@ -322,7 +325,7 @@
       <section hidden>
         <h2 id="tourTitle2">Escolhe um inquérito</h2>
         <p>Os teus inquéritos aparecem aqui, por projeto. Clica num e a página descarrega as respostas e calcula os resultados.</p>
-        <p>Quando houver respostas novas, atualiza no topo da página.</p>
+        <p>Ao abrir um inquérito, a página atualiza todos os do mesmo projeto. Também podes atualizar no topo.</p>
         <dl>
           <div><dt>O inquérito aberto</dt><dd>Sincronizar Inquérito</dd></div>
           <div><dt>Todos os inquéritos</dt><dd>Sincronizar tudo</dd></div>
@@ -332,7 +335,7 @@
         <h2 id="tourTitle3">Vê os resultados</h2>
         <p>Com um inquérito aberto, este menu leva-te a cada secção e mostra onde estás.</p>
         <dl>
-          <div data-tab="#overview"><dt>O essencial</dt><dd></dd></div>
+          <div data-tab="#overview"><dt>O essencial do projeto e do inquérito</dt><dd></dd></div>
           <div data-tab="#collection"><dt>O ritmo do trabalho</dt><dd></dd></div>
           <div data-tab="#questions"><dt>Cada resposta em detalhe</dt><dd></dd></div>
           <div data-tab="#members"><dt>Membros do agregado e outros grupos</dt><dd></dd></div>
@@ -357,7 +360,6 @@
         <dl>
           <div><dt>Token e ponte</dt><dd>Ligação ao KoboToolbox</dd></div>
           <div><dt>Chave e gastos estimados</dt><dd>Análise com IA</dd></div>
-          <div><dt>Respostas novas sem clicar</dt><dd>Sincronizar ao abrir</dd></div>
           <div><dt>Contas escondidas ao projetar</dt><dd>Modo apresentação</dd></div>
           <div><dt>Espaço ocupado e proteção</dt><dd>Cópia local</dd></div>
           <div><dt>Rever estes passos</dt><dd>Visita guiada</dd></div>
@@ -412,6 +414,7 @@
       <div><dt>Dados usados</dt><dd>As submissões que estavam no KoboToolbox na última sincronização, na versão mais recente de cada uma.</dd></div>
       <div><dt>Percentagens</dt><dd>Sobre quem respondeu à pergunta, sem contar respostas em branco. Na resposta múltipla podem somar mais de 100%.</dd></div>
       <div><dt>Recusas</dt><dd>Quando a pergunta de consentimento abre a maior parte do formulário e a resposta não o abriu, a submissão conta como recusa: fica fora do gráfico diário, da duração mediana e da escolha dos principais resultados.</dd></div>
+      <div><dt>Visão geral do projeto</dt><dd>Junta os inquéritos com o mesmo código no nome, incluindo os arquivados no KoboToolbox. O estudo, os temas, os locais, as línguas e a equipa são lidos dos formulários. Participações: uma por entrevista feita, mais os participantes escritos em cada sessão; num inquérito só de mulheres, pelo nome, todas contam como mulheres. Horas de conversa: duração mediana de cada inquérito vezes o número de entrevistas ou sessões. Um local ou um nome escrito de duas maneiras conta duas vezes, exceto se só mudarem maiúsculas ou acentos. Entre inquéritos comparam-se as respostas mais dadas, sem teste estatístico.</dd></div>
       <div><dt>Perguntas numéricas</dt><dd>Média, mediana, desvio-padrão amostral (n&nbsp;−&nbsp;1) e quartis por interpolação linear: tipo 7 de Hyndman e Fan, o método habitual do R e do Excel.</dd></div>
       <div><dt>Pirâmide etária</dt><dd>Grupos de cinco anos, por sexo, até 80 ou mais.</dd></div>
       <div><dt>Cruzamentos</dt><dd>Teste a partir de 20 submissões com as duas respostas. Qui-quadrado de Pearson, se cumprir as condições de Cochran (nenhuma frequência esperada abaixo de 1 e, no máximo, 20% abaixo de 5). Se não, teste de permutação com 9999 repetições. Há diferença significativa quando p &lt; 0,05. Se uma das respostas for a mesma em quase todo o bairro ou aldeia (urbano ou rural, por exemplo), a permutação compara os locais e não as submissões.</dd></div>

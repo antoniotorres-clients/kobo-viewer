@@ -60,6 +60,12 @@ function isUsable({ kind, question, result }, form, count) {
 
 const choiceResults = (items) => items.filter((i) => i.kind === 'freq').map(choiceResult);
 
+// Choice questions about what people answered that can be read on their own.
+export function standaloneResults(subs, form) {
+  return choiceResults(analyse(subs, form).items.filter((i) => i.question.path !== form.consent?.path
+    && isUsable(i, form, subs.length) && !isAdmin(form.sections.get(i.question.path))));
+}
+
 function pickResults(results) {
   const main = results.find((r) => mentions(r.question, MAIN));
   const best = results.slice().sort((a, b) => (b === main) - (a === main) || b.score - a.score).slice(0, FINDINGS.perTheme);

@@ -187,17 +187,23 @@ const EVENT = ['at', 'ao', 'when', 'quando', 'first', 'primeiro', 'primeira', 'c
 const NOW = ['aniversario', 'birthday', 'entrevista', 'interview'];
 const isPastAge = (q) => (mentions(q, EVENT) || / (com|a) que idade /.test(` ${words(q.label).join(' ')} `)) && !mentions(q, NOW);
 
+// The codes of the two answers of a question about sex, or null when they cannot be told.
+// The label decides before the code: in "m = Mulher, h = Homem" the code m does not mean male.
+export function sexCodes(sex, choices) {
+  const code = (list) => ['label', 'name'].map((key) => (choices[sex.list] || []).find((c) => list.includes(words(c[key]).join(' ').trim()))).find(Boolean)?.name;
+  const female = code(FEMALE);
+  const male = code(MALE);
+  return female && male && female !== male ? { female, male } : null;
+}
+
 // A repeat lists people when it asks age in years and sex with recognisable answers.
 export function peopleQuestions(repeat, choices) {
   const age = repeat.questions.find((q) => q.type === 'integer' && mentions(q, ['age', 'idade'])
     && !mentions(q, ['months', 'month', 'meses', 'mes']) && !isPastAge(q));
   const sex = repeat.questions.find((q) => q.type === 'select_one' && mentions(q, ['sex', 'sexo', 'gender', 'genero']));
   if (!age || !sex || listsAnimals(repeat, [age, sex])) return null;
-  // The label decides before the code: in "m = Mulher, h = Homem" the code m does not mean male.
-  const code = (list) => ['label', 'name'].map((key) => (choices[sex.list] || []).find((c) => list.includes(words(c[key]).join(' ').trim()))).find(Boolean)?.name;
-  const female = code(FEMALE);
-  const male = code(MALE);
-  return female && male && female !== male ? { age, sex, female, male } : null;
+  const codes = sexCodes(sex, choices);
+  return codes && { age, sex, ...codes };
 }
 
 // Five-year age bands by sex, up to the oldest band present. 80 and over share one band.
