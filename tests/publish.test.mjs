@@ -7,13 +7,20 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 const site = new URL('../site/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, site), 'utf8');
 
-test('index.html loads only the two local files that the deploy step renames, and vendor files', () => {
+test('index.html loads only the two local files that the deploy step renames, the icons and vendor files', () => {
   // Links that open another site load nothing into the page, so they are left out.
   const page = read('index.html').replace(/<a href="https:[/]{2}[^"]*" target="_blank" rel="noopener noreferrer">/g, '');
   const addresses = [...page.matchAll(/\b(?:href|src)\s*=\s*["']([^"']*)["']/g)].map((m) => m[1]).filter((a) => !a.startsWith('#'));
   const vendor = addresses.filter((a) => a.startsWith('vendor/'));
-  for (const path of vendor) assert.ok(existsSync(new URL(path, site)), `${path} does not exist`);
-  assert.deepEqual(addresses.filter((a) => !vendor.includes(a)).sort(), ['css/app.css', 'js/main.js']);
+  // The icons sit next to index.html, outside the renamed folders.
+  const icons = ['apple-touch-icon.png', 'favicon.png', 'favicon.svg'];
+  for (const path of [...vendor, ...icons]) assert.ok(existsSync(new URL(path, site)), `${path} does not exist`);
+  assert.deepEqual(addresses.filter((a) => !vendor.includes(a)).sort(), [...icons, 'css/app.css', 'js/main.js'].sort());
+});
+
+test('the image shown when the link is shared exists at its public address', () => {
+  const image = read('index.html').match(/<meta property="og:image" content="https:[/]{2}antoniotorres-clients\.github\.io\/kobo-viewer\/([^"]+)">/);
+  assert.ok(image && existsSync(new URL(image[1], site)));
 });
 
 test('the font comes from this site', () => {
