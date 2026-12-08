@@ -1,9 +1,8 @@
 // Draws the overview of a project (project.js) and switches between the project and the survey.
 // The texts also go in the PDF report, so they are impersonal.
 import { $, $$, el, NF } from './charts.js';
-import { percent } from './analysis.js';
 import { projectOverview } from './project.js';
-import { share } from './report.js';
+import { part, share } from './report.js';
 
 const VIEW = 'kc.view';
 const DAY = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -88,7 +87,7 @@ function tiles(o) {
   const all = [
     total.people && ['Participações', NF.format(total.people), [alone && plural(alone, 'entrevista', 'entrevistas'), inSessions && plural(inSessions, 'pessoa em sessões', 'pessoas em sessões')].filter(Boolean).join(' e ')],
     !total.people && records && ['Registos', NF.format(records), 'feitos no terreno'],
-    sexed && ['Mulheres', percent((100 * total.women) / sexed), `${NF.format(total.women)} das ${NF.format(sexed)} participações${sexed < total.people ? ' com sexo registado' : ''}`],
+    sexed && ['Mulheres', part(total.women, sexed), `${NF.format(total.women)} das ${NF.format(sexed)} participações${sexed < total.people ? ' com sexo registado' : ''}`],
     places.list.length && [placeNoun(places)[1].replace(/^./, (c) => c.toUpperCase()), NF.format(places.list.length), [...areas].map(([a, n]) => `${a}: ${n}`).join(' · ')],
     ['Dias de campo', NF.format(days.count), days.span > days.count ? `em ${NF.format(days.span)} dias de calendário` : 'seguidos'],
     o.hours >= 1 && ['Horas de conversa', NF.format(Math.round(o.hours)), 'estimadas pela duração mediana'],
@@ -100,7 +99,7 @@ function tiles(o) {
 
 function heardCard(o) {
   const { total } = o;
-  const women = (s) => (s.women + s.men ? s.women : '–');
+  const women = (s) => (s.women + s.men ? `${NF.format(s.women)} (${part(s.women, s.women + s.men)})` : '–');
   const rows = o.surveys.map((s) => [s.title, `${NF.format(s.done)} ${{ session: ['sessão', 'sessões'], record: KINDS.record }[s.kind]?.[s.done === 1 ? 0 : 1] ?? (s.done === 1 ? 'entrevista' : 'entrevistas')}`, s.people ?? '–', women(s)]);
   const notes = [total.members && `As entrevistas descrevem ${plural(total.members, 'pessoa registada', 'pessoas registadas')} nos agregados.`,
     total.unknown && `${plural(total.unknown, 'sessão não indica', 'sessões não indicam')} o número de participantes.`].filter(Boolean);
@@ -120,12 +119,12 @@ function effortCard(o) {
   if (effort.staff) list.append(bullet(plural(effort.staff, 'pessoa na equipa', 'pessoas na equipa'), ' de campo, pelos nomes ou códigos escritos nos formulários.'));
   const { languages, interpreted } = effort;
   if (languages.rows.length) {
-    const top = languages.rows.slice(0, 3).map((r) => `${r.label} em ${NF.format(r.n)}`);
+    const top = languages.rows.slice(0, 3).map((r) => `${r.label} em ${NF.format(r.n)} (${part(r.n, languages.base)})`);
     list.append(bullet(plural(languages.rows.length, 'língua usada', 'línguas usadas'), ` em ${plural(languages.base, ...base(languages))}: ${listed(top)}${languages.rows.length > 3 ? ', entre outras' : ''}.`
-      + (interpreted.n ? ` Houve interpretação em ${NF.format(interpreted.n)}${interpreted.base === languages.base ? '' : ` de ${NF.format(interpreted.base)}`}.` : '')));
+      + (interpreted.n ? ` Houve interpretação em ${share(interpreted.n, interpreted.base)}.` : '')));
   }
-  if (refused.n) list.append(bullet(`${NF.format(refused.n)} de ${NF.format(refused.of)} contactos`, ` não deram entrevista (${percent((100 * refused.n) / refused.of)}).`));
-  for (const l of effort.leaders) list.append(bullet('Líderes presentes', ` nas ${plural(l.base, 'sessão', 'sessões')} de «${l.title}»: ${listed(l.rows.slice(0, 4).map((r) => `${r.label} em ${NF.format(r.n)}`))}.`));
+  if (refused.n) list.append(bullet(`${NF.format(refused.n)} de ${NF.format(refused.of)} contactos`, ` não deram entrevista (${part(refused.n, refused.of)}).`));
+  for (const l of effort.leaders) list.append(bullet('Líderes presentes', ` nas ${plural(l.base, 'sessão', 'sessões')} de «${l.title}»: ${listed(l.rows.slice(0, 4).map((r) => `${r.label} em ${NF.format(r.n)} (${part(r.n, l.base)})`))}.`));
   return card('O que implicou', 'O esforço de recolha, a partir dos registos de campo.', list);
 }
 
@@ -171,7 +170,8 @@ function resultsCard(o) {
     row.append(el('h4', null, TOPICS[t.key]?.[1] ?? 'Respostas mais claras'), body);
     themes.append(row);
   }
-  const c = card('Principais resultados do projeto', 'O que os inquéritos dizem sobre os mesmos assuntos, por regras fixas e sem IA. As percentagens de entrevistas e os números de sessões comparam-se, mas nunca se somam.');
+  const c = card('Principais resultados do projeto', 'O que os inquéritos dizem sobre os mesmos assuntos, por regras fixas e sem IA. Os resultados de inquéritos diferentes comparam-se, mas nunca se somam.'
+    + (ofKind(o, 'session').length ? ' Nas sessões de grupo, a percentagem é de sessões e não de pessoas.' : ''));
   if (o.comparisons.length) { const list = el('ul', 'flist'); list.append(...o.comparisons.map(comparison)); c.append(list); }
   if (o.results.length) c.append(themes, el('p', 'note', 'Em cada tema aparece, por inquérito, a pergunta de resposta mais clara, que não é necessariamente a mais importante para o estudo.'));
   if (!o.comparisons.length && !o.results.length) c.append(el('p', 'muted', 'Não há perguntas de escolha com respostas para resumir aqui. As respostas abertas analisam-se em cada inquérito, na secção de IA.'));

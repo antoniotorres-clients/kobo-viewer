@@ -123,7 +123,7 @@ test('figures come from the data, and the ones that do not are marked', () => {
   const { facts } = surveyData(subs, form);
   const ref = [...facts].find(([, f]) => f.tip.endsWith('Rio: 18 de 24'))[0];
   assert.deepEqual(withFigures(`Em [${ref}] dos casos [T1.1].`, facts), ['Em ', facts.get(ref), ' dos casos.']);
-  assert.equal(facts.get(ref).text, '75%');
+  assert.equal(facts.get(ref).text, '75% (18\u00a0de\u00a024)');
   assert.deepEqual(withFigures('[Q99.1] e 80%', facts).map((p) => p.unchecked ?? p), [true, ' e ', true]);
 });
 

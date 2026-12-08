@@ -145,8 +145,9 @@ test('one answer has no standard deviation', () => {
   assert.deepEqual([numericStats([7]).sd, figure(numericStats([7]).sd), numericStats([7, 7]).sd], [null, '–', 0]);
 });
 
-test('fewer than 20 answers are shown as counts', () => {
-  assert.deepEqual([share(1, 16), share(19, 19), share(5, 20), share(199, 200)], ['1 de 16', '19 de 19', '25%', '99,5%']);
+test('a result shows the count and the percentage, without decimals below 20 answers', () => {
+  assert.deepEqual([share(1, 16), share(19, 19), share(5, 20), share(199, 200)], ['1 de 16 (6%)', '19 de 19 (100%)', '5 de 20 (25%)', '199 de 200 (99,5%)'].map((t) => t.replace(' de ', '\u00a0de\u00a0')));
+  assert.equal(share(0, 0), '0\u00a0de\u00a00');
 });
 
 const SEXES = { s: [{ name: 'female', label: 'Female' }, { name: 'male', label: 'Male' }] };

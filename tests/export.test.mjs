@@ -91,10 +91,10 @@ test('Excel: one native chart for each chart of the page, on the cells of its ta
   for (const c of charts) assert.deepEqual(rows.slice(c.first, c.last + 1).map((r) => r[0].v ?? r[0]), c.labels);
   for (let i = 1; i < charts.length; i++) assert.ok(charts[i].row * 20 >= charts[i - 1].row * 20 + charts[i - 1].height, 'charts do not overlap');
   const school = charts.at(-1);
-  assert.deepEqual([school.labels, school.series[0].values], [['Yes', 'No'], [5, 3]]);
+  assert.deepEqual([school.labels, school.series[0].values], [['Yes', 'No'], [0.625, 0.375]]);
   const files = await unzip(await workbook(sheets));
   assert.equal([...files.keys()].filter((f) => f.startsWith('xl/charts/')).length, charts.length);
-  assert.match(files.get('xl/charts/chart7.xml'), new RegExp(`'Gráficos'!\\$B\\$${school.first + 1}:\\$B\\$${school.last + 1}`));
+  assert.match(files.get('xl/charts/chart7.xml'), new RegExp(`'Gráficos'!\\$C\\$${school.first + 1}:\\$C\\$${school.last + 1}`));
 });
 
 test('Excel: characters, sheet names and old dates that would make Excel refuse the file', async () => {

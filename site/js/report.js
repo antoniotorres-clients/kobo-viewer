@@ -10,8 +10,18 @@ import { groupedAnswers, openQuestions } from './themes.js';
 
 const DIFFERENCES = 20;
 const CONTEXT_LENGTH = 6000;
-// Below FINDINGS.smallBase, "9 de 14".
-export const share = (n, base) => (base < FINDINGS.smallBase ? `${n} de ${base}` : percent((100 * n) / base));
+const NF = new Intl.NumberFormat('pt-PT');
+// With few answers a decimal says nothing: one in 12 is 8%, not 8,3%.
+export const part = (n, base) => (!base ? '–' : base < FINDINGS.smallBase ? `${Math.round((100 * n) / base)}%` : percent((100 * n) / base));
+export const ofBase = (n, base) => `${NF.format(n)}\u00a0de\u00a0${NF.format(base)}`; // never broken between lines
+// Every result is shown as "9 de 14 (64%)".
+export const share = (n, base) => (base ? `${ofBase(n, base)} (${part(n, base)})` : ofBase(n, base));
+// In a sentence by the AI the unit comes next: "em 64% (9 de 14) das sessões".
+const inSentence = (n, base) => `${part(n, base)} (${ofBase(n, base)})`;
+// What the AI gets. A change here makes every kept analysis say that the data changed.
+const sentShare = (n, base) => (base < FINDINGS.smallBase ? `${n} de ${base}` : percent((100 * n) / base));
+// Two groups of a difference, as { label, n, pct }.
+export const groupShare = (g, as = share) => `${as(Math.round((g.n * g.pct) / 100), g.n)} em ${g.label}`;
 
 // Tells whether what an analysis was made from has changed, without keeping it (cyrb53, not for security).
 export function fingerprint(text) {
@@ -53,8 +63,8 @@ export function surveyData(subs, form) {
       }
       result.rows.filter((r) => r.n).sort((a, b) => b.n - a.n).forEach((r, i) => {
         const ref = `${id}.${i + 1}`;
-        facts.set(ref, { text: share(r.n, base), tip: `${question.label} ${r.label}: ${r.n} de ${base}` });
-        out.push(`  ${ref} ${r.label}: ${share(r.n, base)} (${r.n})`);
+        facts.set(ref, { text: inSentence(r.n, base), tip: `${question.label} ${r.label}: ${r.n} de ${base}` });
+        out.push(`  ${ref} ${r.label}: ${sentShare(r.n, base)} (${r.n})`);
       });
     }
   };
@@ -77,10 +87,9 @@ export function surveyData(subs, form) {
   const { differences } = keyFindings(subs, form, a.items.filter((i) => !listsPeople(i.question)), DIFFERENCES);
   out.push('<differences_between_groups note="chi-square, corrected for many tests; highest and lowest group">');
   differences.list.forEach((d, i) => {
-    const part = (g) => `${share(Math.round((g.n * g.pct) / 100), g.n)} em ${g.label}`;
-    const text = `${part(d.high)}, contra ${part(d.low)}`;
-    facts.set(`D${i + 1}`, { text, tip: `${d.question.label} ${d.answer}. Por ${d.group.label}` });
-    out.push(`  D${i + 1} ${d.question.label} "${d.answer}", by ${d.group.label}: ${text}`);
+    const both = (as) => `${groupShare(d.high, as)}, contra ${groupShare(d.low, as)}`;
+    facts.set(`D${i + 1}`, { text: both(inSentence), tip: `${d.question.label} ${d.answer}. Por ${d.group.label}` });
+    out.push(`  D${i + 1} ${d.question.label} "${d.answer}", by ${d.group.label}: ${both(sentShare)}`);
   });
   out.push('</differences_between_groups>');
   openQuestions(subs, form).forEach(({ question, answers }, i) => {

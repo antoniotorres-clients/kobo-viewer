@@ -170,8 +170,8 @@ details.more .help { margin: 6px 0 10px; }
 .theme button::after { content: " \2192"; }
 .theme button:hover { text-decoration: underline; }
 .theme p { margin: 0; }
-.res { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 68px; gap: 0 12px; align-items: baseline; font-size: 14.5px; line-height: 1.6; }
-.res.of { grid-template-columns: minmax(0, 140px) minmax(0, 3fr) minmax(0, 2fr) 68px; }
+.res { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 124px; gap: 0 12px; align-items: baseline; font-size: 14.5px; line-height: 1.6; }
+.res.of { grid-template-columns: minmax(0, 140px) minmax(0, 3fr) minmax(0, 2fr) 124px; }
 .res.of { padding: 2px 0; line-height: 1.4; }
 .res.of span { white-space: normal; }
 @media (min-width: 601px) { .theme:has(.of) { grid-template-columns: minmax(0, 180px) minmax(0, 1fr); } }
@@ -197,11 +197,11 @@ details.more .help { margin: 6px 0 10px; }
 .qgroup > .qgrid { padding: 16px 0 20px; }
 
 /* horizontal bars */
-.hb { display: grid; grid-template-columns: minmax(110px, 36%) 1fr 64px; align-items: center; gap: 12px; padding: 5px 2px; }
+.hb { display: grid; grid-template-columns: minmax(110px, 36%) 1fr 118px; align-items: center; gap: 12px; padding: 5px 2px; }
 .hb .lab { font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
 .hb .track { height: 14px; }
 .hb .bar { height: 100%; width: 0; border-radius: 0 4px 4px 0; background: var(--orange); transition: width .7s cubic-bezier(.2, .7, .2, 1); }
-.hb .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.hb .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; line-height: 1.25; }
 .hb:hover .bar, .hb:focus .bar { filter: brightness(1.1); }
 
 /* columns */
@@ -475,7 +475,7 @@ nav.areas.preview a[hidden] { display: block !important; }
   .wrap { padding: 0 16px; }
   .sync { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
   .syncbtns .btn { flex: 1; padding: 8px; font-size: 11.5px; letter-spacing: .01em; }
-  .hb { grid-template-columns: minmax(90px, 40%) 1fr 52px; }
+  .hb { grid-template-columns: minmax(90px, 40%) 1fr 76px; }
   #mapCanvas { height: 400px; }
   .exp, #printParts .subs { grid-template-columns: minmax(0, 1fr); }
   .pfoot { flex-wrap: wrap; }
@@ -494,9 +494,9 @@ nav.areas.preview a[hidden] { display: block !important; }
   .norms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sheet dl div { grid-template-columns: minmax(0, 1fr); }
   .theme { grid-template-columns: minmax(0, 1fr); }
-  .res { grid-template-columns: minmax(0, 1fr) 68px; line-height: 1.4; margin-top: 6px; }
+  .res { grid-template-columns: minmax(0, 1fr) 124px; line-height: 1.4; margin-top: 6px; }
   .res span { grid-column: 1 / -1; white-space: normal; }
-  .res.of { grid-template-columns: minmax(0, 1fr) 68px; }
+  .res.of { grid-template-columns: minmax(0, 1fr) 124px; }
   .res em { grid-column: 1 / -1; }
   .qgroup > summary { flex-wrap: wrap; gap: 2px 14px; }
   .qgroup > summary b { flex-basis: 100%; }
@@ -543,11 +543,11 @@ nav.areas.preview a[hidden] { display: block !important; }
   .printout .flist li, .printout .res { font-size: 12.5px; }
   .printout .theme { grid-template-columns: 170px minmax(0, 1fr); padding: 6px 0; }
   .printout .theme h4 { font-size: 12.5px; break-after: auto; } /* else the whole list moves to the next page */
-  .printout .res { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 60px; }
-  .printout .res.of { grid-template-columns: 90px minmax(0, 3fr) minmax(0, 2fr) 60px; }
+  .printout .res { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 106px; }
+  .printout .res.of { grid-template-columns: 90px minmax(0, 3fr) minmax(0, 2fr) 106px; }
   .printout .res em { grid-column: auto; font-size: 11px; }
   .printout .res span { grid-column: auto; font-size: 11px; white-space: normal; }
-  .printout .hb { grid-template-columns: 42% minmax(0, 1fr) 52px; gap: 8px; padding: 2px 0; }
+  .printout .hb { grid-template-columns: 38% minmax(0, 1fr) 98px; gap: 8px; padding: 2px 0; }
   .printout .hb .lab, .printout .hb .val { font-size: 11.5px; }
   .printout .hb .track { height: 10px; }
   .printout .bars:has(> :nth-child(13)) .col:nth-child(even) .xl { visibility: hidden; }
