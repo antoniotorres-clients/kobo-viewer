@@ -48,7 +48,7 @@ export class KoboClient {
   }
 
   async getAsset(uid) {
-    if (!UID.test(uid)) throw new KoboError('Identificador de projeto inválido.');
+    if (!UID.test(uid)) throw new KoboError('Identificador de inquérito inválido.');
     return this.get(`/api/v2/assets/${uid}/`);
   }
 
@@ -56,7 +56,7 @@ export class KoboClient {
   // Each page asks for the ids after the last one received. Asking by position would skip a submission
   // when another is deleted during the download, and the local copy would mark it as missing.
   async pullAll(uid, onProgress = () => {}) {
-    if (!UID.test(uid)) throw new KoboError('Identificador de projeto inválido.');
+    if (!UID.test(uid)) throw new KoboError('Identificador de inquérito inválido.');
     const all = [];
     let last = null;
     for (let guard = 0; guard < 10000; guard++) {

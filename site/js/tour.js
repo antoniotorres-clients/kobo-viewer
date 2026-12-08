@@ -87,7 +87,7 @@ function choosePath(path) {
 // Someone with nothing yet has no token to paste, so the tour ends without asking for it.
 const asksToken = () => !tour.connected && tour.path === 'ready';
 
-// With a project open the card lists only the sections that it has. Without one, the menu shows them all.
+// With a survey open the card lists only the sections that it has. Without one, the menu shows them all.
 function fillMenu() {
   const open = !$('#overview').hidden;
   $('nav.areas').classList.toggle('preview', !open);
@@ -129,7 +129,7 @@ function next() {
 }
 
 // Someone already connected skips the first stop, which is about getting the token. The stop that says
-// to choose a project waits until there is one to choose.
+// to choose a survey waits until there is one to choose.
 export function startTour(connected) {
   if ($('dialog[open]')) return;
   try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ }

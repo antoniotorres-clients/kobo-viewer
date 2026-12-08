@@ -2,8 +2,8 @@
 // print window saves it as PDF. Only clones are changed, and nothing is requested from any server or AI.
 import { $, $$, el } from './charts.js';
 
-const chosen = new Map(); // ticks by section, kept while the same project is open
-let source = null;        // { uid, title, mapImage }
+const chosen = new Map(); // ticks by section, kept while the same survey is open
+let source = null;        // { uid, title, mapImage }; title: the whole name, for the file
 
 /* ---------- what can go in the report ---------- */
 const shown = (id) => !$(id).hidden;
@@ -87,11 +87,11 @@ async function printReport(list) {
   const { uid, title } = source;
   const out = el('div', 'printout');
   const head = el('header');
-  head.append(el('h1', null, title), $('#heroMeta').cloneNode(true),
+  head.append($('#heroProject').cloneNode(true), el('h1', null, $('#heroTitle').textContent), $('#heroMeta').cloneNode(true),
     el('p', null, `${$('#heroNum').textContent} ${$('#heroLbl').textContent}, ${$('#heroSub').textContent}. Relatório de ${new Date().toLocaleDateString('pt-PT')}.`));
   out.append(head);
   for (const part of list) out.append(...await part.build());
-  if (source.uid !== uid) return; // another project was opened while the map was drawn
+  if (source.uid !== uid) return; // another survey was opened while the map was drawn
   tidy(out);
   document.body.append(out);
   document.body.classList.add('reporting');

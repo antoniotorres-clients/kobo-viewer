@@ -1,4 +1,4 @@
-// Page wiring: connect, list projects, sync into the local copy, render the analysis.
+// Page wiring: connect, list projects and surveys, sync into the local copy, render the analysis.
 // Interface text is European Portuguese (owner decision, 2026-12-05); code and comments stay English.
 import { RELAY_URL, KOBO_SERVER_LABEL } from './config.js';
 import { KoboClient, KoboError } from './kobo.js';
@@ -22,8 +22,8 @@ import { workbook } from './xlsx.js';
 import { enter, leave } from './gate.js';
 import { initTour, startTour, tourSeen } from './tour.js';
 import * as db from './store.js';
-import { classifyProjects, isFirstSync, knownStates, koboState, lastArrival } from './projects.js';
-import { initProjectList, showProjects, showListLoading, markOpen } from './project-list.js';
+import { classifySurveys, isFirstSync, knownStates, koboState, lastArrival, surveyTitle } from './projects.js';
+import { initProjectList, showSurveys, showListLoading, markOpen } from './project-list.js';
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
 
 const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project', known: 'kc.known' };
@@ -64,7 +64,7 @@ function showError(where, err) {
 }
 function setBusy(on) {
   state.busy = on;
-  // Syncing needs an account, and "this survey" needs an open project: until then the header stays clean.
+  // Syncing needs an account, and "this survey" needs an open one: until then the header stays clean.
   const connected = !!(getRelay() && getToken());
   $('#syncBtns').hidden = !connected;
   $('#syncText').hidden = !connected && !state.uid;
@@ -81,22 +81,32 @@ function showLoading(text, name = '', part = 0) {
   box.style.setProperty('--part', part);
 }
 
-/* ---------- connect and projects ---------- */
+/* ---------- connect and list ---------- */
 const getKnown = () => safe(() => JSON.parse(localStorage.getItem(KEYS.known) || '{}'), {}) || {};
 
-async function renderProjects() {
+async function renderList() {
   let local = [];
   try {
-    local = await db.localProjects();
+    local = await db.localSurveys();
     $('#connectBtn').textContent = local.length ? 'Ligar' : 'Ligar e sincronizar'; // see firstSync
-    const counts = await Promise.all(local.map(async (l) => (await db.getSyncs(l.uid)).at(-1)?.kobo ?? db.countRecords(l.uid))); // as in the open project
+    const counts = await Promise.all(local.map(async (l) => (await db.getSyncs(l.uid)).at(-1)?.kobo ?? db.countRecords(l.uid))); // as in the open survey
     local = local.map((l, i) => ({ ...l, count: counts[i] }));
   } catch (e) { toast(e.message); }
   const before = getKnown()[state.uid];
   if (state.remote) safe(() => localStorage.setItem(KEYS.known, JSON.stringify(knownStates(state.remote, local, getKnown()))));
-  if (state.form && getKnown()[state.uid] !== before) render(); // the open project was archived or deleted in Kobo
-  showProjects(classifyProjects(state.remote, local, getKnown()), { connected: !!state.remote, open: state.uid });
-  if (!state.form) $('#heroTitle').textContent = state.remote ? 'Escolhe um projeto' : 'Liga a tua conta do KoboToolbox';
+  if (state.form && getKnown()[state.uid] !== before) render(); // the open survey was archived or deleted in Kobo
+  surveys = classifySurveys(state.remote, local, getKnown());
+  showSurveys(surveys, { connected: !!state.remote, open: state.uid });
+  renderTitle();
+}
+
+// The project and the survey. The name in the list is the current one in Kobo; the copy may hold an older name.
+let surveys = { active: [], other: [] };
+const openTitle = () => [...surveys.active, ...surveys.other].find((s) => s.uid === state.uid) ?? surveyTitle(state.form.name);
+function renderTitle() {
+  const { project, title } = state.form ? openTitle() : { title: state.remote ? 'Escolhe um inquérito' : 'Liga a tua conta do KoboToolbox' };
+  $('#heroProject').textContent = project ? `Projeto ${project.name}` : state.form ? 'Inquérito' : 'Projetos e inquéritos';
+  $('#heroTitle').textContent = title;
 }
 
 const syncable = (a) => a.has_deployment === true || a.deployment_status === 'deployed' || a.deployment_status === 'archived';
@@ -115,7 +125,7 @@ async function connect(e) {
   showListLoading();
   if (e) {
     closeSettings();
-    showLoading('A ligar ao KoboToolbox…', 'A ler a lista de projetos');
+    showLoading('A ligar ao KoboToolbox…', 'A ler a lista de inquéritos');
     $('#loading').hidden = false;
   }
   let connected = false;
@@ -130,18 +140,18 @@ async function connect(e) {
     showError('#projectsError', err);
     if (e) openSettings('#token'); // the error shows under the form
   }
-  await renderProjects();
+  await renderList();
   if (e && connected) await firstSync();
   if (!queue.length) $('#loading').hidden = true;
 }
 
-// Connecting an account for the first time brings its answers too, and opens the project when there is only one.
+// Connecting an account for the first time brings its answers too, and opens the survey when there is only one.
 async function firstSync() {
-  const local = await db.localProjects().catch(() => null);
+  const local = await db.localSurveys().catch(() => null);
   if (!local || !state.remote || state.busy || !isFirstSync(state.remote.filter(syncable), local)) return;
   await syncAll();
   const active = (state.remote || []).filter((a) => koboState(a) === 'deployed');
-  if (active.length === 1 && !state.uid) await openProject(active[0].uid);
+  if (active.length === 1 && !state.uid) await openSurvey(active[0].uid);
 }
 
 function disconnect() {
@@ -153,38 +163,38 @@ function disconnect() {
   $('#connectError').hidden = true;
   $('#projectsError').hidden = true;
   setBusy(state.busy);
-  renderProjects();
+  renderList();
 }
 
 /* ---------- open, sync, render ---------- */
 const syncsOnOpen = () => isOn('autosync') && !!getToken() && getKnown()[state.uid] !== 'deleted';
 
 // Reads the local copy. `present` is what Kobo held at the last sync, read with the current form.
-async function loadProject(uid) {
+async function loadSurvey(uid) {
   const [versions, records, syncs] = await Promise.all([db.formVersions(uid), db.getRecords(uid), db.getSyncs(uid)]);
-  if (state.uid !== uid) return; // another project was opened meanwhile
+  if (state.uid !== uid) return; // another survey was opened meanwhile
   const present = records.filter((r) => !r.missingSince).map(latest);
   const read = versions.length ? readWithHistory(versions.map((v) => v.asset), present) : { form: null, subs: present, unknown: 0 };
   Object.assign(state, { records, syncs, names: formNames(versions.map((v) => v.asset)), form: read.form, present: read.subs, unknown: read.unknown });
 }
 
-async function openProject(uid, atStart = false) {
-  Object.assign(state, { uid, form: null, present: [], unknown: 0, records: [], syncs: [] }); // never one project's data under another's name
+async function openSurvey(uid, atStart = false) {
+  Object.assign(state, { uid, form: null, present: [], unknown: 0, records: [], syncs: [] }); // never one survey's data under another's name
   safe(() => localStorage.setItem(KEYS.project, uid));
   markOpen(uid);
   setBusy(state.busy);
   try {
-    await loadProject(uid);
+    await loadSurvey(uid);
   } catch (err) { toast(err.message); }
   render();
-  if (!state.form && queue.some((a) => a.uid === uid)) toast('A descarregar as respostas. O projeto abre a seguir.');
+  if (!state.form && queue.some((a) => a.uid === uid)) toast('A descarregar as respostas. O inquérito abre a seguir.');
   if (atStart) window.scrollTo(0, 0);
   else if (state.records.length) document.getElementById('overview').scrollIntoView();
   if (!state.records.length || syncsOnOpen()) await sync();
 }
 
-// Pulls one project into the local copy. Only adds and updates; never deletes.
-async function syncProject(kc, uid, label = '', onPull = () => {}) {
+// Pulls one survey into the local copy. Only adds and updates; never deletes.
+async function syncSurvey(kc, uid, label = '', onPull = () => {}) {
   const syncedAt = new Date().toISOString();
   setStatus(`${label}A ler o formulário…`);
   const asset = await kc.getAsset(uid);
@@ -194,7 +204,7 @@ async function syncProject(kc, uid, label = '', onPull = () => {}) {
     setStatus(`${label}A descarregar submissões… ${NF.format(got)} de ${NF.format(total)}`);
     onPull(total ? got / total : 1);
   });
-  // Keep the project list in step with what was just read, without another request.
+  // Keep the survey list in step with what was just read, without another request.
   const listed = state.remote?.find((a) => a.uid === uid);
   if (listed) Object.assign(listed, { deployment__submission_count: pulled.length, deployment__last_submission_time: lastArrival(pulled) });
   const existing = await db.getRecords(uid);
@@ -207,18 +217,18 @@ async function syncProject(kc, uid, label = '', onPull = () => {}) {
 
 async function reloadCurrent() {
   if (!state.uid) return;
-  await loadProject(state.uid);
+  await loadSurvey(state.uid);
 }
 
 async function sync() {
   if (!state.uid || state.busy) return;
-  const { uid } = state; // another project can be opened while this one syncs
+  const { uid } = state; // another survey can be opened while this one syncs
   setBusy(true);
   try {
-    const { counts } = await syncProject(client(), uid);
+    const { counts } = await syncSurvey(client(), uid);
     await reloadCurrent();
     render();
-    renderProjects();
+    renderList();
     toast(`Sincronizado: ${counts.new} novas, ${counts.edited} alteradas, ${counts.missing} deixaram de estar no KoboToolbox. Nada foi apagado.`);
   } catch (err) {
     setStatus('A sincronização falhou. A cópia local ficou como estava.');
@@ -227,9 +237,9 @@ async function sync() {
       known[uid] = 'deleted';
       if (state.remote) state.remote = state.remote.filter((a) => a.uid !== uid);
       safe(() => localStorage.setItem(KEYS.known, JSON.stringify(known)));
-      toast('Este projeto já não existe no KoboToolbox. A cópia local continua guardada e pode ser exportada.');
+      toast('Este inquérito já não existe no KoboToolbox. A cópia local continua guardada e pode ser exportada.');
       render();
-      renderProjects();
+      renderList();
     } else toast(err.message);
   } finally {
     setBusy(false);
@@ -237,7 +247,7 @@ async function sync() {
   if (state.uid !== uid && syncsOnOpen()) await sync();
 }
 
-// Still to sync in syncAll. A project opened meanwhile goes next, and shows as soon as it arrives.
+// Still to sync in syncAll. A survey opened meanwhile goes next, and shows as soon as it arrives.
 let queue = [];
 async function syncAll() {
   if (state.busy) return;
@@ -249,14 +259,14 @@ async function syncAll() {
   try {
     state.remote = await kc.listAssets();
     const targets = state.remote.filter(syncable);
-    if (!targets.length) { toast('Não há projetos publicados para sincronizar.'); return; }
+    if (!targets.length) { toast('Não há inquéritos publicados para sincronizar.'); return; }
     queue = targets;
     for (let i = 1; queue.length; i++) {
       const a = queue.find((t) => t.uid === state.uid) || queue[0];
       const tell = (part) => showLoading(`A sincronizar ${i} de ${targets.length}`, a.name, (i - 1 + part) / targets.length);
       tell(0);
       try {
-        const { counts } = await syncProject(kc, a.uid, `${i} de ${targets.length} · ${a.name}: `, tell);
+        const { counts } = await syncSurvey(kc, a.uid, `${i} de ${targets.length} · ${a.name}: `, tell);
         total.new += counts.new; total.edited += counts.edited; total.missing += counts.missing;
         done++;
         if (a.uid === state.uid && !state.form) { await reloadCurrent(); render(); }
@@ -268,8 +278,8 @@ async function syncAll() {
     await reloadCurrent();
     render();
     if (!state.uid) setStatus(`Tudo sincronizado ${fmtTime(new Date().toISOString())}`);
-    renderProjects();
-    const head = `${plural(done, 'projeto sincronizado', 'projetos sincronizados')}: ${total.new} novas, ${total.edited} alteradas, ${total.missing} deixaram de estar no KoboToolbox. Nada foi apagado.`;
+    renderList();
+    const head = `${plural(done, 'inquérito sincronizado', 'inquéritos sincronizados')}: ${total.new} novas, ${total.edited} alteradas, ${total.missing} deixaram de estar no KoboToolbox. Nada foi apagado.`;
     toast(failed.length ? `${head} Falharam: ${failed.join('; ')}` : head);
   } catch (err) {
     setStatus('A sincronização falhou. As cópias locais ficaram como estavam.');
@@ -295,17 +305,17 @@ function render() {
   const s = a.summary;
   state.people = s.perPerson.map((p) => p.who);
 
-  $('#heroTitle').textContent = state.form.name;
+  renderTitle();
   const meta = $('#heroMeta');
   meta.textContent = '';
   const kstate = getKnown()[state.uid];
   const stateNote = kstate === 'deleted' ? 'Apagado do KoboToolbox · só existe nesta cópia' : kstate === 'archived' ? 'Arquivado no KoboToolbox' : KOBO_SERVER_LABEL;
-  for (const t of [`Projeto ${state.uid}`, s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}` : 'Ainda sem submissões', stateNote]) meta.append(el('span', null, t));
+  for (const t of [`ID no KoboToolbox: ${state.uid}`, s.first ? `${fmtDay(s.first)} a ${fmtDay(s.last)}` : 'Ainda sem submissões', stateNote]) meta.append(el('span', null, t));
   // Headline: what Kobo held at the last sync. Submissions kept only here are a side note.
   const gone = kstate === 'deleted';
   $('#heroNum').textContent = NF.format(present.length);
   $('#heroLbl').textContent = `${present.length === 1 ? 'submissão' : 'submissões'} ${gone ? 'à data da última sincronização' : 'no KoboToolbox'}`;
-  $('#heroSub').textContent = gone ? `o projeto já não existe no KoboToolbox${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')}, fora da análise` : ''}`
+  $('#heroSub').textContent = gone ? `o inquérito já não existe no KoboToolbox${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')}, fora da análise` : ''}`
     : `à data da última sincronização${missing ? ` · mais ${plural(missing, 'guardada', 'guardadas')} só neste computador` : ''}`;
 
   const quality = checkQuality(present);
@@ -790,7 +800,7 @@ function crossTest(host, r) {
   if (t.method === 'shuffle') host.append(el('p', 'note', 'Há poucas respostas em algumas células para o qui-quadrado habitual. A página baralha as respostas e conta quantas vezes o acaso dá uma diferença igual ou maior.'));
 }
 
-/* ---------- map: opens by itself when the project has points; backgrounds never go beyond zoom 14 ---------- */
+/* ---------- map: opens by itself when the survey has points; backgrounds never go beyond zoom 14 ---------- */
 const mapState = { uid: null, view: null, data: null, opening: 0 };
 
 function closeMap() {
@@ -1001,7 +1011,7 @@ async function exportExcel() {
   const { bars, head, title, note } = dailyChart(analyse(present, form).summary);
   const sheets = dataSheets({ subs: present, form, names, alerts: alertList(quality), flagged: quality.flagged, daily: { title, note, head, rows: bars.map((b) => [b.full, b.n]) } });
   const file = await workbook(sheets);
-  if (state.uid !== uid) return; // another project was opened meanwhile
+  if (state.uid !== uid) return; // another survey was opened meanwhile
   download('graficos.xlsx', file, file.type);
   toast(`Excel descarregado: ${plural(present.length, 'submissão', 'submissões')} e ${plural(sheets[0].charts.length, 'gráfico', 'gráficos')}.`);
 }
@@ -1042,7 +1052,7 @@ const exporting = (run) => async () => {
 // The tour opens by itself only in a new browser: never seen, no token and no local copies.
 async function welcome() {
   if (tourSeen() || getToken()) return;
-  const local = await db.localProjects().catch(() => null);
+  const local = await db.localSurveys().catch(() => null);
   if (local?.length === 0 && !getToken()) startTour(false);
 }
 
@@ -1052,7 +1062,7 @@ function start() {
   initNav();
   initSettings({ presentationChanged: render });
   initInsights();
-  initProjectList(openProject);
+  initProjectList(openSurvey);
   $('#relay').value = getRelay();
   if (getToken()) $('#token').placeholder = 'Token guardado neste navegador';
   $('#remember').checked = !!safe(() => localStorage.getItem(KEYS.token));
@@ -1062,14 +1072,14 @@ function start() {
   $('#leaveBtn').addEventListener('click', leave);
   $('#pconnect').addEventListener('click', () => openSettings('#token'));
   initTour(() => openSettings('#token'));
-  $('#tourBtn').addEventListener('click', () => { closeSettings(); startTour(!!state.remote || !!(getToken() && state.form)); }); // offline, a saved token and an open project are enough
+  $('#tourBtn').addEventListener('click', () => { closeSettings(); startTour(!!state.remote || !!(getToken() && state.form)); }); // offline, a saved token and an open survey are enough
   $('#syncBtn').addEventListener('click', sync);
   $('#syncAllBtn').addEventListener('click', syncAll);
   for (const [id, run] of [['#exportCsv', exportCsv], ['#exportExcel', exportExcel], ['#exportBtn', exportCopy], ['#exportReview', exportReview], ['#exportMap', exportPoints], ['#mapExport', exportPoints]]) {
     $(id).addEventListener('click', exporting(run));
   }
   initReport();
-  $('#exportPdf').addEventListener('click', () => openReport({ uid: state.uid, title: state.form.name, mapImage: () => mapState.view.image() }));
+  $('#exportPdf').addEventListener('click', () => openReport({ uid: state.uid, title: openTitle().name, mapImage: () => mapState.view.image() }));
   $('#qsearch').addEventListener('input', searchQuestions);
   $('#qtoggle').addEventListener('click', toggleQuestions);
   $('#methodsBtn').addEventListener('click', () => $('#methods').showModal());
@@ -1081,10 +1091,10 @@ function start() {
   tableToggle($('#dailyTv'), $('#dailyTable'), () => tables.daily());
   setBusy(false);
   render();
-  renderProjects();
+  renderList();
   const last = safe(() => localStorage.getItem(KEYS.project));
   if (getRelay() && getToken()) connect();
-  if (last) openProject(last, true);
+  if (last) openSurvey(last, true);
   else welcome();
 }
 enter(start);
