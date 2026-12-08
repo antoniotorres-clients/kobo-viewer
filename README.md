@@ -44,6 +44,9 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
 - A short splash shows on every load while the page starts behind it. The login screen (`site/js/gate.js`)
   is part of it and asks for a shared user and password once per browser. It is a
   deterrent, not security: the code is public and the check runs in the browser.
+- "Ver demonstração" on the login screen opens the demo for visitors without an account (`site/js/demo.js`): the real
+  page with an invented study (`demo-data.js`), hand-written replies in the place of the AI (`demo-replies.js`) and a
+  guided visit. It keeps everything in memory and reaches only the map backgrounds. A reload leaves it.
 - API tokens and keys are pasted into the page by the user and stay in that browser. They are never
   committed. This repository is public and holds code only: no survey data, no secrets.
 

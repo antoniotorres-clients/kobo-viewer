@@ -6,6 +6,9 @@ const DB_NAME = 'kobo-companion';
 const DB_VERSION = 1;
 let dbPromise = null;
 
+// The demo keeps its invented data in memory (demo.js). Called before anything opens the real database.
+export function useDb(db) { dbPromise = Promise.resolve(db); }
+
 function req(r) {
   return new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
 }

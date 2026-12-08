@@ -52,16 +52,18 @@ function place() {
   return { x: gear ? lit.left + lit.width / 2 : Math.max(left, lit.left) + 32, y: under ? lit.top + lit.height : lit.top };
 }
 
-// The dot follows a curve and leaves a line behind, like a contour of the map being drawn.
 function fly(to) {
   tour.flight?.cancel();
   const from = tour.at;
   tour.at = to;
   moveDot(to);
-  if (still()) return;
+  if (!still()) tour.flight = drawFlight($('#tourDot'), $('#tourLine'), from, to);
+}
+
+// The dot follows a curve and leaves a line behind, like a contour of the map being drawn. Also used by demo.js.
+export function drawFlight(dot, line, from, to) {
   const bend = Math.min(140, Math.hypot(to.x - from.x, to.y - from.y) / 3);
   const third = (to.x - from.x) / 3;
-  const line = $('#tourLine');
   line.setAttribute('d', `M${from.x},${from.y}C${from.x + third},${from.y + bend} ${to.x - third},${to.y + bend} ${to.x},${to.y}`);
   const length = line.getTotalLength();
   const frames = Array.from({ length: 31 }, (_, i) => {
@@ -69,13 +71,14 @@ function fly(to) {
     return { transform: `translate(${p.x}px, ${p.y}px)` };
   });
   const timing = { duration: 950, easing: 'cubic-bezier(.5, 0, .2, 1)' };
-  tour.flight = $('#tourDot').animate(frames, timing);
+  const flight = dot.animate(frames, timing);
   line.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], timing);
   line.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 1700 });
-  $$('#tourDot path').forEach((ring, i) => ring.animate(
+  $$('path', dot).forEach((ring, i) => ring.animate(
     [{ transform: 'scale(.2)', opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { transform: 'scale(1)', opacity: 0 }],
     { duration: 1300, delay: 800 + i * 160, easing: 'ease-out' },
   ));
+  return flight;
 }
 
 // Two starting points: surveys ready to analyse (only the token is missing), or nothing yet.

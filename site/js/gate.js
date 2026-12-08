@@ -35,7 +35,12 @@ function clear(ms) {
 // Runs start(gone) once the visitor is in. The page starts behind the splash, so the splash delays nothing;
 // "gone" is for what must wait for it. The browser remembers the hash, so new credentials ask everyone again.
 export function enter(start) {
-  const open = (ms) => { document.body.classList.remove('locked'); start(clear(ms)); };
+  const open = (ms) => {
+    document.body.classList.remove('locked');
+    const gone = clear(ms);
+    start(gone);
+    return gone;
+  };
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch { /* storage blocked: asks on every visit */ }
   if (saved === LOGIN.hash) {
@@ -65,6 +70,25 @@ export function enter(start) {
     error.hidden = false;
     button.disabled = false;
     $('#gatePass').select();
+  });
+  // The demo, for who has no account. Once demo.js has isolated the page, the login stays off until a reload.
+  $('#gateDemo').addEventListener('click', async (e) => {
+    e.stopPropagation(); // a click on the splash closes it
+    const button = $('#gateBtn');
+    if (button.disabled) return;
+    button.disabled = true;
+    error.hidden = true;
+    let demo = null;
+    try {
+      demo = await import('./demo.js');
+      await demo.prepareDemo();
+    } catch {
+      error.textContent = 'Não foi possível abrir a demonstração. Recarrega a página e tenta de novo.';
+      error.hidden = false;
+      button.disabled = !!demo;
+      return;
+    }
+    demo.guide(open(demo.walk()));
   });
   $('#gate').classList.add('ask');
   $('#gateUser').focus();

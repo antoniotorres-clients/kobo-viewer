@@ -96,6 +96,10 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   per browser (`site/js/gate.js`), to be improved later. It is not security: the code is public and the
   check runs in the browser. Only a salted hash is committed (`LOGIN` in `site/js/config.js`). Real
   protection would be hosting behind Cloudflare Access; a new address starts without the local copies.
+- **Demo behind the login screen.** Owner decision of 2026-12-08: visitors without an account can open the real page with an
+  invented study and a guided visit that exists only there, with the owner's email as a discreet contact. "Sair" leaves the
+  token and the copies in the browser, so `isolate` in `site/js/demo.js` puts every storage in memory and blocks Kobo and the
+  AI providers before the page starts; only a reload undoes it. A new kind of storage or request must be covered there too.
 - **EU server.** Data stays in the EU (Ireland, Germany). Accounts cannot move between Kobo servers
   later.
 - **Kobo Community plan.** The researcher qualifies as a volunteer of a nonprofit association. Any use
