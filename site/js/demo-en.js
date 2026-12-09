@@ -13,7 +13,7 @@ export const DEMO_EN = {
   'Flora': 'Flora',
   'Fauna': 'Fauna',
   'A trazer os dados do campo…': 'Bringing in the field data…',
-  'Gostavas de o usar?': 'Would you like to use it?',
+  'Gostavas de experimentar?': 'Would you like to try it?',
   'Explorar': 'Explore',
   'um exemplo já escrito, sem IA': 'a ready-made example, without AI',
 

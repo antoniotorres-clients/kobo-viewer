@@ -14,7 +14,7 @@ import * as db from './store.js';
 import { drawFlight } from './tour.js';
 import { tx } from './i18n.js';
 
-const CONTACT = ['atorresferreira', 'gmail.com'].join('@'); // joined here, so that simple address collectors miss it
+const CONTACT = ['hello', 'antoniotorres.eu'].join('@'); // joined here, so that simple address collectors miss it
 const RELAY = 'https://demo.invalid'; // a name that can never exist
 const MAPS = ['https://tiles.openfreemap.org', 'https://tiles.maps.eox.at']; // the backgrounds of map.js
 const WALK = 3200; // ms, the dot along the transect of the splash
@@ -276,7 +276,7 @@ function build() {
   const named = (node, id) => Object.assign(node, { id });
   const words = el('div');
   words.setAttribute('aria-live', 'polite');
-  words.append(named(el('h2'), 'visitTitle'), named(el('p'), 'visitText'), contact(tx`Gostavas de o usar?`));
+  words.append(named(el('h2'), 'visitTitle'), named(el('p'), 'visitText'), contact(tx`Gostavas de experimentar?`));
   const foot = el('div', 'tourfoot');
   foot.append(named(el('span'), 'visitCount'), named(button('textbtn', tx`Saltar`, () => dialog.close()), 'visitSkip'),
     named(button('textbtn', tx`Anterior`, () => show(visit.step - 1)), 'visitBack'), named(button('btn primary', tx`Seguinte`, next), 'visitNext'));
