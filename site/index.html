@@ -168,7 +168,7 @@
 
   <section class="block needs-data" id="crosstabs" hidden>
     <div class="shead"><div><h2>Cruzamentos</h2><p>Compara as respostas a uma pergunta entre grupos, por exemplo a fonte de água por bairro.</p></div></div>
-    <div class="card">
+    <div class="card" id="crossMain">
       <div class="mapbar">
         <label>Comparar <select id="crossAnswer"></select></label>
         <label>Por <select id="crossGroup"></select></label>
@@ -179,6 +179,20 @@
         <div class="tv" id="crossTable"></div>
         <div class="crosstest" id="crossTest"></div>
         <p class="note">Uma associação não prova uma causa. O teste supõe uma amostra aleatória. Ao experimentar muitos cruzamentos, cerca de 1 em cada 20 parece significativo só por acaso.</p>
+      </div>
+    </div>
+    <div class="card groupcross" id="groupCross" hidden>
+      <h3>Dentro de um grupo</h3>
+      <p class="muted">Duas perguntas feitas a cada registo de um grupo, como cada pessoa de um agregado ou cada peão contado.</p>
+      <div class="mapbar">
+        <label>Comparar <select id="groupCrossAnswer"></select></label>
+        <label>Por <select id="groupCrossGroup"></select></label>
+      </div>
+      <p class="muted" id="groupCrossHint"></p>
+      <div id="groupCrossResult" hidden>
+        <p class="note" id="groupCrossBase" role="status"></p>
+        <div class="tv" id="groupCrossTable"></div>
+        <p class="note">Sem teste estatístico: os registos da mesma submissão não são independentes (as pessoas de uma casa, os peões de uma sessão). O quadro serve só como descrição.</p>
       </div>
     </div>
   </section>

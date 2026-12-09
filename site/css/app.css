@@ -353,6 +353,8 @@ dl.stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-n
 .crosstest dt { color: var(--ink-2); }
 .crosstest dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .crosstest .note { margin-top: 12px; }
+.groupcross { margin-top: 18px; }
+.groupcross > h3 { margin: 0 0 4px; font-size: 18px; }
 
 /* AI analysis */
 .aipart { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }

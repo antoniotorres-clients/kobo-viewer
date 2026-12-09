@@ -9,7 +9,7 @@ import { analyse, analyseRepeats, dayOf, figure, percent as pct, words, DATES, N
 import { bySection, keyFindings, FINDINGS } from './findings.js';
 import { mapPoints, colourQuestions, colourPoints, pointsGeoJSON } from './geo.js';
 import { qualityChecks, LIMITS } from './quality.js';
-import { crossQuestions, crosstab, placeQuestion, CROSS } from './crosstab.js';
+import { crossQuestions, crosstab, placeQuestion, repeatCrossQuestions, repeatCrosstab, CROSS } from './crosstab.js';
 import { createMap } from './map.js';
 import { forgetKeys, initInsights, renderInsights } from './insights.js';
 import { groupShare, ofBase, part, share } from './report.js';
@@ -891,7 +891,10 @@ const NF2 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFra
 
 function renderCross(present) {
   const { answers, groups } = crossQuestions(present, state.form);
-  showSection('crosstabs', answers.length > 0 && groups.length > 1);
+  const main = answers.length > 0 && groups.length > 1;
+  $('#crossMain').hidden = !main;
+  renderGroupCross(present);
+  showSection('crosstabs', main || groupCross.list.length > 0);
   for (const [id, list] of [['#crossAnswer', answers], ['#crossGroup', groups]]) {
     const select = $(id);
     const before = cross.uid === state.uid ? select.value : '';
@@ -920,6 +923,53 @@ function drawCross() {
     (r.excluded ? tx` · ${NF.format(r.excluded)} de fora, porque uma delas não foi feita ou ficou sem resposta` : '') + tx` · percentagens por linha`;
   crossTable($('#crossTable'), r, group.label);
   crossTest($('#crossTest'), r);
+}
+
+/* ---------- crosstabs inside one repeat group: a table only, never a test ---------- */
+const groupCross = { uid: null, subs: [], list: [] };
+
+function renderGroupCross(present) {
+  groupCross.list = repeatCrossQuestions(present, state.form);
+  $('#groupCross').hidden = !groupCross.list.length;
+  for (const id of ['#groupCrossAnswer', '#groupCrossGroup']) {
+    const select = $(id);
+    const before = groupCross.uid === state.uid ? select.value : '';
+    select.textContent = '';
+    const empty = el('option', null, tx`Escolher pergunta`);
+    empty.value = '';
+    select.append(empty);
+    for (const { repeat, questions } of groupCross.list) {
+      // With more than one group, the questions go under the name of their group.
+      const host = groupCross.list.length > 1 ? el('optgroup') : select;
+      if (host !== select) { host.label = repeat.label; select.append(host); }
+      for (const q of questions) {
+        const o = el('option', null, q.label);
+        o.value = q.path;
+        host.append(o);
+      }
+    }
+    select.value = groupCross.list.some((g) => g.questions.some((q) => q.path === before)) ? before : '';
+  }
+  groupCross.uid = state.uid;
+  groupCross.subs = present;
+  drawGroupCross();
+}
+
+function drawGroupCross() {
+  const find = (path) => groupCross.list.find((g) => g.questions.some((q) => q.path === path));
+  const [answer, group] = ['#groupCrossAnswer', '#groupCrossGroup'].map((id) => $(id).value);
+  const [inAnswer, inGroup] = [find(answer), find(group)];
+  const ready = inAnswer && inGroup && inAnswer === inGroup && answer !== group;
+  $('#groupCrossResult').hidden = !ready;
+  $('#groupCrossHint').hidden = !!ready;
+  $('#groupCrossHint').textContent = inAnswer && inGroup && inAnswer !== inGroup ? tx`Escolhe duas perguntas do mesmo grupo.`
+    : answer && answer === group ? tx`Escolhe duas perguntas diferentes.` : tx`Escolhe as duas perguntas a cruzar.`;
+  if (!ready) return;
+  const [a, g] = [answer, group].map((path) => inAnswer.questions.find((q) => q.path === path));
+  const r = repeatCrosstab(groupCross.subs, inAnswer.repeat, g, a, state.form.choices);
+  $('#groupCrossBase').textContent = tx`${plural(r.n, tx`registo`, tx`registos`)} de ${plural(r.submissions, tx`submissão`, tx`submissões`)} com resposta às duas perguntas` +
+    (r.excluded ? tx` · ${NF.format(r.excluded)} de fora, sem resposta a uma delas` : '') + tx` · percentagens por linha`;
+  crossTable($('#groupCrossTable'), r, g.label);
 }
 
 function crossTable(host, r, corner) {
@@ -1275,6 +1325,7 @@ function start(splashGone) {
   // The dialogs have no padding of their own, so a click that lands on one is a click outside the sheet.
   for (const id of ['#methods', '#settings', '#sent', '#print']) $(id).addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   for (const id of ['#crossAnswer', '#crossGroup']) $(id).addEventListener('change', drawCross);
+  for (const id of ['#groupCrossAnswer', '#groupCrossGroup']) $(id).addEventListener('change', drawGroupCross);
   $('#mapColour').addEventListener('change', () => mapState.view?.setPoints(colouredPoints()));
   $('#mapBase').addEventListener('change', () => mapState.view?.setBase($('#mapBase').value));
   tableToggle($('#dailyTv'), $('#dailyTable'), () => tables.daily());
