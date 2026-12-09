@@ -180,6 +180,8 @@ details.more { margin-top: 18px; border-top: 1px solid var(--line); padding-top:
 details.more summary { cursor: pointer; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); min-height: 32px; display: flex; align-items: center; gap: 6px; }
 details.more summary::marker { color: var(--taupe); }
 details.more .help { margin: 6px 0 10px; }
+.help.steps { padding-left: 20px; }
+.help.steps li { margin-bottom: 4px; }
 .qhead { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 10px; }
 
 /* KPI tiles */

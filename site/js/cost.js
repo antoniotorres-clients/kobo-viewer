@@ -2,7 +2,13 @@
 // An estimate: the tokens the provider reports, at its list prices. The real bill is in the provider's account.
 import { LOCALE, tx } from './i18n.js';
 
-// USD per million tokens, standard tier, from the providers' pricing pages on 2026-12-08. Besides the two
+// The day PRICES were last checked on the providers' pricing pages; the settings show it next to the examples.
+export const CHECKED = '2026-12-09';
+// Costs are kept in dollars, as the providers bill them, and shown in euros at this fixed rate: the ECB reference
+// rate of 2026-12-08, in dollars per euro. Update it with PRICES.
+const USD_PER_EUR = 1.0846;
+
+// USD per million tokens, standard tier, from the providers' pricing pages on CHECKED. Besides the two
 // models the page asks for, the Claude model that may answer after a refusal (see `fallbacks` in ai.js).
 const claude = (input, output, read) => ({ input, output, read, write: input * 1.25 });
 const PRICES = {
@@ -27,6 +33,23 @@ export function costOf(attempts, asked) {
   return usd;
 }
 
+/* ---------- what an analysis costs, by fixed examples (settings, "Quanto custa") ---------- */
+// Typical sizes in tokens, a guess: the requests of the demo study are 1 000 to 3 000 tokens, real surveys are larger,
+// and the reply is the longer part. The prices are those of PRICES, so the examples follow any change there.
+const EXAMPLES = [
+  { text: () => tx`Análise geral de um inquérito pequeno (30 perguntas)`, input: 10000, output: 4000 },
+  { text: () => tx`Análise geral de um inquérito grande (150 perguntas, 500 respostas)`, input: 40000, output: 8000 },
+  { text: () => tx`Temas de uma pergunta aberta com 300 respostas`, input: 15000, output: 3000 },
+];
+export const BUDGET = 5; // euros, about the smallest purchase of Anthropic credits (5 dollars)
+
+// [{ text, usd }] for the model asked for, and how many of the dearest example BUDGET pays for, in tens past 20.
+export function costExamples(model) {
+  const examples = EXAMPLES.map(({ text, input, output }) => ({ text: text(), usd: costOf([{ model, input, read: 0, write: 0, output }], model) }));
+  const most = Math.floor((BUDGET * USD_PER_EUR) / Math.max(...examples.map((e) => e.usd)));
+  return { examples, analyses: most > 20 ? Math.floor(most / 10) * 10 : most };
+}
+
 /* ---------- totals, as kept in the browser: { since, projects: { uid: usd } } ---------- */
 export function addCost(spent, uid, usd, now) {
   const projects = { ...spent?.projects };
@@ -35,5 +58,9 @@ export function addCost(spent, uid, usd, now) {
 }
 export const totalCost = (spent) => Object.values(spent?.projects ?? {}).reduce((a, b) => a + b, 0);
 
-const USD = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const showCost = (usd) => (usd > 0 && usd < 0.01 ? tx`menos de 0,01 $` : tx`${USD.format(usd)} $`);
+const EUR = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const showCost = (usd) => {
+  const eur = usd / USD_PER_EUR;
+  return eur > 0 && eur < 0.01 ? tx`menos de 0,01 €` : tx`${EUR.format(eur)} €`;
+};
+export const showEuros = (eur) => showCost(eur * USD_PER_EUR);

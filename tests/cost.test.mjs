@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PROVIDERS } from '../site/js/ai.js';
-import { addCost, costOf, showCost, totalCost } from '../site/js/cost.js';
+import { addCost, costExamples, costOf, showCost, totalCost } from '../site/js/cost.js';
 
 const sse = (...events) => events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
 const attempt = (model, input, output, read = 0, write = 0) => ({ model, input, read, write, output });
@@ -45,5 +45,13 @@ test('totals add up by project and keep the first date', () => {
   assert.deepEqual(spent, { since: '2026-12-07', projects: { a: 1, b: 0.25 } });
   assert.equal(totalCost(spent), 1.25);
   assert.equal(totalCost(null), 0);
-  assert.deepEqual([0, 0.004, 1.256].map(showCost), ['0,00 $', 'menos de 0,01 $', '1,26 $']);
+  // Kept in dollars, shown in euros at the fixed rate (1.0846 dollars per euro).
+  assert.deepEqual([0, 0.01, 1.3638].map(showCost), ['0,00 €', 'menos de 0,01 €', '1,26 €']);
+});
+
+test('the examples in the settings come from the prices, for every provider', () => {
+  const { examples, analyses } = costExamples('claude-sonnet-5-5');
+  assert.deepEqual(examples.map((e) => showCost(e.usd)), ['0,06 €', '0,15 €', '0,06 €']);
+  assert.equal(analyses, 30);
+  for (const p of Object.values(PROVIDERS)) assert.ok(costExamples(p.model).examples.every((e) => e.usd > 0 && e.text), `${p.model} has no example`);
 });
