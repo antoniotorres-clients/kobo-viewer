@@ -169,9 +169,12 @@ const choose = (select, value) => () => {
   $(select).dispatchEvent(new Event('change'));
 };
 // at: what is lit. view: the tab it is in. before: what to set up on the page. act: something to try before going on.
+// The first stop has no at: it tells the story behind the study, over the whole page dimmed.
 const STOPS = [
+  { view: 'project', title: tx`O contexto: uma barragem e o seu estudo de impacte`,
+    text: tx`Está prevista uma pequena barragem no Vale da Lontra, com seis aldeias na sua área de influência. O Estudo de Impacte Ambiental e Social tem de caracterizar a situação de referência, ou seja, o vale antes da obra: população, usos da água e do solo, fauna e flora. Parte desses dados vem de inquéritos de campo, recolhidos com o KoboToolbox. A recolha terminou. Segue-se a análise.` },
   { view: 'project', at: '#projectView', title: tx`Um estudo inteiro, numa página`,
-    text: tx`Imagina uma barragem num vale com seis aldeias. As equipas recolhem respostas no telemóvel, mesmo sem rede, com o KoboToolbox. Aqui, tudo se junta: entrevistas, sessões de grupo e registos de natureza.` },
+    text: tx`Três instrumentos de recolha: inquérito aos agregados familiares, sessões de grupo e registos de fauna e flora. As equipas preencheram-nos no telemóvel, mesmo sem rede. Aqui, os resultados juntam-se numa só página.` },
   { view: 'survey', at: '#surveyView .findings', title: tx`As conclusões aparecem sozinhas`,
     text: tx`Sem fórmulas nem configuração. A página lê o formulário, faz as contas e destaca o que sobressai. Cada resultado mostra quantas respostas tem por trás.` },
   { view: 'survey', at: '#crosstabs .card', title: tx`Diferença real ou acaso?`, before: () => { choose('#crossAnswer', SHORTAGE)(); choose('#crossGroup', VILLAGE)(); },
@@ -196,10 +199,16 @@ async function until(ready, ms = 8000) {
 // The card is a strip at the bottom, like a subtitle, and the rest of the window shows the page.
 function place(scroll) {
   const stop = STOPS[visit.step];
+  const card = $('#visitCard').getBoundingClientRect();
+  if (!stop.at) {
+    if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
+    const rest = { x: card.left + 34, y: card.top - GAP };
+    Object.assign($('#visit .lit').style, { left: `${rest.x}px`, top: `${rest.y}px`, width: '0px', height: '0px' });
+    return rest;
+  }
   const target = $(visit.acted && stop.act ? stop.act.shows : stop.at) ?? $(stop.at);
   if (scroll) window.scrollTo({ top: target.getBoundingClientRect().top + scrollY - $('.menu').offsetHeight - 14, behavior: 'instant' });
   const r = target.getBoundingClientRect();
-  const card = $('#visitCard').getBoundingClientRect();
   const menu = Math.max(0, $('.menu').getBoundingClientRect().bottom);
   const top = Math.min(Math.max(r.top, menu), card.top - GAP - 20);
   const bottom = Math.max(top + 20, Math.min(r.bottom, card.top - GAP));

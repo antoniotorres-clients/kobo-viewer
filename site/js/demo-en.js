@@ -18,8 +18,10 @@ export const DEMO_EN = {
   'um exemplo já escrito, sem IA': 'a ready-made example, without AI',
 
   /* ---------- visit ---------- */
+  'O contexto: uma barragem e o seu estudo de impacte': 'The context: a dam and its impact assessment',
+  'Está prevista uma pequena barragem no Vale da Lontra, com seis aldeias na sua área de influência. O Estudo de Impacte Ambiental e Social tem de caracterizar a situação de referência, ou seja, o vale antes da obra: população, usos da água e do solo, fauna e flora. Parte desses dados vem de inquéritos de campo, recolhidos com o KoboToolbox. A recolha terminou. Segue-se a análise.': 'A small dam is planned in Vale da Lontra, with six villages in its area of influence. The Environmental and Social Impact Assessment must describe the baseline, that is, the valley before the works: population, water and land use, fauna and flora. Part of that data comes from field surveys, collected with KoboToolbox. Fieldwork is over. Now comes the analysis.',
   'Um estudo inteiro, numa página': 'A whole study, on one page',
-  'Imagina uma barragem num vale com seis aldeias. As equipas recolhem respostas no telemóvel, mesmo sem rede, com o KoboToolbox. Aqui, tudo se junta: entrevistas, sessões de grupo e registos de natureza.': 'Imagine a dam in a valley with six villages. The teams collect answers on their phones, even offline, with KoboToolbox. Here, it all comes together: interviews, group sessions and nature records.',
+  'Três instrumentos de recolha: inquérito aos agregados familiares, sessões de grupo e registos de fauna e flora. As equipas preencheram-nos no telemóvel, mesmo sem rede. Aqui, os resultados juntam-se numa só página.': 'Three data collection tools: a household survey, group sessions and fauna and flora records. The teams filled them in on their phones, even offline. Here, the results come together on one page.',
   'As conclusões aparecem sozinhas': 'The findings appear by themselves',
   'Sem fórmulas nem configuração. A página lê o formulário, faz as contas e destaca o que sobressai. Cada resultado mostra quantas respostas tem por trás.': 'No formulas, no set-up. The page reads the form, does the sums and highlights what stands out. Each result shows how many answers are behind it.',
   'Diferença real ou acaso?': 'Real difference or chance?',
