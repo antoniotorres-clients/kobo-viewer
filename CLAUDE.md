@@ -130,8 +130,10 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
 - **Sonnet-tier models.** Owner decision of 2026-12-08: every analysis runs on Claude Sonnet 5.5 or on GPT-6.2 Sol, its
   equivalent by price and purpose.
 - **AI cost is an estimate.** The page multiplies the tokens each reply reports by the list prices in
-  `site/js/cost.js` (checked on 2026-12-08; update them when a model or price changes). The real balance
-  needs an admin key, which the page never asks for.
+  `site/js/cost.js` (checked on 2026-12-09; update them when a model or price changes). Costs are kept in
+  dollars and shown in euros at a fixed ECB rate in the same file, updated with the prices (owner decision of
+  2026-12-09). The settings show fixed examples of what an analysis costs, computed from those prices. The real
+  balance needs an admin key, which the page never asks for.
 
 ## Hard rules
 

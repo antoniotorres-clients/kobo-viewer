@@ -309,11 +309,33 @@
         <label class="check"><input id="aiRemember" type="checkbox"> Lembrar a chave neste computador</label>
         <button class="btn primary" type="submit">Guardar chave</button>
       </form>
+      <!-- insights.js shows the steps of the provider chosen above. -->
+      <details class="more" id="aiHow">
+        <summary>Como criar a chave</summary>
+        <ol class="help steps" data-provider="openai">
+          <li>Cria uma conta na <a href="https://platform.openai.com/" target="_blank" rel="noopener noreferrer">plataforma da OpenAI</a>. A assinatura do ChatGPT não serve: a API paga-se à parte.</li>
+          <li>Em <a href="https://platform.openai.com/account/billing/overview" target="_blank" rel="noopener noreferrer">Billing</a>, carrega saldo, por exemplo 5 $ (uns 4,60 €).</li>
+          <li>Em <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">API keys</a>, carrega em «Create new secret key» e copia a chave. Só a vês uma vez.</li>
+          <li>Aqui, escolhe OpenAI em Fornecedor, cola a chave e carrega em «Guardar chave».</li>
+        </ol>
+        <ol class="help steps" data-provider="anthropic">
+          <li>Cria uma conta na <a href="https://platform.claude.com/" target="_blank" rel="noopener noreferrer">consola da Anthropic</a>. A assinatura do Claude não serve: a API paga-se à parte.</li>
+          <li>Em <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener noreferrer">Billing</a>, compra créditos. O mínimo é 5 $ (uns 4,60 €).</li>
+          <li>Em <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">API keys</a>, carrega em «Create key» e copia a chave. Só a vês uma vez.</li>
+          <li>Aqui, escolhe Anthropic em Fornecedor, cola a chave e carrega em «Guardar chave».</li>
+        </ol>
+      </details>
       <div class="facts costs">
         <div><b id="costProject"></b><span>Gasto neste inquérito</span></div>
         <div><b id="costTotal"></b><span>Gasto total</span></div>
       </div>
       <p class="help" id="costNote"></p>
+      <details class="more" id="aiPrices">
+        <summary>Quanto custa</summary>
+        <p class="help" id="costIntro"></p>
+        <ul class="help steps" id="costExamples"></ul>
+        <p class="help" id="costBudget"></p>
+      </details>
     </section>
 
     <section class="set">

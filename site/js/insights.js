@@ -2,7 +2,7 @@
 // Nothing is sent until one of the two analysis buttons is pressed.
 import { $, el, NF, toast } from './charts.js';
 import { ask, describeRequest, PROVIDERS } from './ai.js';
-import { addCost, costOf, showCost, totalCost } from './cost.js';
+import { addCost, BUDGET, CHECKED, costExamples, costOf, showCost, showEuros, totalCost } from './cost.js';
 import { closeSettings, openSettings } from './settings.js';
 import { fingerprint, projectContext, readReport, reportStep, REPORT_CRITERIA, REPORT_SCHEMA, REPORT_TASK, surveyData } from './report.js';
 import { nextShown, sentLink, showNext } from './sent.js';
@@ -33,6 +33,17 @@ function showKey() {
   $('#aiKey').placeholder = getKey(name) ? tx`Chave guardada neste navegador` : '';
   $('#aiRemember').checked = !!safe(() => localStorage.getItem(keyName(name)));
   $('#aiUsing').textContent = tx`Fornecedor: ${PROVIDERS[name].label}`;
+  for (const steps of document.querySelectorAll('#aiHow [data-provider]')) steps.hidden = steps.dataset.provider !== name;
+  showPrices(name);
+}
+
+// "Quanto custa": fixed examples at the prices of the chosen provider's model (the same for both today).
+function showPrices(name) {
+  const { examples, analyses } = costExamples(PROVIDERS[name].model);
+  const day = new Date(`${CHECKED}T12:00:00`).toLocaleDateString(LOCALE);
+  $('#costIntro').textContent = tx`Por análise, mais ou menos, aos preços de ${day}:`;
+  $('#costExamples').replaceChildren(...examples.map(({ text, usd }) => el('li', null, tx`${text}: cerca de ${showCost(usd)}`)));
+  $('#costBudget').textContent = tx`Com ${showEuros(BUDGET)} fazes cerca de ${NF.format(analyses)} análises de um inquérito grande.`;
 }
 
 // Keeps the key typed in the settings, or the one already there, as "Lembrar" says. Returns whether there is one.
@@ -60,7 +71,7 @@ function showSpent() {
   $('#costProject').textContent = view.uid ? showCost(spent?.projects?.[view.uid] ?? 0) : '–';
   $('#costTotal').textContent = showCost(totalCost(spent));
   const from = spent ? tx`desde ${new Date(spent.since).toLocaleDateString(LOCALE)}` : tx`a contar da próxima análise`;
-  $('#costNote').textContent = tx`Estimativa em dólares, ${from}, neste navegador. O valor certo está na tua conta do fornecedor.`;
+  $('#costNote').textContent = tx`Estimativa em euros, ${from}, neste navegador. O valor certo está na tua conta do fornecedor.`;
 }
 
 const duration = (ms) => {
