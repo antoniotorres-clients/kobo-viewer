@@ -27,9 +27,11 @@ import { drawProject, initProjectView, setView, showView } from './project-view.
 import { initProjectList, showSurveys, showListLoading, markOpen, readySearch } from './project-list.js';
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
 import { LOCALE, translatePage, tx } from './i18n.js';
+import { isCountForm, projectKind } from './kind.js';
+import { countHero, countScope, drawCounts } from './count-view.js';
 
 const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project', known: 'kc.known' };
-const state = { uid: null, form: null, present: [], unknown: 0, records: [], syncs: [], names: new Set(), remote: null, people: [], busy: false };
+const state = { uid: null, form: null, present: [], unknown: 0, records: [], syncs: [], names: new Set(), remote: null, people: [], busy: false, kind: 'survey' };
 
 /* ---------- settings: token stays in this browser only ---------- */
 function safe(fn, fallback = null) { try { return fn(); } catch { return fallback; } }
@@ -101,6 +103,7 @@ async function renderList() {
   showSurveys(surveys, { connected: !!state.remote, open: state.uid });
   renderScope();
   renderProject();
+  await updateKind();
 }
 
 // The project and the survey. The name in the list is the current one in Kobo; the copy may hold an older name.
@@ -114,12 +117,20 @@ function renderScope() {
   const { project, title } = open ?? {};
   const members = projectSurveys(project?.key);
   if (open && !members.some((s) => s.uid === state.uid)) members.push({ uid: state.uid, title }); // without a project, a draft or deleted
-  const view = showView({ project: project?.name, surveys: members, open: open ? state.uid : null });
+  const counting = state.kind === 'count' && !!state.form;
+  const view = showView({ project: project?.name, surveys: counting ? [] : members, open: open ? state.uid : null });
   const inProject = view === 'project';
   markOpen(state.uid, project?.key);
   showPending();
   $('#syncBtn').textContent = inProject ? tx`Sincronizar Projeto` : tx`Sincronizar Inquérito`;
   $('#syncBtn').title = inProject ? tx`Sincroniza todos os inquéritos deste projeto` : tx`Sincroniza o inquérito aberto`;
+  if (counting && view !== 'list') {
+    countScope();
+    $('#syncBtn').textContent = tx`Sincronizar Projeto`;
+    $('#syncBtn').title = tx`Sincroniza todos os inquéritos deste projeto`;
+    hero(...countHero(project));
+    return;
+  }
   if (inProject) projectHero(project);
   else if (view === 'list') listHero();
   else if (state.form) surveyHero(project, title);
@@ -210,6 +221,7 @@ async function renderProject() {
   const turn = ++drawing;
   const { project } = state.form ? openTitle() : {};
   if (!project) return;
+  if (state.kind === 'count') return renderCounts(turn, project);
   if (drawn !== project.key) { $('#projectView').replaceChildren(el('p', 'muted', tx`A juntar os inquéritos do projeto…`)); $('#projectNote').textContent = ''; drawn = project.key; }
   try {
     const members = projectSurveys();
@@ -227,6 +239,40 @@ async function renderProject() {
     renderScope();
   } catch (err) {
     if (turn === drawing) $('#projectView').replaceChildren(el('p', 'pwarn', tx`Não foi possível mostrar a visão geral do projeto. ${err.message}`));
+  }
+}
+
+/* ---------- count projects (Field Counter): one screen, see count-view.js ---------- */
+// The kind of the open survey's project (kind.js). A survey whose form is not a count form decides at once, without
+// reading anything else; a count form needs every survey of its project, so the kind stays survey until they are known.
+async function kindOfOpen() {
+  if (!state.form || !isCountForm(state.form)) return 'survey';
+  const listed = listedSurvey();
+  if (!listed?.project) return 'survey';
+  const { uid, form } = state;
+  const forms = await Promise.all(projectSurveys(listed.project.key).map(async (s) => (s.uid === uid ? form : (await readSurvey(s.uid)).form)));
+  return projectKind(forms);
+}
+
+// After the list of surveys changes: the open project can become a count project, or stop being one.
+async function updateKind() {
+  if (!state.form) return;
+  const { uid } = state;
+  const kind = await kindOfOpen();
+  if (state.uid !== uid || kind === state.kind) return;
+  state.kind = kind;
+  render();
+}
+
+// The project's count surveys, added up, in the place of the project overview.
+async function renderCounts(turn, project) {
+  try {
+    const read = await Promise.all(projectSurveys().map(async (s) => (s.uid === state.uid ? { ...s, form: state.form, subs: state.present } : { ...s, ...(await readSurvey(s.uid)) })));
+    if (turn !== drawing || state.kind !== 'count') return;
+    drawCounts({ key: project.key, name: project.name, surveys: read.filter((s) => s.form).map(({ uid, title, form, subs }) => ({ uid, title, form, subs })) });
+    renderScope();
+  } catch (err) {
+    if (turn === drawing) $('#countOverviewBody').replaceChildren(el('p', 'pwarn', tx`Não foi possível mostrar a contagem. ${err.message}`));
   }
 }
 
@@ -348,11 +394,13 @@ async function loadSurvey(uid) {
   const { versions, records, syncs, form, subs, unknown } = await readSurvey(uid);
   if (state.uid !== uid) return; // another survey was opened meanwhile
   Object.assign(state, { records, syncs, names: formNames(versions.map((v) => v.asset)), form, present: subs, unknown });
+  const kind = await kindOfOpen();
+  if (state.uid === uid) state.kind = kind;
 }
 
 async function openSurvey(uid, atStart = false) {
   const place = readingPlace(); // changing survey keeps the section: from one map to the other
-  Object.assign(state, { uid, form: null, present: [], unknown: 0, records: [], syncs: [] }); // never one survey's data under another's name
+  Object.assign(state, { uid, form: null, present: [], unknown: 0, records: [], syncs: [], kind: 'survey' }); // never one survey's data under another's name
   safe(() => localStorage.setItem(KEYS.project, uid));
   setBusy(state.busy);
   try {
@@ -488,6 +536,8 @@ async function syncAll() {
 
 function render() {
   const has = !!(state.uid && state.form);
+  document.body.dataset.kind = has ? state.kind : 'survey';
+  $$('.count-data').forEach((s) => { s.hidden = !has || state.kind !== 'count'; });
   $$('.needs-data').forEach((s) => { s.hidden = !has; });
   $$('nav.areas a.needs-data').forEach((a) => { a.hidden = !has; });
   const last = state.syncs[state.syncs.length - 1];
@@ -499,6 +549,14 @@ function render() {
   const a = analyse(present, state.form);
   const s = a.summary;
   state.people = s.perPerson.map((p) => p.who);
+  if (state.kind === 'count') { // a Field Counter project: its own screen, then the sections both kinds share
+    renderScope();
+    renderProject();
+    closeMap();
+    renderQuality(present, checkQuality(present));
+    renderCopy(missing);
+    return;
+  }
 
   renderScope();
   renderProject();
@@ -1310,7 +1368,7 @@ function start(splashGone) {
   $('#pconnect').addEventListener('click', () => openSettings('#token'));
   initTour(() => openSettings('#token'));
   $('#tourBtn').addEventListener('click', () => { closeSettings(); startTour(!!state.remote || !!(getToken() && state.form)); }); // offline, a saved token and an open survey are enough
-  $('#syncBtn').addEventListener('click', () => (document.body.dataset.view === 'project' ? refreshProject(true) : sync()));
+  $('#syncBtn').addEventListener('click', () => (['project', 'count'].includes(document.body.dataset.view) ? refreshProject(true) : sync()));
   $('#syncAllBtn').addEventListener('click', syncAll);
   for (const [id, run] of [['#exportCsv', exportCsv], ['#exportExcel', exportExcel], ['#exportBtn', exportCopy], ['#exportReview', exportReview], ['#exportMap', exportPoints], ['#mapExport', exportPoints]]) {
     $(id).addEventListener('click', exporting(run));
