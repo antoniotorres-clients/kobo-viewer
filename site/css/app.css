@@ -654,3 +654,14 @@ footer .democontact { grid-column: 1 / -1; }
   .printout .report .lead, .printout .report h5 { font-size: 14px; }
   .printout .timeline { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* Count projects (Field Counter, count-view.js): body[data-kind="count"] shows the count sections in the place of the
+   survey ones. Without it the count sections never show, so the survey pages stay as they were. */
+body:not([data-kind="count"]) .count-data { display: none !important; }
+body[data-kind="count"] :is(#overview, #collection, #questions, #members, #crosstabs, #map, #ai),
+body[data-kind="count"] nav.areas a.needs-data:is([href="#overview"], [href="#collection"], [href="#questions"], [href="#members"], [href="#crosstabs"], [href="#map"], [href="#ai"]) { display: none !important; }
+#countPdf { margin-left: auto; }
+.cstack { display: grid; gap: 20px; }
+.cstack > .findings, .cstack .pair { margin: 0; }
+.cstack .ptable.sessions table { font-size: 13.5px; }
+.cstack .ptable.sessions td:last-child { text-align: left; color: var(--ink-2); }

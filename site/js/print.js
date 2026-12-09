@@ -15,6 +15,7 @@ const clone = (selector) => [$(selector).cloneNode(true)];
 // The project view prints only the project, under its own title.
 // off: not ticked at first. The map shows where the houses are, and a PDF tends to be passed on.
 function parts() {
+  if (document.body.dataset.kind === 'count') return countParts();
   const themes = $$('#qgroups > .qgroup').map((group, i) => ({ key: `theme ${i} ${group.querySelector('b').textContent}`, label: group.querySelector('b').textContent,
     note: `${group.querySelectorAll('.qgrid > .card').length}`, build: () => [themeCopy(group)] }));
   if (document.body.dataset.view === 'project') return [{ key: 'only project', label: OVERVIEW.project, build: () => overviewCopy('project') }];
@@ -33,6 +34,13 @@ function parts() {
     { key: 'quality', label: heading('#quality'), build: () => clone('#quality') },
     { key: 'copy', label: heading('#copy'), off: true, build: () => clone('#copy') },
   ].filter(Boolean);
+}
+
+// A count project (count-view.js): its own sections, then the quality and the local copy, as the page shows them.
+function countParts() {
+  return [...['#countOverview', '#countPoints', '#countDay', '#countWho', '#countSessions'].map((id) => ({ key: id, label: heading(id), build: () => clone(id) })),
+    { key: 'quality', label: heading('#quality'), build: () => clone('#quality') },
+    { key: 'copy', label: heading('#copy'), off: true, build: () => clone('#copy') }];
 }
 
 // The page shows the project or the survey. Either can be printed, whichever is on the screen.

@@ -98,7 +98,7 @@
   </div>
 </div>
 <nav class="areas" aria-label="Secções">
-  <div class="wrap"><a class="needs-data" href="#overview" hidden>Visão Geral</a><a class="needs-data" href="#collection" hidden>Acompanhamento da recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#crosstabs" hidden>Cruzamentos</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#ai" hidden>Análise com IA</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
+  <div class="wrap"><a class="count-data" href="#countOverview" hidden>Visão Geral</a><a class="count-data" href="#countPoints" hidden>Por ponto</a><a class="count-data" href="#countDay" hidden>Ao longo do dia</a><a class="count-data" href="#countWho" hidden>Quem passou</a><a class="count-data" href="#countSessions" hidden>Sessões</a><a class="needs-data" href="#overview" hidden>Visão Geral</a><a class="needs-data" href="#collection" hidden>Acompanhamento da recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#crosstabs" hidden>Cruzamentos</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#ai" hidden>Análise com IA</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
 </nav>
 </div>
 
@@ -122,6 +122,32 @@
   </section>
 
   <section class="block" id="pending" hidden><div class="card"><p class="muted" role="status"></p></div></section>
+
+  <!-- Count projects (Field Counter) only: count-view.js draws these, and the survey sections stay hidden. -->
+  <section class="block count-data" id="countOverview" hidden>
+    <div class="shead"><div><h2>Visão geral da contagem</h2><p id="countNote"></p></div><button class="btn" id="countPdf" type="button" aria-haspopup="dialog">Relatório em PDF</button><div class="auto">Calculado automaticamente</div></div>
+    <div class="cstack" id="countOverviewBody"></div>
+  </section>
+
+  <section class="block count-data" id="countPoints" hidden>
+    <div class="shead"><div><h2>Por ponto</h2><p>Peões contados em cada ponto, por dia e por horário de início.</p></div><div class="auto">Calculado automaticamente</div></div>
+    <div class="cstack" id="countPointsBody"></div>
+  </section>
+
+  <section class="block count-data" id="countDay" hidden>
+    <div class="shead"><div><h2>Ao longo do dia</h2><p>Peões por hora em cada hora do relógio. Cada hora conta só os minutos em que houve contagem.</p></div><div class="auto">Calculado automaticamente</div></div>
+    <div class="cstack" id="countDayBody"></div>
+  </section>
+
+  <section class="block count-data" id="countWho" hidden>
+    <div class="shead"><div><h2>Quem passou</h2><p>Zona, género e grupo de idade de cada peão contado.</p></div><div class="auto">Calculado automaticamente</div></div>
+    <div class="cstack" id="countWhoBody"></div>
+  </section>
+
+  <section class="block count-data" id="countSessions" hidden>
+    <div class="shead"><div><h2>Sessões</h2><p>Cada contagem, o tempo e as notas dos contadores.</p></div><div class="auto">Calculado automaticamente</div></div>
+    <div class="cstack" id="countSessionsBody"></div>
+  </section>
 
   <section class="block needs-data" id="overview" hidden>
     <div class="shead"><div><h2>Visão geral do inquérito</h2><p id="projectNote" hidden></p><p id="analysisNote"></p></div><button class="btn" id="projectPdf" type="button" aria-haspopup="dialog" hidden>Relatório em PDF</button><div class="auto">Calculado automaticamente</div></div>
