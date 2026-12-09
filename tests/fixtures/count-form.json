@@ -1,0 +1,238 @@
+{
+  "name": "TEST - T26999 Contagem de peões",
+  "content": {
+    "schema": "1",
+    "survey": [
+      {
+        "type": "start",
+        "name": "start"
+      },
+      {
+        "type": "end",
+        "name": "end"
+      },
+      {
+        "type": "calculate",
+        "name": "session_id",
+        "calculation": "0"
+      },
+      {
+        "type": "calculate",
+        "name": "app_version",
+        "calculation": "''"
+      },
+      {
+        "type": "note",
+        "name": "purpose",
+        "label": [
+          "Contagem de peões para realizar o estudo de mobilidade pedonal de teste."
+        ]
+      },
+      {
+        "type": "text",
+        "name": "location",
+        "label": [
+          "Location"
+        ]
+      },
+      {
+        "type": "text",
+        "name": "enumerator",
+        "label": [
+          "Enumerator name"
+        ]
+      },
+      {
+        "type": "select_one",
+        "select_from_list_name": "weather",
+        "name": "weather",
+        "label": [
+          "Weather"
+        ]
+      },
+      {
+        "type": "text",
+        "name": "notes",
+        "label": [
+          "Notes"
+        ]
+      },
+      {
+        "type": "integer",
+        "name": "total",
+        "label": [
+          "Pedestrians counted in the session"
+        ]
+      },
+      {
+        "type": "integer",
+        "name": "total_inside",
+        "label": [
+          "Pedestrians counted inside"
+        ]
+      },
+      {
+        "type": "integer",
+        "name": "total_outside",
+        "label": [
+          "Pedestrians counted outside"
+        ]
+      },
+      {
+        "type": "begin_repeat",
+        "name": "events",
+        "label": [
+          "Pedestrians counted"
+        ]
+      },
+      {
+        "type": "dateTime",
+        "name": "time",
+        "label": [
+          "Time"
+        ]
+      },
+      {
+        "type": "select_one",
+        "select_from_list_name": "zones",
+        "name": "zone",
+        "label": [
+          "Zone"
+        ]
+      },
+      {
+        "type": "select_one",
+        "select_from_list_name": "genders",
+        "name": "gender",
+        "label": [
+          "Gender"
+        ]
+      },
+      {
+        "type": "select_one",
+        "select_from_list_name": "ages",
+        "name": "age",
+        "label": [
+          "Age group"
+        ]
+      },
+      {
+        "type": "end_repeat"
+      }
+    ],
+    "choices": [
+      {
+        "list_name": "weather",
+        "name": "sunny",
+        "label": [
+          "Sunny"
+        ]
+      },
+      {
+        "list_name": "weather",
+        "name": "cloudy",
+        "label": [
+          "Cloudy"
+        ]
+      },
+      {
+        "list_name": "weather",
+        "name": "rain",
+        "label": [
+          "Rain"
+        ]
+      },
+      {
+        "list_name": "weather",
+        "name": "wind",
+        "label": [
+          "Wind"
+        ]
+      },
+      {
+        "list_name": "zones",
+        "name": "inside",
+        "label": [
+          "Inside"
+        ]
+      },
+      {
+        "list_name": "zones",
+        "name": "outside",
+        "label": [
+          "Outside"
+        ]
+      },
+      {
+        "list_name": "genders",
+        "name": "female",
+        "label": [
+          "Female"
+        ]
+      },
+      {
+        "list_name": "genders",
+        "name": "male",
+        "label": [
+          "Male"
+        ]
+      },
+      {
+        "list_name": "genders",
+        "name": "na",
+        "label": [
+          "Not applicable (delivery)"
+        ]
+      },
+      {
+        "list_name": "ages",
+        "name": "child",
+        "label": [
+          "Child"
+        ]
+      },
+      {
+        "list_name": "ages",
+        "name": "teen",
+        "label": [
+          "Teen"
+        ]
+      },
+      {
+        "list_name": "ages",
+        "name": "adult",
+        "label": [
+          "Adult"
+        ]
+      },
+      {
+        "list_name": "ages",
+        "name": "senior",
+        "label": [
+          "Senior"
+        ]
+      },
+      {
+        "list_name": "ages",
+        "name": "wheelchair",
+        "label": [
+          "Wheelchair"
+        ]
+      },
+      {
+        "list_name": "ages",
+        "name": "delivery",
+        "label": [
+          "Delivery"
+        ]
+      }
+    ],
+    "settings": {},
+    "translations": [
+      null
+    ],
+    "translated": [
+      "label"
+    ]
+  }
+}

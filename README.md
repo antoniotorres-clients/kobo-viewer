@@ -28,7 +28,10 @@ maps), with an optional AI interpretation layer. Personal proof of concept.
   work with any form. They never change a submission.
 - The crosstabs (`site/js/crosstab.js`, limits in `CROSS`) compare a single-choice question between
   groups: another one, or a short text that repeats, such as a locality. The test is chi-square when
-  the expected counts allow it, otherwise a permutation test with a fixed seed.
+  the expected counts allow it, otherwise a permutation test with a fixed seed. "Dentro de um grupo"
+  crosses two single-choice questions of the records of one repeat group, such as the people of a
+  household or the pedestrians of a count, as a table only: records of one submission are not
+  independent, so no test is run. It is never sent to the AI and is not in the Excel file.
 - The key results (`site/js/findings.js`, limits in `FINDINGS`) are picked by fixed rules, without AI:
   up to two clear answers for each form section, whose name opens it in the questions list, and the
   differences between groups that pass a corrected chi-square test.
@@ -72,9 +75,9 @@ python -m http.server 8000 --directory site       # the page on http://localhost
 ```
 
 In the page settings (gear icon), enter `http://localhost:8787` as the relay address
-("Endereço da ponte") and any token made of letters and digits. The mock serves six invented
-surveys: four deployed (one with household members and coordinates, one with a case for each quality
-check), one archived and one draft (skipped by "Sincronizar tudo", sync all).
+("Endereço da ponte") and any token made of letters and digits. The mock serves seven invented
+surveys: five deployed (one with household members and coordinates, one with a case for each quality
+check, one pedestrian count with one record per tap), one archived and one draft (skipped by "Sincronizar tudo", sync all).
 Start it with `MOCK_DELETED=aTestForm02` to see how a survey deleted in Kobo is shown: its local
 copy stays, in the collapsed group of archived, deleted and draft surveys. Editing
 `tests/fixtures/submissions.json` and syncing again shows how edited and missing submissions are

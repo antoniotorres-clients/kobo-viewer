@@ -24,7 +24,8 @@ function parts() {
     { key: 'collection', label: heading('#collection'), build: () => clone('#collection') },
     themes.length && { key: 'questions', label: heading('#questions'), children: themes, build: () => [el('h2', 'ptitle', heading('#questions'))] },
     shown('#members') && { key: 'members', label: heading('#members'), build: () => clone('#members') },
-    shown('#crosstabs') && shown('#crossResult') && { key: 'crosstabs', label: heading('#crosstabs'), note: tx`o que está escolhido na página`, build: crossCopy },
+    shown('#crosstabs') && shown('#crossMain') && shown('#crossResult') && { key: 'crosstabs', label: heading('#crosstabs'), note: tx`o que está escolhido na página`, build: crossCopy },
+    shown('#crosstabs') && shown('#groupCross') && shown('#groupCrossResult') && { key: 'group crosstabs', label: tx`Cruzamentos dentro de um grupo`, note: tx`o que está escolhido na página`, build: groupCrossCopy },
     shown('#map') && shown('#mapPanel') && { key: 'map', label: heading('#map'), note: tx`mostra a localização das entrevistas`, off: true, build: mapCopy },
     shown('#ai') && $('#aiReport').hasChildNodes() && { key: 'report', label: tx`Análise com IA: análise geral`, build: () => aiCopy(tx`Análise com IA`, '#aiReport') },
     shown('#ai') && shown('#openPart') && $('#openResult').hasChildNodes() && { key: 'answers', label: tx`Análise com IA: respostas abertas`, note: tx`a pergunta escolhida na página`,
@@ -57,7 +58,19 @@ function themeCopy(group) {
 // The lists used to choose the two questions are not printed, so their names go in the text.
 function crossCopy() {
   const copy = $('#crosstabs').cloneNode(true);
+  copy.querySelector('#groupCross').remove(); // printed in a part of its own
   copy.querySelector('.shead p').textContent = tx`«${optionText('#crossAnswer')}» por «${optionText('#crossGroup')}»`;
+  return [copy];
+}
+
+// The crosstab inside one repeat group, under the heading of the section, with the group named when there are several.
+function groupCrossCopy() {
+  const copy = $('#crosstabs').cloneNode(true);
+  copy.querySelector('#crossMain').remove();
+  const group = $('#groupCrossAnswer').selectedOptions[0]?.parentElement;
+  copy.querySelector('.shead p').textContent = group?.tagName === 'OPTGROUP'
+    ? tx`«${optionText('#groupCrossAnswer')}» por «${optionText('#groupCrossGroup')}», em «${group.label}»`
+    : tx`«${optionText('#groupCrossAnswer')}» por «${optionText('#groupCrossGroup')}»`;
   return [copy];
 }
 
@@ -82,7 +95,7 @@ function aiCopy(title, host) {
 /* ---------- printing ---------- */
 // Controls and tables opened on the page stay out; the crosstab is a table by nature.
 function tidy(node) {
-  for (const n of node.querySelectorAll('[hidden], .noprint, button:not(.theme button), .mapbar, .tv:not(#crossTable), .auto')) n.remove();
+  for (const n of node.querySelectorAll('[hidden], .noprint, button:not(.theme button), .mapbar, .tv:not(#crossTable):not(#groupCrossTable), .auto')) n.remove();
   for (const b of node.querySelectorAll('.theme button')) b.replaceWith(b.textContent);
   for (const d of node.querySelectorAll('details')) d.open = true;
   for (const n of node.querySelectorAll('[tabindex]')) n.removeAttribute('tabindex');
