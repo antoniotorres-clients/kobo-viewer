@@ -1,5 +1,5 @@
 // Two questions crossed, with a test of association. Pure functions: no DOM, no network.
-import { mentions } from './analysis.js';
+import { mentions, repeatRows } from './analysis.js';
 
 export const CROSS = {
   minTest: 20,      // submissions with both answers; below it only the table is shown
@@ -250,4 +250,39 @@ export function shuffleP(rowSums, colSums, chi2) {
     if (n * (total - 1) >= chi2 - 1e-7 * Math.max(1, chi2)) hits++;
   }
   return (hits + 1) / (CROSS.shuffles + 1);
+}
+
+/* ---------- records of one repeat group, such as the people of a household or the pedestrians of a count ---------- */
+// Kept apart from crossQuestions and crosstab, which the key findings and the AI request rely on.
+
+// Repeat groups whose records can be crossed: select_one questions of that group only, each with more than one
+// answer among its records. [{ repeat, questions }]; a group with fewer than two such questions is left out.
+export function repeatCrossQuestions(subs, form) {
+  return form.repeats.map((repeat) => {
+    const rows = repeatRows(subs, repeat);
+    const questions = repeat.questions.filter((q) => q.type === 'select_one'
+      && new Set(rows.map((r) => keyOf(r, q)).filter((k) => k !== null)).size > 1);
+    return { repeat, questions };
+  }).filter((g) => g.questions.length > 1);
+}
+
+// Records of one repeat group crossed, rows by group and columns by answer. A table only, never a test: the records
+// of one submission (the people of a household, the pedestrians of a session) are not independent of each other.
+// submissions: how many submissions have a record with both answers. Null when a question is not of that group.
+export function repeatCrosstab(subs, repeat, group, answer, choices = {}) {
+  if (group === answer || ![group, answer].every((q) => q.type === 'select_one' && repeat.questions.includes(q))) return null;
+  const answered = (r) => keyOf(r, group) !== null && keyOf(r, answer) !== null;
+  const records = repeatRows(subs, repeat);
+  const both = records.filter(answered);
+  const rows = categories(both, group, choices[group.list] || []);
+  const cols = categories(both, answer, choices[answer.list] || []);
+  const rowAt = new Map(rows.map((r, i) => [r.key, i]));
+  const colAt = new Map(cols.map((c, i) => [c.key, i]));
+  const counts = rows.map(() => cols.map(() => 0));
+  for (const r of both) counts[rowAt.get(keyOf(r, group))][colAt.get(keyOf(r, answer))]++;
+  return {
+    n: both.length, excluded: records.length - both.length,
+    submissions: subs.filter((s) => repeatRows([s], repeat).some(answered)).length,
+    rows: rows.map((r) => r.label), cols: cols.map((c) => c.label), counts,
+  };
 }
