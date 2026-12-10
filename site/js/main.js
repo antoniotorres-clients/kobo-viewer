@@ -3,7 +3,7 @@
 import { RELAY_URL, KOBO_SERVER_LABEL } from './config.js';
 import { KoboClient, KoboError } from './kobo.js';
 import { answersChanged, formNames, latest, mergePull } from './merge.js';
-import { sectionTitle } from './form.js';
+import { parseForm, sectionTitle } from './form.js';
 import { readWithHistory } from './history.js';
 import { analyse, analyseRepeats, dayOf, figure, percent as pct, words, DATES, NO_ANSWER } from './analysis.js';
 import { bySection, keyFindings, FINDINGS } from './findings.js';
@@ -94,7 +94,7 @@ async function renderList() {
     local = await db.localSurveys();
     $('#connectBtn').textContent = local.length ? tx`Ligar` : tx`Ligar e sincronizar`; // see firstSync
     const counts = await Promise.all(local.map(async (l) => (await db.getSyncs(l.uid)).at(-1)?.kobo ?? db.countRecords(l.uid))); // as in the open survey
-    local = local.map((l, i) => ({ ...l, count: counts[i] }));
+    local = local.map((l, i) => ({ ...l, count: counts[i], countForm: isCountForm(parseForm(l.asset)) }));
   } catch (e) { toast(e.message); }
   const before = getKnown()[state.uid];
   if (state.remote) safe(() => localStorage.setItem(KEYS.known, JSON.stringify(knownStates(state.remote, local, getKnown()))));

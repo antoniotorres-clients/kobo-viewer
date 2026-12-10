@@ -2,7 +2,7 @@
 // surveys that match, under their project.
 // Grouping and search rules live in projects.js.
 import { $, $$, el, NF } from './charts.js';
-import { projectMembers, shownCount, surveyGroups } from './projects.js';
+import { isCountProject, projectMembers, shownCount, surveyGroups } from './projects.js';
 import { LOCALE, tx } from './i18n.js';
 
 const STATES = { archived: tx`Arquivados no Kobo`, deleted: tx`Apagados do Kobo, só nesta cópia`, draft: tx`Rascunhos` };
@@ -22,8 +22,9 @@ const isOpen = (b) => (b.dataset.project ? b.dataset.project === view.openProjec
 const setCurrent = (b, on) => { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); };
 
 // Under its project a survey needs only its title. Elsewhere it keeps the whole name.
-function row(p, title) {
-  const b = el('button', 'prow');
+// counting: the row is a survey of a count project.
+function row(p, title, counting = false) {
+  const b = el('button', counting ? 'prow count' : 'prow');
   b.type = 'button';
   b.dataset.uid = p.uid;
   b.title = p.name;
@@ -47,13 +48,14 @@ function projectRow({ project }) {
   const members = projectMembers(view.surveys, project.key);
   const last = newest(members.filter((s) => s.state !== 'archived')); // the order of the list
   const saved = members.every((s) => s.hasLocal);
-  const b = el('button', 'prow proj');
+  const counting = isCountProject(view.surveys, project.key); // teal and counted in counts, as its screen
+  const b = el('button', counting ? 'prow proj count' : 'prow proj');
   b.type = 'button';
   b.dataset.project = project.key;
   setCurrent(b, isOpen(b));
   const when = el('span', 'when', last ? dayLabel(last) : '');
   if (last) when.prepend(el('span', 'sr', tx`última submissão: `));
-  const count = el('span', 'n', countOf(members.length, tx`inquérito`, tx`inquéritos`));
+  const count = el('span', 'n', counting ? countOf(members.length, tx`contagem`, tx`contagens`) : countOf(members.length, tx`inquérito`, tx`inquéritos`));
   if (saved) count.append(el('span', 'sr', tx`, com cópia neste computador`));
   b.append(el('i', saved ? 'saved' : null), el('b', null, project.name), when, count);
   b.addEventListener('click', () => view.onProject(project.key));
@@ -66,7 +68,8 @@ function fill(host, groups, whole = true) {
     const head = g.project ? projectRow(g) : g.state ? el('h4', null, STATES[g.state]) : el('h4', null, tx`Sem projeto`);
     if (g.project && whole) return [head];
     const list = el('ul', g.project ? 'in' : null);
-    for (const p of g.surveys) { const li = el('li'); li.append(row(p, g.project ? p.title : p.name)); list.append(li); }
+    const counting = !!g.project && isCountProject(view.surveys, g.project.key);
+    for (const p of g.surveys) { const li = el('li'); li.append(row(p, g.project ? p.title : p.name, counting)); list.append(li); }
     return [head, list];
   }));
 }
