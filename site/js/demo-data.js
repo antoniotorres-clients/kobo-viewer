@@ -1,6 +1,7 @@
-// The invented study of the demo: three surveys as the Kobo API would return them, and the replies that stand in
+// The invented survey study of the demo: three surveys as the Kobo API would return them, and the replies that stand in
 // for the AI (demo-replies.js). Places, people, answers and figures are made up. The seed is fixed, so only the
-// dates change: the fieldwork always ended yesterday. Loaded only by demo.js. Pure functions: no DOM, no network.
+// dates change: the fieldwork always ended yesterday. Loaded only by demo.js, which reads SCENARIO at the end.
+// Pure: no DOM, no network.
 import './demo-en.js';
 import { asData, tx } from './i18n.js';
 
@@ -11,8 +12,8 @@ export const SHORTAGE = 'agua/falta';
 export const VILLAGE = 'local/aldeia';
 export const OPEN = { households: tx`O que mudaria no projeto, e porquê?`, groups: tx`O que disse o grupo sobre a água da aldeia?`, nature: tx`Que ameaças há para a natureza neste ponto?` };
 
-/* ---------- chance, always the same (mulberry32) ---------- */
-function dice(seed) {
+/* ---------- chance, always the same (mulberry32), also for demo-count.js ---------- */
+export function dice(seed) {
   let a = seed;
   const next = () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -195,3 +196,36 @@ export function demoHistory(surveys, now = Date.now()) {
     });
   });
 }
+
+/* ---------- the visit ---------- */
+// What demo.js needs to open this study and guide a visitor through it. Plain data, so a new study is one more file.
+// open: the survey that the visit shows. ready: what exists once its project is drawn. stations: the names along the
+// transect of the splash, in order.
+// A stop: view, the tab it is in; at, what is lit (none on the first stop, which tells the story over the whole page
+// dimmed); set, answers chosen on the page before it shows; act, something to try before going on.
+export const SCENARIO = {
+  surveys: demoSurveys,
+  history: demoHistory,
+  open: HOUSEHOLDS,
+  ready: '#projectView > :nth-child(2)',
+  stations: [tx`Agregados`, tx`Grupos`, tx`Flora`, tx`Fauna`],
+  stops: [
+    { view: 'project', title: tx`O contexto: uma barragem e o seu estudo de impacte`,
+      text: tx`Está prevista uma pequena barragem no Vale da Lontra, com seis aldeias na sua área de influência. O Estudo de Impacte Ambiental e Social tem de caracterizar a situação de referência, ou seja, o vale antes da obra: população, usos da água e do solo, fauna e flora. Parte desses dados vem de inquéritos de campo, recolhidos com o KoboToolbox. A recolha terminou. Segue-se a análise.` },
+    { view: 'project', at: '#projectView', title: tx`Um estudo inteiro, numa página`,
+      text: tx`Três instrumentos de recolha: inquérito aos agregados familiares, sessões de grupo e registos de fauna e flora. As equipas preencheram-nos no telemóvel, mesmo sem rede. Aqui, os resultados juntam-se numa só página.` },
+    { view: 'survey', at: '#surveyView .findings', title: tx`As conclusões aparecem sozinhas`,
+      text: tx`Sem fórmulas nem configuração. A página lê o formulário, faz as contas e destaca o que sobressai. Cada resultado mostra quantas respostas tem por trás.` },
+    { view: 'survey', at: '#crosstabs .card', title: tx`Diferença real ou acaso?`, set: [['#crossAnswer', SHORTAGE], ['#crossGroup', VILLAGE]],
+      text: tx`Onde falta a água no verão? Cruzas duas perguntas e o teste estatístico vem feito e explicado. Aqui, a resposta muda de aldeia para aldeia.` },
+    { view: 'survey', at: '#mapCanvas', title: tx`E no mapa, salta à vista`, set: [['#mapColour', SHORTAGE]],
+      text: tx`A mesma pergunta, casa a casa. A azul, a água nunca falta: é junto ao rio. A laranja, falta várias semanas: é na serra. Os pontos podem seguir para o ArcGIS.` },
+    { view: 'survey', at: '#ai .card', title: tx`Pede uma leitura à IA`, act: { label: tx`Analisar inquérito`, press: '#aiRun', shows: '#aiReport.report' },
+      text: tx`A IA interpreta, mas os números são sempre os da página. Só trabalha quando pedes, e podes ver tudo o que lhe é enviado. Nesta demonstração a resposta já está escrita e nada sai daqui.`,
+      after: tx`Conclusões, citações e o que fazer a seguir. Cada número vem dos dados, e podes ver de onde. Percorre a página para leres o resto.` },
+    { view: 'survey', at: '#quality .g', title: tx`Os erros veem-se a tempo`,
+      text: tx`Entrevistas repetidas ou demasiado curtas, valores estranhos, casas sem GPS: a página avisa enquanto a equipa ainda está no terreno. Nunca altera nem apaga uma resposta.` },
+    { view: 'survey', at: '#export .exp', title: tx`Leva tudo contigo`, last: true,
+      text: tx`Relatório em PDF, Excel com gráficos editáveis, mapa e cópia de segurança, com um clique. Agora é contigo: mexe em tudo, aqui não estragas nada.` },
+  ],
+};

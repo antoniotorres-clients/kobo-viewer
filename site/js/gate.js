@@ -2,7 +2,7 @@
 // the page, and nothing more: this code is public and runs in the visitor's browser, so it can be bypassed.
 // It protects no data: submissions still need a Kobo token.
 import { LOGIN } from './config.js';
-import { $ } from './charts.js';
+import { $, $$ } from './charts.js';
 import { justChanged, tx } from './i18n.js';
 
 const KEY = 'kc.login';
@@ -74,8 +74,10 @@ export function enter(start) {
     button.disabled = false;
     $('#gatePass').select();
   });
-  // The demo, for who has no account. Once demo.js has isolated the page, the login stays off until a reload.
-  $('#gateDemo').addEventListener('click', async (e) => {
+  // The demos, for who has no account: each button names the study that opens (demo.js). Once demo.js has isolated the
+  // page, the login stays off until a reload.
+  $$('[data-demo]').forEach((b) => b.addEventListener('click', async (e) => {
+    const kind = b.dataset.demo;
     e.stopPropagation(); // a click on the splash closes it
     const button = $('#gateBtn');
     if (button.disabled) return;
@@ -84,7 +86,7 @@ export function enter(start) {
     let demo = null;
     try {
       demo = await import('./demo.js');
-      await demo.prepareDemo();
+      await demo.prepareDemo(kind);
     } catch {
       error.textContent = tx`Não foi possível abrir a demonstração. Recarrega a página e tenta de novo.`;
       error.hidden = false;
@@ -92,7 +94,7 @@ export function enter(start) {
       return;
     }
     demo.guide(open(demo.walk()));
-  });
+  }));
   $('#gate').classList.add('ask');
   $('#gateUser').focus();
 }

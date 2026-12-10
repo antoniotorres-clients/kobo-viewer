@@ -3,7 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { demoHistory, demoSurveys, HOUSEHOLDS, OPEN, PROJECT, SHORTAGE, VILLAGE } from '../site/js/demo-data.js';
+import { demoHistory, demoSurveys, HOUSEHOLDS, OPEN, PROJECT, SCENARIO as SURVEY_DEMO, SHORTAGE, VILLAGE } from '../site/js/demo-data.js';
+import * as countDemo from '../site/js/demo-count.js';
+import { countFigures } from '../site/js/count.js';
+import { isCountForm, projectKind } from '../site/js/kind.js';
 import { demoReply } from '../site/js/demo-replies.js';
 import { isolate } from '../site/js/demo.js';
 import { ask, PROVIDERS } from '../site/js/ai.js';
@@ -22,13 +25,15 @@ const NOW = Date.parse('2026-12-08T10:00:00Z');
 const surveys = demoSurveys(NOW).map(({ asset, subs }) => ({ uid: asset.uid, title: asset.name, form: parseForm(asset), subs }));
 const households = surveys.find((s) => s.uid === HOUSEHOLDS);
 
-test('the demo is loaded only by its button on the login screen, and its visit is not in the page', () => {
+test('the demo is loaded only by its buttons on the login screen, and its visit is not in the page', () => {
   const html = read('index.html');
-  assert.match(html.match(/<section class="gate"[\s\S]*?<\/section>/)[0], /id="gateDemo"/);
+  const gate = html.match(/<section class="gate"[\s\S]*?<\/section>/)[0];
+  assert.deepEqual([...gate.matchAll(/data-demo="(\w+)"/g)].map((m) => m[1]), ['survey', 'count']);
+  assert.equal([...html.matchAll(/data-demo=/g)].length, 2);
   assert.doesNotMatch(html, /id="visit"|mailto:/);
   const users = readdirSync(new URL('../site/js/', import.meta.url)).filter((f) => !f.startsWith('demo') && /\.\/demo/.test(read(`js/${f}`)));
   assert.deepEqual(users, ['gate.js']);
-  assert.match(read('js/gate.js'), /await import\('\.\/demo\.js'\);\s+await demo\.prepareDemo\(\);/); // isolated before the page starts
+  assert.match(read('js/gate.js'), /await import\('\.\/demo\.js'\);\s+await demo\.prepareDemo\(kind\);/); // isolated before the page starts
 });
 
 test('inside the demo nothing reads or writes the real storage, and only maps and this site use the network', async () => {
@@ -125,5 +130,58 @@ test('on any day the fieldwork of the study ended the day before, and the earlie
       const counts = demoHistory(given, now).filter((h) => h.asset.uid === asset.uid).map((h) => h.pulled.length);
       assert.ok(counts[0] > 0 && counts[0] < counts[1] && counts[1] < subs.length, `${asset.name}: ${counts}`);
     }
+  }
+});
+
+/* ---------- the count study (demo-count.js) ---------- */
+const counted = countDemo.demoSurveys(NOW).map(({ asset, subs }) => ({ uid: asset.uid, title: asset.name, form: parseForm(asset), subs }));
+
+test('the page itself reads the count study as a count, and the survey study as surveys', () => {
+  assert.equal(projectKind(counted.map((s) => s.form)), 'count');
+  assert.equal(projectKind(surveys.map((s) => s.form)), 'survey');
+  assert.ok(surveys.every((s) => !isCountForm(s.form)));
+  const names = [...surveys, ...counted].map((s) => s.title.replace(/ - [^-]+$/, ''));
+  assert.deepEqual([...new Set(names)], [PROJECT, 'DEMO - T002 Rua Direita']); // two projects, apart
+});
+
+test('the stops of the count visit have what their texts promise', () => {
+  const f = countFigures(counted);
+  assert.equal(f.points.length, 4); // "quatro pontos"
+  assert.equal(f.days.length, 3); // "três dias"
+  assert.equal(f.enumerators.length, 4); // "quatro equipas"
+  const rate = (name, slot) => f.pointSlot(f.points.find((p) => p.name === name).key, slot).rate;
+  const best = (slot) => f.points.map((p) => p.name).sort((a, b) => rate(b, slot) - rate(a, slot))[0];
+  assert.equal(best('08:00'), 'Escola do Castelo'); // "junto à escola, à entrada das aulas"
+  assert.equal(best('17:30'), 'Largo da Feira'); // "no largo, ao fim da tarde"
+  assert.ok(rate('Largo da Feira', '17:30') > rate('Largo da Feira', '08:00'));
+  assert.equal(f.places.length, 4);
+  assert.equal(f.located, f.sessions);
+  assert.ok(f.places.every((p) => p.spread < 50));
+  assert.deepEqual([f.short, f.continued, f.differs], [1, 1, 1]); // "sessões curtas, contagens retomadas, totais que não batem certo"
+  assert.equal(f.notes.length, 3);
+  assert.ok(f.age.some((a) => a.code === 'wheelchair') && f.age.some((a) => a.code === 'delivery'));
+});
+
+test('on any day the counting ended the day before, and the earlier syncs hold less than the last one', () => {
+  for (const now of ['2026-12-08T00:00:30Z', '2027-03-01T23:59:00Z'].map(Date.parse)) {
+    const given = countDemo.demoSurveys(now);
+    const yesterday = new Date(now - 86400000).toISOString().slice(0, 10);
+    assert.equal(given.flatMap((s) => s.subs.map((x) => x.start.slice(0, 10))).sort().at(-1), yesterday);
+    for (const { asset, subs } of given) {
+      const counts = countDemo.demoHistory(given, now).filter((h) => h.asset.uid === asset.uid).map((h) => h.pulled.length);
+      assert.ok(counts[0] > 0 && counts[0] < counts[1] && counts[1] < subs.length, `${asset.name}: ${counts}`);
+    }
+  }
+});
+
+test('each scenario opens one of its own surveys and every stop has words and a tab', () => {
+  for (const s of [SURVEY_DEMO, countDemo.SCENARIO]) {
+    assert.ok(s.surveys(NOW).some(({ asset }) => asset.uid === s.open));
+    assert.equal(s.stations.length, 4); // the sampling points of the splash
+    assert.ok(s.ready);
+    assert.ok(!s.stops[0].at && s.stops.slice(1).every((x) => x.at));
+    assert.ok(s.stops.every((x) => x.title && x.text && ['project', 'survey', 'count'].includes(x.view)));
+    assert.equal(s.stops.filter((x) => x.last).length, 1);
+    assert.ok(s.stops.at(-1).last);
   }
 });
