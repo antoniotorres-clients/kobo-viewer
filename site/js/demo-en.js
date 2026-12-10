@@ -1,5 +1,5 @@
-// English texts of the demo: the visit (demo.js), the invented study (demo-data.js) and the replies that stand in for
-// the AI (demo-replies.js). Loaded only with them. The page's own rules read the questions of the study, so a question
+// English texts of the demo: the visit (demo.js), the invented studies (demo-data.js, demo-count.js) and the replies
+// that stand in for the AI (demo-replies.js). Loaded only with them. The page's own rules read the questions of the study, so a question
 // keeps the words they look for: "benefits", "concerns", "Number of women", "assessment of". Village names stay as they are.
 import { addTexts } from './i18n.js';
 
@@ -35,6 +35,28 @@ export const DEMO_EN = {
   'Entrevistas repetidas ou demasiado curtas, valores estranhos, casas sem GPS: a página avisa enquanto a equipa ainda está no terreno. Nunca altera nem apaga uma resposta.': 'Interviews that are repeated or too short, strange values, houses without GPS: the page warns you while the team is still in the field. It never changes or deletes an answer.',
   'Leva tudo contigo': 'Take it all with you',
   'Relatório em PDF, Excel com gráficos editáveis, mapa e cópia de segurança, com um clique. Agora é contigo: mexe em tudo, aqui não estragas nada.': 'PDF report, Excel with editable charts, map and backup, in one click. Now it is your turn: try everything, you cannot break anything here.',
+
+  /* ---------- count study and its visit (demo-count.js) ---------- */
+  'Contagem de peões': 'Pedestrian count',
+  'Equipa {0}': 'Team {0}',
+  'Saída da escola com muitos pais a pé.': 'School out, with many parents on foot.',
+  'Contagem interrompida: feira semanal a montar no largo.': 'Count interrupted: the weekly market was being set up in the square.',
+  'Obras na passadeira junto ao mercado.': 'Works on the pedestrian crossing by the market.',
+  'O contexto: uma rua devolvida aos peões': 'The context: a street given back to pedestrians',
+  'A câmara municipal estuda tornar pedonais a Rua Direita e o Largo da Feira, no centro da vila. O estudo de mobilidade tem de caracterizar a situação de referência, ou seja, quem anda hoje a pé no centro, por onde e a que horas. Durante três dias, quatro equipas contaram os peões em quatro pontos, com uma app de contagem que envia cada sessão para o KoboToolbox. A recolha terminou. Segue-se a análise.': 'The town council is studying whether to pedestrianise Rua Direita and Largo da Feira, in the town centre. The mobility study must describe the baseline, that is, who walks in the centre today, where and at what times. For three days, four teams counted pedestrians at four points, with a counting app that sends each session to KoboToolbox. Fieldwork is over. Now comes the analysis.',
+  'Cada toque, um peão': 'Each tap, one pedestrian',
+  'A página soma todas as sessões e converte-as em peões por hora, para que contagens de durações diferentes se possam comparar. Os principais resultados escrevem-se sozinhos, por regras fixas e sem IA.': 'The page adds up every session and turns it into pedestrians per hour, so that counts of different lengths can be compared. The key results write themselves, by fixed rules and without AI.',
+  'Ponto a ponto, horário a horário': 'Point by point, time slot by time slot',
+  'Cada ponto tem o seu ritmo. Junto à escola, o movimento concentra-se à entrada das aulas; no largo, cresce ao fim da tarde. É aqui que se vê onde a intervenção toca mais gente.': 'Each point has its own rhythm. By the school, the movement gathers when classes begin; in the square, it grows in the late afternoon. This is where you see where the works touch the most people.',
+  'Os pontos no mapa': 'The points on the map',
+  'Cada ponto de contagem no seu lugar, maior onde passam mais peões por hora. As coordenadas nunca saem do navegador.': 'Each counting point in its place, larger where more pedestrians pass per hour. The coordinates never leave the browser.',
+  'As horas de ponta': 'The peak hours',
+  'O movimento hora a hora, em cada dia e no conjunto. A hora de cada peão vem do relógio do telemóvel, no momento do toque.': 'The movement hour by hour, on each day and overall. The time of each pedestrian comes from the phone’s clock, at the moment of the tap.',
+  'Quem passa': 'Who passes',
+  'Crianças, idosos, pessoas em cadeira de rodas, entregas: a composição de quem passa diz que rua é preciso desenhar. Os quadros descrevem o que foi contado, sem testes estatísticos que estes dados não permitem.': 'Children, older people, wheelchair users, deliveries: who passes tells what street needs to be designed. The tables describe what was counted, without statistical tests that this data does not allow.',
+  'Cada sessão, verificada': 'Every session, checked',
+  'Sessões curtas, contagens retomadas a meio, totais da app que não batem certo com os toques recebidos: a página assinala tudo, mas nunca altera nem apaga uma contagem.': 'Short sessions, counts resumed halfway, app totals that do not match the taps received: the page flags it all, but never changes or deletes a count.',
+  'Relatório em PDF, dados em Excel e cópia de segurança, com um clique. Agora é contigo: mexe em tudo, aqui não estragas nada.': 'PDF report, data in Excel and backup, in one click. Now it is your turn: try everything, you cannot break anything here.',
 
   /* ---------- the study: options ---------- */
   'DEMO - T001 Vale da Lontra': 'DEMO - T001 Otter Valley',

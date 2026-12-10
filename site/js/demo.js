@@ -1,12 +1,14 @@
-// The demo for visitors without an account, opened from the login screen (gate.js): the real page with an invented
-// study (demo-data.js) and a guided visit. Its markup is built here, so it exists only inside the demo.
+// The demo for visitors without an account, opened from the login screen (gate.js): the real page with invented
+// studies and a guided visit. Its markup is built here, so it exists only inside the demo. This file is the engine and
+// knows no kind of data: each study is a scenario (SCENARIO in demo-data.js) with its surveys, its splash and its stops.
 //
 // "Sair" leaves the token, the keys and the local copies in the browser, so a visitor may be sitting at a
 // researcher's computer. isolate() therefore runs before the page starts: from then on every storage is in memory
 // and nothing can reach Kobo or an AI provider. Leaving the demo is a reload, which brings everything back.
 import { $, $$, el } from './charts.js';
 import { PROVIDERS } from './ai.js';
-import { demoHistory, demoSurveys, HOUSEHOLDS, SHORTAGE, VILLAGE } from './demo-data.js';
+import { SCENARIO as SURVEYS } from './demo-data.js';
+import { SCENARIO as COUNTS } from './demo-count.js';
 import { demoReply } from './demo-replies.js';
 import { formNames, mergePull } from './merge.js';
 import { setView } from './project-view.js';
@@ -21,6 +23,9 @@ const MAPS = ['https://tiles.openfreemap.org', 'https://tiles.maps.eox.at']; // 
 const WALK = 3200; // ms, the dot along the transect of the splash
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Every study is in the demo, as the projects of one account. The one chosen opens, with its visit.
+const SCENARIOS = { survey: SURVEYS, count: COUNTS };
+let scenario = SURVEYS;
 
 /* ---------- isolation ---------- */
 function memoryStorage() {
@@ -92,10 +97,12 @@ export function isolate(surveys) {
 }
 
 /* ---------- opening ---------- */
-export async function prepareDemo() {
-  const surveys = demoSurveys();
+export async function prepareDemo(kind = 'survey') {
+  scenario = SCENARIOS[kind] ?? SURVEYS;
+  const studies = Object.values(SCENARIOS).map((s) => ({ s, surveys: s.surveys() }));
+  const surveys = studies.flatMap((x) => x.surveys);
   isolate(surveys);
-  for (const { asset, syncedAt, pulled } of demoHistory(surveys)) {
+  for (const { asset, syncedAt, pulled } of studies.flatMap((x) => x.s.history(x.surveys))) {
     await db.saveForm(asset, syncedAt);
     const { changed, counts } = mergePull(await db.getRecords(asset.uid), pulled, asset.uid, syncedAt, formNames([asset]));
     await db.putRecords(changed);
@@ -106,7 +113,7 @@ export async function prepareDemo() {
   localStorage.setItem('kc.token', 'demo');
   localStorage.setItem('kc.owner', JSON.stringify(claim({}, surveys.map(({ asset }) => asset.uid), await fingerprint('demo')))); // the copies are this token's
   localStorage.setItem('kc.ai.anthropic', 'demo');
-  localStorage.setItem('kc.project', HOUSEHOLDS);
+  localStorage.setItem('kc.project', scenario.open);
   setView('project');
   PROVIDERS.anthropic.label = tx`um exemplo já escrito, sem IA`; // "Feita a ... por"
   document.body.classList.add('demo');
@@ -154,7 +161,7 @@ export function walk() {
   dot.animate(points.map((p) => ({ transform: `translate(${p.x}px, ${p.y}px)` })), { duration: WALK - 200, fill: 'both' });
   $$('.land g', gate).forEach((station, i) => {
     const p = new DOMPoint(0, 0).matrixTransform(station.getScreenCTM());
-    const name = el('span', 'station', [tx`Agregados`, tx`Grupos`, tx`Flora`, tx`Fauna`][i]);
+    const name = el('span', 'station', scenario.stations[i]);
     Object.assign(name.style, { left: `${p.x}px`, top: `${p.y}px`, animationDelay: `${((WALK - 200) * points.filter((x) => x.x < p.x).length) / points.length}ms` });
     gate.append(name);
   });
@@ -165,32 +172,14 @@ export function walk() {
 }
 
 /* ---------- guided visit ---------- */
-const choose = (select, value) => () => {
-  if ($(select).value === value) return;
-  $(select).value = value;
-  $(select).dispatchEvent(new Event('change'));
-};
-// at: what is lit. view: the tab it is in. before: what to set up on the page. act: something to try before going on.
-// The first stop has no at: it tells the story behind the study, over the whole page dimmed.
-const STOPS = [
-  { view: 'project', title: tx`O contexto: uma barragem e o seu estudo de impacte`,
-    text: tx`Está prevista uma pequena barragem no Vale da Lontra, com seis aldeias na sua área de influência. O Estudo de Impacte Ambiental e Social tem de caracterizar a situação de referência, ou seja, o vale antes da obra: população, usos da água e do solo, fauna e flora. Parte desses dados vem de inquéritos de campo, recolhidos com o KoboToolbox. A recolha terminou. Segue-se a análise.` },
-  { view: 'project', at: '#projectView', title: tx`Um estudo inteiro, numa página`,
-    text: tx`Três instrumentos de recolha: inquérito aos agregados familiares, sessões de grupo e registos de fauna e flora. As equipas preencheram-nos no telemóvel, mesmo sem rede. Aqui, os resultados juntam-se numa só página.` },
-  { view: 'survey', at: '#surveyView .findings', title: tx`As conclusões aparecem sozinhas`,
-    text: tx`Sem fórmulas nem configuração. A página lê o formulário, faz as contas e destaca o que sobressai. Cada resultado mostra quantas respostas tem por trás.` },
-  { view: 'survey', at: '#crosstabs .card', title: tx`Diferença real ou acaso?`, before: () => { choose('#crossAnswer', SHORTAGE)(); choose('#crossGroup', VILLAGE)(); },
-    text: tx`Onde falta a água no verão? Cruzas duas perguntas e o teste estatístico vem feito e explicado. Aqui, a resposta muda de aldeia para aldeia.` },
-  { view: 'survey', at: '#mapCanvas', title: tx`E no mapa, salta à vista`, before: choose('#mapColour', SHORTAGE),
-    text: tx`A mesma pergunta, casa a casa. A azul, a água nunca falta: é junto ao rio. A laranja, falta várias semanas: é na serra. Os pontos podem seguir para o ArcGIS.` },
-  { view: 'survey', at: '#ai .card', title: tx`Pede uma leitura à IA`, act: { label: tx`Analisar inquérito`, press: '#aiRun', shows: '#aiReport.report' },
-    text: tx`A IA interpreta, mas os números são sempre os da página. Só trabalha quando pedes, e podes ver tudo o que lhe é enviado. Nesta demonstração a resposta já está escrita e nada sai daqui.`,
-    after: tx`Conclusões, citações e o que fazer a seguir. Cada número vem dos dados, e podes ver de onde. Percorre a página para leres o resto.` },
-  { view: 'survey', at: '#quality .g', title: tx`Os erros veem-se a tempo`,
-    text: tx`Entrevistas repetidas ou demasiado curtas, valores estranhos, casas sem GPS: a página avisa enquanto a equipa ainda está no terreno. Nunca altera nem apaga uma resposta.` },
-  { view: 'survey', at: '#export .exp', title: tx`Leva tudo contigo`, last: true,
-    text: tx`Relatório em PDF, Excel com gráficos editáveis, mapa e cópia de segurança, com um clique. Agora é contigo: mexe em tudo, aqui não estragas nada.` },
-];
+// Answers chosen on the page before a stop shows, as a visitor would choose them.
+function choose(set = []) {
+  for (const [select, value] of set) {
+    if ($(select).value === value) continue;
+    $(select).value = value;
+    $(select).dispatchEvent(new Event('change'));
+  }
+}
 const GAP = 22; // between the lit area and the card, where the dot rests
 const visit = { step: 0, at: null, acted: false, turn: 0 };
 
@@ -200,7 +189,7 @@ async function until(ready, ms = 8000) {
 
 // The card is a strip at the bottom, like a subtitle, and the rest of the window shows the page.
 function place(scroll) {
-  const stop = STOPS[visit.step];
+  const stop = scenario.stops[visit.step];
   const card = $('#visitCard').getBoundingClientRect();
   if (!stop.at) {
     if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -227,10 +216,10 @@ function moveTo(to, fly) {
 }
 
 function write() {
-  const { title, text, after, act, last } = STOPS[visit.step];
+  const { title, text, after, act, last } = scenario.stops[visit.step];
   $('#visitTitle').textContent = title;
   $('#visitText').textContent = (visit.acted && after) || text;
-  $('#visitCount').textContent = tx`${visit.step + 1} de ${STOPS.length}`;
+  $('#visitCount').textContent = tx`${visit.step + 1} de ${scenario.stops.length}`;
   $('#visit .democontact').hidden = !last;
   $('#visitBack').hidden = !visit.step;
   $('#visitSkip').hidden = !!last;
@@ -239,21 +228,21 @@ function write() {
 
 async function show(step) {
   const turn = ++visit.turn;
-  const { view, before, act } = STOPS[step];
+  const { view, set, act } = scenario.stops[step];
   Object.assign(visit, { step, acted: !!act && !!$(act.shows) });
   $('#visitNext').disabled = false;
-  const tab = () => $(view === 'project' ? '#viewTabs [data-view=project]' : `#surveyTabs [data-uid=${HOUSEHOLDS}]`);
+  const tab = () => $(view === 'survey' ? `#surveyTabs [data-uid=${scenario.open}]` : '#viewTabs [data-view=project]'); // a count project has the project tab only
   const open = () => document.body.dataset.view === view && tab()?.getAttribute('aria-pressed') === 'true' && !$('#overview').hidden;
   if (!open()) { tab()?.click(); await until(open); }
   if (turn !== visit.turn || !$('#visit').open) return;
-  before?.();
+  choose(set);
   write();
   moveTo(place(true), true);
   $('#visitNext').focus({ preventScroll: true });
 }
 
 async function next() {
-  const { act, last } = STOPS[visit.step];
+  const { act, last } = scenario.stops[visit.step];
   if (last) { $('#visit').close(); return; }
   if (!act || visit.acted) { show(visit.step + 1); return; }
   const turn = visit.turn;
@@ -285,7 +274,7 @@ function build() {
   card.append(words, foot);
   dialog.append(el('div', 'lit'), trail, rings, card);
   dialog.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' && visit.step < STOPS.length - 1) show(visit.step + 1);
+    if (e.key === 'ArrowRight' && visit.step < scenario.stops.length - 1) show(visit.step + 1);
     if (e.key === 'ArrowLeft' && visit.step) show(visit.step - 1);
   });
   dialog.addEventListener('close', () => { visit.turn++; document.body.classList.remove('touring-demo'); });
@@ -309,6 +298,6 @@ function startVisit() {
 // Starts the visit once the splash is gone and the newest answers have arrived.
 export async function guide(splashGone) {
   await splashGone;
-  await until(() => !$('#syncBtn').disabled && $('#projectView').children.length > 1);
+  await until(() => !$('#syncBtn').disabled && $(scenario.ready));
   startVisit();
 }
