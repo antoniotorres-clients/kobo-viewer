@@ -91,15 +91,17 @@ function choosePath(path) {
 // Someone with nothing yet has no token to paste, so the tour ends without asking for it.
 const asksToken = () => !tour.connected && tour.path === 'ready';
 
-// With a survey open the card lists only the sections that it has. Without one, the menu shows them all.
+// With a survey open the card lists only the sections that show in the menu, survey or count. Without one, the
+// menu shows every survey section. Needs body.touring first: without it the list and project views hide the tabs.
 function fillMenu() {
-  const open = !$('#overview').hidden;
-  $('nav.areas').classList.toggle('preview', !open);
+  $('nav.areas').classList.toggle('preview', $('#overview').hidden);
   $$('#tourCard [data-tab]').forEach((row) => {
-    row.hidden = open && tabOf(row).hidden;
+    row.hidden = !tabOf(row).getClientRects().length;
     row.querySelector('dd').textContent = tabOf(row).textContent;
   });
+  $$('#tourCard [data-with]').forEach((p) => { p.hidden = !$(`#tourCard [data-tab="${p.dataset.with}"]:not([hidden])`); });
 }
+const emptyMenu = (i) => STOPS[i] === 'menu' && !$$('#tourCard section')[i].querySelector('[data-tab]:not([hidden])');
 
 // On a narrow screen the menu slides to the tabs of this stop.
 function slideMenu() {
@@ -133,19 +135,19 @@ function next() {
 }
 
 // Someone already connected skips the first stop, which is about getting the token. The stop that says
-// to choose a project waits until there is one to choose.
+// to choose a project waits until there is one to choose, and a menu stop with no tab to light is left out.
 export function startTour(connected) {
   if ($('dialog[open]')) return;
   try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ }
   tour.connected = connected;
   const listed = !!$('#activeList .prow'); // the list shows during the tour, whatever is open (app.css)
-  tour.steps = [...STOPS.keys()].filter((i) => (i > 0 || !connected) && (STOPS[i] !== 'projects' || listed));
-  choosePath('ready');
+  document.body.classList.add('touring');
   fillMenu();
+  tour.steps = [...STOPS.keys()].filter((i) => (i > 0 || !connected) && (STOPS[i] !== 'projects' || listed) && !emptyMenu(i));
+  choosePath('ready');
   window.scrollTo({ top: 0, behavior: 'instant' });
   const home = $('.brand i').getBoundingClientRect();
   tour.at = { x: home.left + home.width / 2, y: home.top + home.height / 2 };
-  document.body.classList.add('touring');
   $('#tour').showModal();
   show(tour.steps[0]);
 }
