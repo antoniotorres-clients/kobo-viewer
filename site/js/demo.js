@@ -160,6 +160,7 @@ export function walk() {
   gate.append(dot);
   dot.animate(points.map((p) => ({ transform: `translate(${p.x}px, ${p.y}px)` })), { duration: WALK - 200, fill: 'both' });
   $$('.land g', gate).forEach((station, i) => {
+    if (!scenario.stations[i]) return; // a scenario with fewer names leaves the last points unnamed
     const p = new DOMPoint(0, 0).matrixTransform(station.getScreenCTM());
     const name = el('span', 'station', scenario.stations[i]);
     Object.assign(name.style, { left: `${p.x}px`, top: `${p.y}px`, animationDelay: `${((WALK - 200) * points.filter((x) => x.x < p.x).length) / points.length}ms` });

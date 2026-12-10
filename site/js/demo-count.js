@@ -7,7 +7,7 @@ import { tx } from './i18n.js';
 
 const DAY = 86400000;
 const UID = 'aDemoCount';
-const PROJECT = 'DEMO - T002 Rua Direita';
+const PROJECT = 'DEMO - T002 Baixa';
 const iso = (ms) => new Date(ms).toISOString();
 const phone = (ms) => iso(ms).replace('Z', '+00:00'); // the phone's own clock, as the app sends it
 const midnight = (now) => Math.floor(now / DAY) * DAY;
@@ -34,26 +34,26 @@ const LISTS = {
 };
 
 /* ---------- sessions ---------- */
-// Four points in the centre of a town, each with its own rhythm: pedestrians per hour at 08:00, 12:30 and 17:30.
-// inside: the share counted inside the area to be pedestrianised.
+// Three points in Lisbon's Baixa, each with its own rhythm: pedestrians per hour at 08:00, 12:30 and 17:30. Names and
+// places are those of the simulated count project in Kobo (SIM - T26998 Baixa), so the demo and that test project show
+// the same map; the counts are the demo's own. inside: the share counted inside the area to be pedestrianised.
 const POINTS = [
-  { name: 'Escola do Castelo', at: [37.7536, -7.6612], rates: [260, 80, 150], inside: 0.55, women: 0.56, ages: { child: 44, teen: 22, adult: 30, senior: 4 } },
-  { name: 'Mercado Municipal', at: [37.7521, -7.6585], rates: [170, 150, 70], inside: 0.7, women: 0.62, ages: { adult: 52, senior: 34, teen: 3, child: 3, delivery: 7, wheelchair: 1 } },
-  { name: 'Rua Direita', at: [37.7509, -7.6603], rates: [110, 140, 170], inside: 0.8, women: 0.53, ages: { adult: 58, senior: 22, teen: 9, child: 6, wheelchair: 2, delivery: 3 } },
-  { name: 'Largo da Feira', at: [37.7498, -7.6627], rates: [50, 100, 190], inside: 0.65, women: 0.5, ages: { adult: 50, teen: 18, child: 16, senior: 14, wheelchair: 2 } },
+  { name: 'Rua Augusta (Arco)', at: [38.70885, -9.1368], rates: [60, 200, 280], inside: 0.62, women: 0.52, ages: { adult: 64, teen: 12, child: 10, senior: 10, wheelchair: 2, delivery: 2 } },
+  { name: 'Praça da Figueira', at: [38.7137, -9.1381], rates: [120, 230, 160], inside: 0.55, women: 0.6, ages: { adult: 50, senior: 26, child: 8, teen: 6, delivery: 8, wheelchair: 2 } },
+  { name: 'Rossio (estação)', at: [38.7144, -9.141], rates: [300, 160, 220], inside: 0.7, women: 0.54, ages: { adult: 66, senior: 12, teen: 12, child: 4, delivery: 5, wheelchair: 1 } },
 ];
 const SLOTS = [8 * 60, 12 * 60 + 30, 17 * 60 + 30]; // minutes after midnight, on the phone's clock
 const MINUTES = 30;
 const DAYS = [1, 1.1, 0.85]; // how busy each day was
 const WEATHER = [['sunny', 'sunny', 'wind'], ['sunny', 'cloudy', 'sunny'], ['cloudy', 'sunny', 'rain']]; // [day][slot]
 // One case of each thing the count screen asks to look at, and a few notes from the teams.
-const SHORT = { point: 3, day: 0, slot: 1, minutes: 15 };
-const RESUMED = { point: 2, day: 1, slot: 0, pause: [13, 15] }; // stopped at minute 13, continued at 15
-const LOST = { point: 1, day: 2, slot: 0, taps: 4 }; // taps that the app counted and Kobo did not receive
+const SHORT = { point: 1, day: 0, slot: 1, minutes: 15 };
+const RESUMED = { point: 0, day: 1, slot: 0, pause: [13, 15] }; // stopped at minute 13, continued at 15
+const LOST = { point: 2, day: 2, slot: 0, taps: 4 }; // taps that the app counted and Kobo did not receive
 const NOTES = {
-  '0|0|2': tx`Saída da escola com muitos pais a pé.`,
-  '3|0|1': tx`Contagem interrompida: feira semanal a montar no largo.`,
-  '1|2|0': tx`Obras na passadeira junto ao mercado.`,
+  '2|0|0': tx`Comboio atrasado: muita gente a sair da estação ao mesmo tempo.`,
+  '1|0|1': tx`Contagem interrompida: feira de Natal a montar na praça.`,
+  '0|2|0': tx`Obras na calçada junto ao Arco, peões desviados para o centro da rua.`,
 };
 
 function taps(d, point, from, to, rate) {
@@ -117,12 +117,12 @@ export const SCENARIO = {
   ready: '#countOverviewBody > *',
   stations: POINTS.map((p) => p.name),
   stops: [
-    { view: 'count', title: tx`O contexto: uma rua devolvida aos peões`,
-      text: tx`A câmara municipal estuda tornar pedonais a Rua Direita e o Largo da Feira, no centro da vila. O estudo de mobilidade tem de caracterizar a situação de referência, ou seja, quem anda hoje a pé no centro, por onde e a que horas. Durante três dias, quatro equipas contaram os peões em quatro pontos, com uma app de contagem que envia cada sessão para o KoboToolbox. A recolha terminou. Segue-se a análise.` },
+    { view: 'count', title: tx`O contexto: a Baixa devolvida aos peões`,
+      text: tx`Está em estudo alargar a zona pedonal da Baixa, da Rua Augusta à Praça da Figueira e ao Rossio. O estudo de mobilidade tem de caracterizar a situação de referência, ou seja, quem anda hoje a pé na Baixa, por onde e a que horas. Durante três dias, três equipas contaram os peões em três pontos, com uma app de contagem que envia cada sessão para o KoboToolbox. A recolha terminou. Segue-se a análise.` },
     { view: 'count', at: '#countOverviewBody', title: tx`Cada toque, um peão`,
       text: tx`A página soma todas as sessões e converte-as em peões por hora, para que contagens de durações diferentes se possam comparar. Os principais resultados escrevem-se sozinhos, por regras fixas e sem IA.` },
     { view: 'count', at: '#countPointsBody', title: tx`Ponto a ponto, horário a horário`,
-      text: tx`Cada ponto tem o seu ritmo. Junto à escola, o movimento concentra-se à entrada das aulas; no largo, cresce ao fim da tarde. É aqui que se vê onde a intervenção toca mais gente.` },
+      text: tx`Cada ponto tem o seu ritmo. No Rossio, junto à estação, o movimento concentra-se de manhã; na Praça da Figueira, à hora de almoço; na Rua Augusta, cresce ao fim da tarde. É aqui que se vê onde a intervenção toca mais gente.` },
     { view: 'count', at: '#countMapCanvas', title: tx`Os pontos no mapa`,
       text: tx`Cada ponto de contagem no seu lugar, maior onde passam mais peões por hora. As coordenadas nunca saem do navegador.` },
     { view: 'count', at: '#countDayBody', title: tx`As horas de ponta`,
