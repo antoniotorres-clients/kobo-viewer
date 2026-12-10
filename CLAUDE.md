@@ -105,6 +105,10 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   translated too, and a new AI analysis is written in the language of the page. Portuguese texts are the keys of
   `site/js/en.js` and `demo-en.js` (see `site/js/i18n.js`): change both together. The results sent to the AI keep one format
   in every language, and labels of the page inside them use `asData`, or kept analyses would say that the data changed.
+- **Local copies show only to their token.** Owner decision of 2026-12-10: a token is one user, and the page shows only
+  what the current Kobo token sees. Each copy keeps the short fingerprints of the tokens that listed its survey (`kc.owner`, `claim` in
+  `site/js/projects.js`); without a token the list is empty, and removing or replacing the token closes a survey the new
+  one does not see. Copies are hidden, never deleted, and come back with their token. "Sair" keeps the token.
 - **EU server.** Data stays in the EU (Ireland, Germany). Accounts cannot move between Kobo servers
   later.
 - **Kobo Community plan.** The researcher qualifies as a volunteer of a nonprofit association. Any use

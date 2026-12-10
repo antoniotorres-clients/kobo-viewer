@@ -130,6 +130,30 @@ export function isFirstSync(targets, local) {
   return targets.length > 0 && !targets.some((a) => saved.has(a.uid));
 }
 
+/* ---------- whose local copies these are ---------- */
+// Local copies are kept for good, but each one is shown only to a token that has listed its survey: without a token
+// the list is empty, and another token sees only its own account. The token itself is never stored for this, only a
+// short fingerprint of it. owners: { uid: [fingerprint, ...] }; a survey shared between accounts has several.
+export async function fingerprint(token) {
+  const text = String(token || '').trim();
+  if (!text) return '';
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`kobo-viewer\n${text}`));
+  return [...new Uint8Array(digest)].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function claim(owners, uids, fp) {
+  const out = { ...owners };
+  if (!fp) return out;
+  for (const uid of uids) {
+    const had = Array.isArray(out[uid]) ? out[uid] : [];
+    if (!had.includes(fp)) out[uid] = [...had, fp];
+  }
+  return out;
+}
+
+export const ownedBy = (owners, uid, fp) => !!fp && Array.isArray(owners?.[uid]) && owners[uid].includes(fp);
+export const ownedLocal = (local, owners, fp) => local.filter((l) => ownedBy(owners, l.uid, fp));
+
 // The states to remember after reading the Kobo list, so labels survive going offline.
 export function knownStates(remote, local, previous = {}) {
   const out = { ...previous };

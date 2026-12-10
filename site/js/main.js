@@ -22,7 +22,7 @@ import { workbook } from './xlsx.js';
 import { enter, leave } from './gate.js';
 import { initTour, startTour, tourSeen } from './tour.js';
 import * as db from './store.js';
-import { classifySurveys, isFirstSync, knownStates, koboState, lastArrival, projectMembers, surveyTitle } from './projects.js';
+import { claim, classifySurveys, fingerprint, isFirstSync, knownStates, koboState, lastArrival, ownedBy, ownedLocal, projectMembers, surveyTitle } from './projects.js';
 import { drawProject, initProjectView, setView, showView } from './project-view.js';
 import { initProjectList, showSurveys, showListLoading, markOpen, readySearch } from './project-list.js';
 import { $, $$, el, NF, NF1, hbars, columns, pyramid, tableToggle, toast, initTooltip } from './charts.js';
@@ -30,7 +30,7 @@ import { LOCALE, translatePage, tx } from './i18n.js';
 import { isCountForm, projectKind } from './kind.js';
 import { countHero, countScope, drawCounts } from './count-view.js';
 
-const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project', known: 'kc.known' };
+const KEYS = { relay: 'kc.relay', token: 'kc.token', project: 'kc.project', known: 'kc.known', owner: 'kc.owner' };
 const state = { uid: null, form: null, present: [], unknown: 0, records: [], syncs: [], names: new Set(), remote: null, people: [], busy: false, kind: 'survey' };
 
 /* ---------- settings: token stays in this browser only ---------- */
@@ -48,6 +48,32 @@ function forgetToken() {
   safe(() => localStorage.removeItem(KEYS.token));
 }
 const client = () => new KoboClient(getRelay(), getToken());
+
+/* ---------- whose local copies are shown: only the current token's (projects.js) ---------- */
+let account = { token: null, fp: '' };
+async function currentFp() {
+  const token = getToken();
+  if (account.token !== token) { const fp = await fingerprint(token); account = { token, fp }; }
+  return account.fp;
+}
+const getOwners = () => safe(() => JSON.parse(localStorage.getItem(KEYS.owner) || '{}'), {}) || {};
+async function claimSurveys(token, listed) {
+  const fp = await fingerprint(token);
+  safe(() => localStorage.setItem(KEYS.owner, JSON.stringify(claim(getOwners(), listed.map((a) => a.uid), fp))));
+}
+async function ownLocal() {
+  const fp = await currentFp();
+  return fp ? ownedLocal(await db.localSurveys(), getOwners(), fp) : [];
+}
+const isOwn = async (uid) => ownedBy(getOwners(), uid, await currentFp());
+let listedFor = null; // the token whose Kobo list is in state.remote
+
+// After the token is removed or replaced: the open survey closes if the new token does not see it. Nothing is deleted.
+function closeSurvey() {
+  Object.assign(state, { uid: null, form: null, present: [], unknown: 0, records: [], syncs: [], names: new Set(), people: [], kind: 'survey' });
+  safe(() => localStorage.removeItem(KEYS.project));
+  render();
+}
 
 /* ---------- formatting ---------- */
 // pt-PT dates in Intl come out numeric ("6/03"); compose "6 mar." from the month name instead.
@@ -90,8 +116,9 @@ const getKnown = () => safe(() => JSON.parse(localStorage.getItem(KEYS.known) ||
 
 async function renderList() {
   let local = [];
+  if (state.uid && !(await isOwn(state.uid))) closeSurvey();
   try {
-    local = await db.localSurveys();
+    local = await ownLocal();
     $('#connectBtn').textContent = local.length ? tx`Ligar` : tx`Ligar e sincronizar`; // see firstSync
     const counts = await Promise.all(local.map(async (l) => (await db.getSyncs(l.uid)).at(-1)?.kobo ?? db.countRecords(l.uid))); // as in the open survey
     local = local.map((l, i) => ({ ...l, count: counts[i], countForm: isCountForm(parseForm(l.asset)) }));
@@ -336,6 +363,7 @@ async function connect(e) {
   const relay = $('#relay').value.trim();
   const token = $('#token').value.trim() || getToken();
   saveSettings(relay, token, $('#remember').checked);
+  if (token !== listedFor) { state.remote = null; listedFor = null; } // never one account's list under another token
   $('#token').value = '';
   $('#token').placeholder = token ? tx`Token guardado neste navegador` : '';
   setBusy(state.busy);
@@ -349,8 +377,10 @@ async function connect(e) {
   connecting = true;
   try {
     const listed = await client().listAssets();
+    if (getToken() === token) await claimSurveys(token, listed);
     if (getToken() === token) { // unless it was removed or replaced meanwhile
       state.remote = listed;
+      listedFor = token;
       connected = true;
     }
   } catch (err) {
@@ -368,7 +398,7 @@ async function connect(e) {
 
 // Connecting an account for the first time brings its answers too, and opens the survey when there is only one.
 async function firstSync() {
-  const local = await db.localSurveys().catch(() => null);
+  const local = await ownLocal().catch(() => null);
   if (!local || !state.remote || state.busy || !isFirstSync(state.remote.filter(syncable), local)) return;
   await syncAll();
   const active = (state.remote || []).filter((a) => koboState(a) === 'deployed');
@@ -378,6 +408,7 @@ async function firstSync() {
 function disconnect() {
   forgetToken();
   state.remote = null;
+  listedFor = null;
   $('#token').value = '';
   $('#token').placeholder = '';
   $('#remember').checked = false;
@@ -499,7 +530,11 @@ async function syncAll() {
   const total = { new: 0, edited: 0, missing: 0 };
   let done = 0;
   try {
-    state.remote = await kc.listAssets();
+    const listed = await kc.listAssets();
+    if (getToken() !== kc.token) return; // the token was removed or replaced meanwhile
+    await claimSurveys(kc.token, listed);
+    state.remote = listed;
+    listedFor = kc.token;
     const targets = state.remote.filter(syncable);
     if (!targets.length) { toast(tx`Não há inquéritos publicados para sincronizar.`); return; }
     queue = targets;
@@ -1392,8 +1427,14 @@ function start(splashGone) {
   renderList();
   const last = safe(() => localStorage.getItem(KEYS.project));
   if (getRelay() && getToken()) connect();
-  if (last) openSurvey(last, true);
-  else welcome(splashGone);
+  openLast(last, splashGone);
+}
+
+// The survey open at the last visit comes back only for the token that sees it.
+async function openLast(last, splashGone) {
+  if (last && (await isOwn(last))) return openSurvey(last, true);
+  if (last) safe(() => localStorage.removeItem(KEYS.project));
+  welcome(splashGone);
 }
 translatePage();
 enter(start);

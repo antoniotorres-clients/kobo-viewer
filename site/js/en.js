@@ -167,7 +167,7 @@ export const EN = {
   'Limpar os dados do navegador apaga-a sempre.': 'Clearing the browser data always deletes it.',
   'Proteger': 'Protect',
   'Token e chaves': 'Token and keys',
-  'Remove deste navegador o token do KoboToolbox e as chaves de IA. As cópias e as análises ficam.': 'Removes the KoboToolbox token and the AI keys from this browser. The copies and the analyses stay.',
+  'Remove deste navegador o token do KoboToolbox e as chaves de IA. As cópias e as análises ficam guardadas, mas só voltam a aparecer com esse token.': 'Removes the KoboToolbox token and the AI keys from this browser. The copies and the analyses stay saved, but show again only with that token.',
   'Remover': 'Remove',
   'Sessão': 'Session',
   'Ao sair, a página volta a pedir o login. O token, as chaves e as cópias ficam neste navegador.': 'After you exit, the page asks for the login again. The token, the keys and the copies stay in this browser.',
