@@ -27,6 +27,21 @@ function send(res, status, body, origin) {
   res.end(body === null ? '' : JSON.stringify(body));
 }
 
+// The count as the app will send it with a location: a gps per session, taken at the first pedestrian counted.
+// Invented places a few hundred metres apart, with a few metres of noise. The fixtures themselves stay without it.
+const PLACES = { 'Sample square': [38.7139, -9.1394], 'Test street': [38.7108, -9.1365] };
+function withGps(given) {
+  if (Array.isArray(given)) {
+    return given.map((s, i) => { // Kobo copies the first geopoint into _geolocation
+      if (!PLACES[s.location]) return s;
+      const [lat, lon] = [PLACES[s.location][0] + ((i % 3) - 1) * 0.00004, PLACES[s.location][1]];
+      return { ...s, gps: `${lat.toFixed(6)} ${lon.toFixed(6)} 0 5`, _geolocation: [Number(lat.toFixed(6)), Number(lon.toFixed(6))] };
+    });
+  }
+  const survey = given.content.survey.flatMap((row) => (row.name === 'location' ? [row, { type: 'geopoint', name: 'gps', label: 'Location (GPS)' }] : [row]));
+  return { ...given, content: { ...given.content, survey }, uid: 'aTestCount06', asset_type: 'survey', has_deployment: true, deployment_status: 'deployed', deployment__submission_count: 6 };
+}
+
 createServer((req, res) => {
   const origin = req.headers.origin;
   if (req.method === 'OPTIONS') return send(res, 204, null, origin);
@@ -46,7 +61,7 @@ createServer((req, res) => {
     { asset: { ...form, uid: 'aTestArch04', name: 'Archived test project (invented)', has_deployment: true, deployment_status: 'archived', deployment__submission_count: 8 }, data: subs.slice(0, 8) },
     { asset: fixture('roster-form.json'), data: fixture('roster-submissions.json') },
     { asset: fixture('quality-form.json'), data: fixture('quality-submissions.json') },
-    { asset: { ...fixture('count-form.json'), uid: 'aTestCount06', asset_type: 'survey', has_deployment: true, deployment_status: 'deployed', deployment__submission_count: 6 }, data: fixture('count-submissions.json') },
+    { asset: withGps(fixture('count-form.json')), data: withGps(fixture('count-submissions.json')) },
     { asset: { ...form, uid: 'aTestDraft03', name: 'Draft project (invented)', has_deployment: false, deployment_status: 'draft', deployment__submission_count: 0 }, data: null },
   ];
   const deleted = new Set(String(process.env.MOCK_DELETED || '').split(',').filter(Boolean));

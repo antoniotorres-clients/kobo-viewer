@@ -98,7 +98,7 @@
   </div>
 </div>
 <nav class="areas" aria-label="Secções">
-  <div class="wrap"><a class="count-data" href="#countOverview" hidden>Visão Geral</a><a class="count-data" href="#countPoints" hidden>Por ponto</a><a class="count-data" href="#countDay" hidden>Ao longo do dia</a><a class="count-data" href="#countWho" hidden>Quem passou</a><a class="count-data" href="#countSessions" hidden>Sessões</a><a class="needs-data" href="#overview" hidden>Visão Geral</a><a class="needs-data" href="#collection" hidden>Acompanhamento da recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#crosstabs" hidden>Cruzamentos</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#ai" hidden>Análise com IA</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
+  <div class="wrap"><a class="count-data" href="#countOverview" hidden>Visão Geral</a><a class="count-data" href="#countPoints" hidden>Por ponto</a><a class="count-data" href="#countMap" hidden>Mapa</a><a class="count-data" href="#countDay" hidden>Ao longo do dia</a><a class="count-data" href="#countWho" hidden>Quem passou</a><a class="count-data" href="#countSessions" hidden>Sessões</a><a class="needs-data" href="#overview" hidden>Visão Geral</a><a class="needs-data" href="#collection" hidden>Acompanhamento da recolha</a><a class="needs-data" href="#questions" hidden>Perguntas</a><a class="needs-data" href="#members" id="membersNav" hidden>Pessoas</a><a class="needs-data" href="#crosstabs" hidden>Cruzamentos</a><a class="needs-data" href="#map" hidden>Mapa</a><a class="needs-data" href="#ai" hidden>Análise com IA</a><a class="needs-data" href="#quality" hidden>Qualidade</a><a class="needs-data" href="#copy" hidden>Cópia local</a><a class="needs-data" href="#export" hidden>Exportar</a></div>
 </nav>
 </div>
 
@@ -132,6 +132,19 @@
   <section class="block count-data" id="countPoints" hidden>
     <div class="shead"><div><h2>Por ponto</h2><p>Peões contados em cada ponto, por dia e por horário de início.</p></div><div class="auto">Calculado automaticamente</div></div>
     <div class="cstack" id="countPointsBody"></div>
+  </section>
+
+  <section class="block count-data" id="countMap" hidden>
+    <div class="shead"><div><h2>Mapa</h2><p id="countMapNote"></p></div></div>
+    <div class="card">
+      <div id="countMapPanel" hidden>
+        <div class="mapbar"><label>Fundo <select id="countMapBase"><option value="streets">Mapa</option><option value="satellite">Satélite (2016)</option></select></label></div>
+        <div id="countMapCanvas"></div>
+        <p class="note">Cada ponto é um local de contagem, no sítio médio das suas sessões. Quanto maior, mais peões por hora.</p>
+      </div>
+      <p class="note" id="countMapSpread"></p>
+      <p class="note" id="countMapNotice" role="status"></p>
+    </div>
   </section>
 
   <section class="block count-data" id="countDay" hidden>

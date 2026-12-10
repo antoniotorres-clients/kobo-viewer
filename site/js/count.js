@@ -2,6 +2,9 @@
 // `events`; a session is one submission. Every survey of the project has the same form (kind.js), so their sessions
 // are added up. Hours and days are read from the time text that the phone sent, its own clock, never converted to the
 // zone of the browser. Rates are taps per hour of counting, so a short session weighs less.
+// Coordinates (the app's gps, when it sends one) are read as on the survey map (geo.js) and stay in the browser.
+import { coordinates } from './geo.js';
+
 export const COUNT = {
   join: 5,     // minutes: a session that starts this soon after the end of the previous one, same counter and point, continues it
   short: 0.75, // a counting period under this share of the median length is short
@@ -33,7 +36,7 @@ const tally = (list, key) => {
 const sorted = (map) => [...map].map(([code, n]) => ({ code, n })).sort((a, b) => b.n - a.n || String(a.code).localeCompare(String(b.code)));
 
 // One session from one submission. uid: of the survey, so that two surveys never mix their sessions.
-function session(uid, sub) {
+function session(uid, sub, form) {
   const events = Array.isArray(sub.events) ? sub.events : [];
   const taps = events.map((e) => ({ time: text(e['events/time']), zone: text(e['events/zone']), gender: text(e['events/gender']), age: text(e['events/age']) }));
   const start = text(sub.start), end = text(sub.end);
@@ -44,6 +47,7 @@ function session(uid, sub) {
     key: `${uid}/${sub._id}`, uid, id: sub._id, sessionId: text(sub.session_id), start, end, minutes,
     day: dayOf(start), clock: clockOf(start), point: location, pointKey: pointKey(location),
     enumerator: text(sub.enumerator), weather: text(sub.weather), notes: text(sub.notes),
+    coords: form ? coordinates(sub, form) : null,
     appTotal: num(sub.total), appInside: num(sub.total_inside), appOutside: num(sub.total_outside), taps,
   };
 }
@@ -82,9 +86,31 @@ function minutesByHour(s) {
   return out;
 }
 
-// surveys: [{ uid, subs }], subs as Kobo sends them (repeat entries under `events`).
+// Metres between two points, close enough at the size of a town.
+const metres = (a, b) => 6371000 * Math.hypot(((b.lat - a.lat) * Math.PI) / 180, ((b.lon - a.lon) * Math.PI * Math.cos((a.lat * Math.PI) / 180)) / 180);
+
+// One point per place on the map, where its sessions were: the mean of their coordinates. A session without a place
+// name is a point of its own.
+function placesOf(sessions, pointName) {
+  const groups = new Map();
+  for (const s of sessions) {
+    if (!s.coords) continue;
+    const key = s.point ? s.pointKey : `#${s.key}`;
+    groups.set(key, [...(groups.get(key) ?? []), s]);
+  }
+  return [...groups].map(([key, list]) => {
+    const at = { lat: list.reduce((t, s) => t + s.coords.lat, 0) / list.length, lon: list.reduce((t, s) => t + s.coords.lon, 0) / list.length };
+    const all = sessions.filter((s) => (s.point ? s.pointKey : `#${s.key}`) === key);
+    const taps = all.reduce((t, s) => t + s.taps.length, 0);
+    const minutes = all.reduce((t, s) => t + (s.minutes ?? 0), 0);
+    return { key, name: key.startsWith('#') ? '' : pointName(key), ...at, taps, minutes, rate: rate(taps, minutes), sessions: all.length, located: list.length,
+      spread: Math.max(...list.map((s) => metres(at, s.coords))) };
+  }).sort((a, b) => b.taps - a.taps || a.name.localeCompare(b.name));
+}
+
+// surveys: [{ uid, subs, form }], subs as Kobo sends them (repeat entries under `events`).
 export function countFigures(surveys) {
-  const sessions = surveys.flatMap(({ uid, subs }) => (subs ?? []).map((sub) => session(uid, sub)));
+  const sessions = surveys.flatMap(({ uid, subs, form }) => (subs ?? []).map((sub) => session(uid, sub, form)));
   const taps = sessions.flatMap((s) => s.taps.map((t) => ({ ...t, session: s })));
   const minutes = sessions.reduce((t, s) => t + (s.minutes ?? 0), 0);
   const periods = periodsOf(sessions);
@@ -176,6 +202,7 @@ export function countFigures(surveys) {
     enumerators: [...new Set(sessions.map((s) => s.enumerator).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
     short: periods.filter((p) => p.short).length, continued: periods.filter((p) => p.parts > 1).length,
     differs: periods.reduce((t, p) => t + p.differs.length, 0),
+    places: placesOf(sessions, pointName), located: sessions.filter((s) => s.coords).length,
     first: days[0] ?? null, last: days.at(-1) ?? null,
   };
 }

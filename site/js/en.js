@@ -905,6 +905,14 @@ export const EN = {
 
   /* ---------- count projects (count-view.js) ---------- */
   'Dentro ou fora da zona': 'Inside or outside the zone',
+  'Cada ponto é um local de contagem, no sítio médio das suas sessões. Quanto maior, mais peões por hora.': 'Each point is a counting place, at the mean position of its sessions. The larger, the more pedestrians per hour.',
+  '{0} de {1} com coordenadas, em {2}.': '{0} of {1} with coordinates, at {2}.',
+  'As sessões ainda não têm coordenadas. O mapa aparece quando a app enviar a localização de cada contagem.': 'The sessions have no coordinates yet. The map appears when the app sends the location of each count.',
+  '«{0}»: as sessões estão até {1} m umas das outras.': '“{0}”: the sessions are up to {1} m from each other.',
+  'Sem nome': 'No name',
+  'Sessão sem local': 'Session without a place',
+  '{0} peões · {1} por hora': '{0} pedestrians · {1} per hour',
+  'mostra os locais de contagem': 'shows the counting places',
   'Por ponto': 'By point',
   'Ao longo do dia': 'Through the day',
   'Quem passou': 'Who passed',

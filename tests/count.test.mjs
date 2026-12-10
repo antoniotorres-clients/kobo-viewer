@@ -114,3 +114,25 @@ test('an empty project has no figures, and nothing breaks', () => {
   assert.equal(none.taps, 0);
   assert.equal(none.sessions, 1);
 });
+
+test('the map has one point per place, where its sessions were, and points out sessions far apart', () => {
+  const form = { questions: [{ type: 'geopoint', path: 'gps', inRepeat: false }] };
+  const at = (sub, gps) => ({ ...sub, gps });
+  const f = countFigures([{ uid: 'a', form, subs: [
+    at(session(1, { start: '2026-12-01T08:00:00+00:00', minutes: 60, n: 60, location: 'A' }), '38.7100 -9.1400 0 5'),
+    at(session(2, { start: '2026-12-01T10:00:00+00:00', minutes: 60, n: 120, location: 'A' }), '38.7102 -9.1400 0 5'),
+    at(session(3, { start: '2026-12-01T08:00:00+00:00', minutes: 30, n: 30, location: 'B' }), '38.7200 -9.1400 0 5'),
+    at(session(4, { start: '2026-12-01T10:00:00+00:00', minutes: 30, n: 30, location: 'B' }), '38.7230 -9.1400 0 5'),
+    session(5, { start: '2026-12-01T12:00:00+00:00', minutes: 60, n: 6, location: 'C' }),
+    at(session(6, { start: '2026-12-01T12:00:00+00:00', minutes: 60, n: 6, location: '' }), '38.7000 -9.1500 0 5'),
+  ] }]);
+  assert.equal(f.located, 5);
+  assert.deepEqual(f.places.map((p) => p.name), ['A', 'B', '']);
+  const a = f.places[0];
+  assert.equal(a.lat, (38.71 + 38.7102) / 2);
+  assert.equal(a.taps, 180);
+  assert.equal(a.rate, 90);
+  assert.ok(a.spread < 15);
+  assert.ok(f.places[1].spread > 150); // 0.003 degrees of latitude apart: about 330 m
+  assert.equal(countFigures([{ uid: 'a', subs: [session(1, { start: '2026-12-01T08:00:00+00:00', minutes: 60 })] }]).places.length, 0);
+});

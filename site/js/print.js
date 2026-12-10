@@ -38,9 +38,23 @@ function parts() {
 
 // A count project (count-view.js): its own sections, then the quality and the local copy, as the page shows them.
 function countParts() {
-  return [...['#countOverview', '#countPoints', '#countDay', '#countWho', '#countSessions'].map((id) => ({ key: id, label: heading(id), build: () => clone(id) })),
+  const part = (id) => ({ key: id, label: heading(id), build: () => clone(id) });
+  return [part('#countOverview'), part('#countPoints'),
+    shown('#countMapPanel') && { key: 'count map', label: heading('#countMap'), note: tx`mostra os locais de contagem`, off: true, build: countMapCopy },
+    ...['#countDay', '#countWho', '#countSessions'].map(part),
     { key: 'quality', label: heading('#quality'), build: () => clone('#quality') },
-    { key: 'copy', label: heading('#copy'), off: true, build: () => clone('#copy') }];
+    { key: 'copy', label: heading('#copy'), off: true, build: () => clone('#copy') }].filter(Boolean);
+}
+
+async function countMapCopy() {
+  const copy = $('#countMap').cloneNode(true);
+  const image = el('img');
+  image.alt = '';
+  image.src = await source.mapImage();
+  await image.decode();
+  copy.querySelector('#countMapCanvas').replaceWith(image, ...[...copy.querySelectorAll('.mapcredits')].map((c) => el('p', 'pcredits', c.textContent)));
+  copy.querySelector('.mapbar')?.remove();
+  return [copy];
 }
 
 // The page shows the project or the survey. Either can be printed, whichever is on the screen.
