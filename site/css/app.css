@@ -658,6 +658,12 @@ footer .democontact { grid-column: 1 / -1; }
 /* Count projects (Field Counter, count-view.js): body[data-kind="count"] shows the count sections in the place of the
    survey ones. Without it the count sections never show, so the survey pages stay as they were. */
 body:not([data-kind="count"]) .count-data { display: none !important; }
+/* Counts are another kind of data, so they get their own accent: soft teal in the place of orange and gold, through the
+   same variables (as .tourcard does). Survey pages never carry data-kind="count" and keep their colours. */
+body[data-kind="count"] { --orange: #2a9d8f; --orange-dk: #1d7468; --gold: #7fc8bc; }
+body[data-kind="count"] [stroke="#de791c"] { stroke: var(--orange); } /* drawings with the colour written in (hero, export icons) */
+body[data-kind="count"] [fill="#de791c"] { fill: var(--orange); }
+body[data-kind="count"] [stroke="#e7a614"] { stroke: var(--gold); }
 body[data-kind="count"] :is(#overview, #collection, #questions, #members, #crosstabs, #map, #ai),
 body[data-kind="count"] nav.areas a.needs-data:is([href="#overview"], [href="#collection"], [href="#questions"], [href="#members"], [href="#crosstabs"], [href="#map"], [href="#ai"]) { display: none !important; }
 #countPdf { margin-left: auto; }
