@@ -89,7 +89,9 @@ function draw() {
   $('#pfound').textContent = !typed ? '' : found ? countOf(found, tx`inquérito encontrado`, tx`inquéritos encontrados`) : tx`Nenhum projeto ou inquérito com esse nome.`;
   $('#psearch').hidden = !total;
   const projects = new Set(active.map((s) => s.project?.key).filter(Boolean)).size;
-  $('#activeCount').textContent = [projects && countOf(projects, tx`projeto`, tx`projetos`), active.length && countOf(active.length, tx`inquérito`, tx`inquéritos`)].filter(Boolean).join(' · ');
+  const counts = active.filter((s) => s.project && isCountProject(view.surveys, s.project.key)).length; // surveys of count projects
+  const asked = active.length - counts;
+  $('#activeCount').textContent = [projects && countOf(projects, tx`projeto`, tx`projetos`), asked && countOf(asked, tx`inquérito`, tx`inquéritos`), counts && countOf(counts, tx`contagem`, tx`contagens`)].filter(Boolean).join(' · ');
   $('#pcode').hidden = !!typed || active.every((s) => s.project);
   $('#pkey').hidden = !view.connected || !shown.some((g) => g.surveys.some((p) => p.hasLocal));
   $('#moreCount').textContent = `(${NF.format(other.length)})`;
