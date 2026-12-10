@@ -420,9 +420,9 @@
     <div aria-live="polite">
       <section>
         <h2 id="tourTitle1">Antes de começar</h2>
-        <div class="paths" role="group" aria-labelledby="tourTitle1"><button type="button" data-path="ready" aria-pressed="true">Já tenho inquéritos</button><button type="button" data-path="new" aria-pressed="false">Estou a começar</button></div>
+        <div class="paths" role="group" aria-labelledby="tourTitle1"><button type="button" data-path="ready" aria-pressed="true">Já tenho dados</button><button type="button" data-path="new" aria-pressed="false">Estou a começar</button></div>
         <div data-for="ready">
-          <p>Só falta o token: a chave que deixa esta página ler os teus inquéritos.</p>
+          <p>Só falta o token: a chave que deixa esta página ler os teus dados.</p>
           <ol>
             <li><span>Abre a <a href="https://eu.kobotoolbox.org/#/account/security" target="_blank" rel="noopener noreferrer">página do token</a> no KoboToolbox e copia a «Chave de API» (API Key).</span></li>
             <li><span>Volta aqui e cola-a nas <button class="textbtn" id="tourToken" type="button">Definições</button>.</span></li>
@@ -430,12 +430,12 @@
           <p>A conta tem de ser do servidor UE. Não partilhes o token.</p>
         </div>
         <div data-for="new" hidden>
-          <p>Os inquéritos fazem-se no KoboToolbox. Esta página analisa as respostas.</p>
+          <p>Os formulários, de inquéritos ou de contagens, fazem-se no KoboToolbox. Esta página analisa os dados.</p>
           <ol>
             <li><span><a href="https://eu.kobotoolbox.org/accounts/signup/" target="_blank" rel="noopener noreferrer">Cria uma conta</a> no servidor UE.</span></li>
             <li><span><a href="https://support.kobotoolbox.org/quick_start.html" target="_blank" rel="noopener noreferrer">Cria e publica um formulário</a>.</span></li>
             <li><span><a href="https://support.kobotoolbox.org/kobocollect_on_android_latest.html" target="_blank" rel="noopener noreferrer">Instala a app KoboCollect</a> e recolhe respostas.</span></li>
-            <li><span>Volta aqui e escolhe «Já tenho inquéritos».</span></li>
+            <li><span>Volta aqui e escolhe «Já tenho dados».</span></li>
           </ol>
           <p>Os guias estão em inglês. Esta visita repete-se nas Definições.</p>
         </div>
@@ -453,6 +453,12 @@
         <h2 id="tourTitle3">Vê os resultados</h2>
         <p>Com um inquérito aberto, este menu leva-te a cada secção e mostra onde estás. Por cima dele, mudas de inquérito com um clique. «Projetos» leva-te aos outros projetos.</p>
         <dl>
+          <div data-tab="#countOverview"><dt>O essencial da contagem</dt><dd></dd></div>
+          <div data-tab="#countPoints"><dt>Peões em cada ponto</dt><dd></dd></div>
+          <div data-tab="#countMap"><dt>Os locais de contagem</dt><dd></dd></div>
+          <div data-tab="#countDay"><dt>As horas de mais movimento</dt><dd></dd></div>
+          <div data-tab="#countWho"><dt>Zona, género e idade</dt><dd></dd></div>
+          <div data-tab="#countSessions"><dt>Cada sessão de contagem</dt><dd></dd></div>
           <div data-tab="#overview"><dt>O essencial do projeto e do inquérito</dt><dd></dd></div>
           <div data-tab="#collection"><dt>O ritmo do trabalho</dt><dd></dd></div>
           <div data-tab="#questions"><dt>Cada resposta em detalhe</dt><dd></dd></div>
@@ -463,7 +469,7 @@
       </section>
       <section hidden>
         <h2 id="tourTitle4">Aprofunda e guarda</h2>
-        <p>A IA só trabalha quando pedes, com a tua chave. Tudo o resto funciona sem ela.</p>
+        <p data-with="#ai">A IA só trabalha quando pedes, com a tua chave. Tudo o resto funciona sem ela.</p>
         <dl>
           <div data-tab="#ai"><dt>Conclusões e respostas abertas</dt><dd></dd></div>
           <div data-tab="#quality"><dt>O que convém rever</dt><dd></dd></div>

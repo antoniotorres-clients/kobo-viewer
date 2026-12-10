@@ -507,7 +507,7 @@ label.opt { cursor: pointer; }
 .tourfoot > * { flex: none; }
 .tourfoot span { margin-right: auto; color: var(--ink-2); }
 .tourfoot .textbtn { min-height: 40px; }
-nav.areas.preview a[hidden] { display: block !important; }
+nav.areas.preview a.needs-data[hidden] { display: block !important; }
 
 /* the demo (demo.js): its bar, what it leaves out, and its visit, with the card as a strip at the bottom */
 .demobar { background: var(--yellow-2); font-size: 13px; }
