@@ -1,7 +1,7 @@
 // Survey list classification and projects: active first, archived/deleted/draft collapsed, local copies kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifySurveys, isCountProject, isFirstSync, knownStates, koboState, lastArrival, projectMembers, shownCount, surveyGroups, surveyTitle } from '../site/js/projects.js';
+import { claim, classifySurveys, fingerprint, isCountProject, isFirstSync, knownStates, koboState, lastArrival, ownedBy, ownedLocal, projectMembers, shownCount, surveyGroups, surveyTitle } from '../site/js/projects.js';
 
 const remote = [
   { uid: 'aB', name: 'Beta', deployment_status: 'deployed', deployment__submission_count: 12 },
@@ -154,4 +154,37 @@ test('a project is a count project only when every survey has a copy here and is
   assert.equal(isCountProject(half, key('c1')), false, 'one survey without a copy here: not known yet');
   assert.equal(isCountProject(all, null), false);
   assert.equal(classifySurveys(kobo, []).active[0].countForm, false);
+});
+
+test('a fingerprint is short, stable, never the token, and empty without a token', async () => {
+  const a = await fingerprint('0123456789abcdef0123456789abcdef01234567');
+  assert.match(a, /^[0-9a-f]{16}$/);
+  assert.equal(await fingerprint(' 0123456789abcdef0123456789abcdef01234567 '), a);
+  assert.notEqual(await fingerprint('another-token'), a);
+  assert.ok(!a.includes('0123456789abcdef'));
+  assert.equal(await fingerprint(''), '');
+  assert.equal(await fingerprint(null), '');
+});
+
+test('local copies show only to a token that listed their survey', () => {
+  let owners = claim({}, ['aA', 'aR'], 'fp1');
+  owners = claim(owners, ['aR', 'aZ'], 'fp2'); // aR is shared between both accounts
+  assert.deepEqual(owners, { aA: ['fp1'], aR: ['fp1', 'fp2'], aZ: ['fp2'] });
+  assert.deepEqual(claim(owners, ['aA'], 'fp1'), owners, 'claiming twice changes nothing');
+  assert.deepEqual(ownedLocal(local, owners, 'fp1').map((l) => l.uid), ['aA', 'aR']);
+  assert.deepEqual(ownedLocal(local, owners, 'fp2').map((l) => l.uid), ['aR']);
+  assert.deepEqual(ownedLocal(local, owners, ''), [], 'no token, nothing');
+  assert.deepEqual(ownedLocal(local, {}, 'fp1'), [], 'copies from before this rule wait to be listed again');
+  assert.equal(ownedBy(owners, 'aX', 'fp1'), false);
+  assert.equal(ownedBy({ aA: 'fp1' }, 'aA', 'fp1'), false, 'a damaged entry is not trusted');
+  assert.deepEqual(claim(owners, ['aX'], ''), owners, 'without a token nothing is claimed');
+});
+
+test('switching token: the other account\'s copies are not marked deleted', () => {
+  const owners = claim({}, ['aA', 'aR', 'aX'], 'fp1');
+  const other = [{ uid: 'bB', name: 'Outra conta', deployment_status: 'deployed' }];
+  const mine = ownedLocal(local, claim(owners, ['bB'], 'fp2'), 'fp2');
+  assert.deepEqual(knownStates(other, mine, { aA: 'deployed' }), { aA: 'deployed', bB: 'deployed' });
+  const { active, other: rest } = classifySurveys(other, mine);
+  assert.deepEqual([...active, ...rest].map((s) => s.uid), ['bB']);
 });

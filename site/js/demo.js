@@ -10,6 +10,7 @@ import { demoHistory, demoSurveys, HOUSEHOLDS, SHORTAGE, VILLAGE } from './demo-
 import { demoReply } from './demo-replies.js';
 import { formNames, mergePull } from './merge.js';
 import { setView } from './project-view.js';
+import { claim, fingerprint } from './projects.js';
 import * as db from './store.js';
 import { drawFlight } from './tour.js';
 import { tx } from './i18n.js';
@@ -103,6 +104,7 @@ export async function prepareDemo() {
   // As a researcher who comes back to the page: connected, with the project open. The newest answers arrive now.
   localStorage.setItem('kc.relay', RELAY);
   localStorage.setItem('kc.token', 'demo');
+  localStorage.setItem('kc.owner', JSON.stringify(claim({}, surveys.map(({ asset }) => asset.uid), await fingerprint('demo')))); // the copies are this token's
   localStorage.setItem('kc.ai.anthropic', 'demo');
   localStorage.setItem('kc.project', HOUSEHOLDS);
   setView('project');
