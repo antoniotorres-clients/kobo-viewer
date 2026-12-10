@@ -141,20 +141,22 @@ test('the page itself reads the count study as a count, and the survey study as 
   assert.equal(projectKind(surveys.map((s) => s.form)), 'survey');
   assert.ok(surveys.every((s) => !isCountForm(s.form)));
   const names = [...surveys, ...counted].map((s) => s.title.replace(/ - [^-]+$/, ''));
-  assert.deepEqual([...new Set(names)], [PROJECT, 'DEMO - T002 Rua Direita']); // two projects, apart
+  assert.deepEqual([...new Set(names)], [PROJECT, 'DEMO - T002 Baixa']); // two projects, apart
 });
 
 test('the stops of the count visit have what their texts promise', () => {
   const f = countFigures(counted);
-  assert.equal(f.points.length, 4); // "quatro pontos"
+  assert.equal(f.points.length, 3); // "três pontos"
   assert.equal(f.days.length, 3); // "três dias"
-  assert.equal(f.enumerators.length, 4); // "quatro equipas"
+  assert.equal(f.enumerators.length, 3); // "três equipas"
   const rate = (name, slot) => f.pointSlot(f.points.find((p) => p.name === name).key, slot).rate;
   const best = (slot) => f.points.map((p) => p.name).sort((a, b) => rate(b, slot) - rate(a, slot))[0];
-  assert.equal(best('08:00'), 'Escola do Castelo'); // "junto à escola, à entrada das aulas"
-  assert.equal(best('17:30'), 'Largo da Feira'); // "no largo, ao fim da tarde"
-  assert.ok(rate('Largo da Feira', '17:30') > rate('Largo da Feira', '08:00'));
-  assert.equal(f.places.length, 4);
+  assert.equal(best('08:00'), 'Rossio (estação)'); // "no Rossio, junto à estação, de manhã"
+  assert.equal(best('12:30'), 'Praça da Figueira'); // "na Praça da Figueira, à hora de almoço"
+  assert.equal(best('17:30'), 'Rua Augusta (Arco)'); // "na Rua Augusta, ao fim da tarde"
+  assert.ok(rate('Rua Augusta (Arco)', '17:30') > rate('Rua Augusta (Arco)', '08:00'));
+  assert.equal(f.places.length, 3);
+  assert.deepEqual([...countDemo.SCENARIO.stations].sort(), f.points.map((p) => p.name).sort()); // the splash names the points
   assert.equal(f.located, f.sessions);
   assert.ok(f.places.every((p) => p.spread < 50));
   assert.deepEqual([f.short, f.continued, f.differs], [1, 1, 1]); // "sessões curtas, contagens retomadas, totais que não batem certo"
@@ -177,7 +179,7 @@ test('on any day the counting ended the day before, and the earlier syncs hold l
 test('each scenario opens one of its own surveys and every stop has words and a tab', () => {
   for (const s of [SURVEY_DEMO, countDemo.SCENARIO]) {
     assert.ok(s.surveys(NOW).some(({ asset }) => asset.uid === s.open));
-    assert.equal(s.stations.length, 4); // the sampling points of the splash
+    assert.ok(s.stations.length >= 1 && s.stations.length <= 4); // the sampling points of the splash, at most its four
     assert.ok(s.ready);
     assert.ok(!s.stops[0].at && s.stops.slice(1).every((x) => x.at));
     assert.ok(s.stops.every((x) => x.title && x.text && ['project', 'survey', 'count'].includes(x.view)));

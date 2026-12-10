@@ -57,7 +57,7 @@ test('every text of the page and of the code has an English translation, and no 
 
 test('no Portuguese text in the code is outside tx``', () => {
   const rules = ['project.js', 'anonymise.js', 'findings.js', 'quality.js', 'crosstab.js', 'figures.js', 'analysis.js']; // words that the rules look for in the forms
-  const names = /Ribeira Velha|Cabeço da Moura/; // villages of the demo
+  const names = /Ribeira Velha|Cabeço da Moura|Praça da Figueira|Rossio \(estação\)/; // places of the demos, as named in Kobo
   for (const f of files.filter((x) => !rules.includes(x))) {
     const code = read(`js/${f}`).replace(/^\s*\/\/.*$|\s\/\/ .*$|\/\*.*?\*\//gm, '');
     const loose = [...code.matchAll(/'(?:[^'\\\n]|\\.)*'|(?<!tx|asData)`[^`$\n]*`/g)].map((m) => m[0]).filter((t) => /^['`]/.test(t) && /^'[^`]*[ãõçáéíóúâêôà«»][^`]*'$/i.test(t) && !names.test(t));
