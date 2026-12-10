@@ -208,7 +208,7 @@ function closeMap() {
 
 async function drawMap(f, key) {
   const max = Math.max(0, ...f.places.map((p) => p.rate ?? 0));
-  map.places = f.places.map((p) => ({ ...p, color: '#de791c', radius: radius(p.rate, max) }));
+  map.places = f.places.map((p) => ({ ...p, color: '#2a9d8f', radius: radius(p.rate, max) }));
   const far = f.places.filter((p) => p.located > 1 && p.spread > SPREAD);
   $('#countMapNote').textContent = f.places.length
     ? tx`${NF.format(f.located)} de ${plural(f.sessions, tx`sessão`, tx`sessões`)} com coordenadas, em ${plural(f.places.length, tx`local`, tx`locais`)}.`
