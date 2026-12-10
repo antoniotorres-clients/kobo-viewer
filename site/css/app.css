@@ -665,3 +665,5 @@ body[data-kind="count"] nav.areas a.needs-data:is([href="#overview"], [href="#co
 .cstack > .findings, .cstack .pair { margin: 0; }
 .cstack .ptable.sessions table { font-size: 13.5px; }
 .cstack .ptable.sessions td:last-child { text-align: left; color: var(--ink-2); }
+#countMapCanvas { position: relative; height: 480px; background: var(--beige-2); }
+#countMapNotice:empty, #countMapSpread:empty { display: none; }

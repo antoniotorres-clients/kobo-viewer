@@ -57,7 +57,7 @@ async function background(base) {
 
 const collection = (points) => ({
   type: 'FeatureCollection',
-  features: points.map((p, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { i, color: p.color } })),
+  features: points.map((p, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { i, color: p.color, ...(p.radius ? { radius: p.radius } : {}) } })), // radius: count places only
 });
 
 // onNotice(text) reports a missing background; an empty text clears it.
@@ -81,7 +81,7 @@ export async function createMap(host, { points, base, describe, onNotice }) {
   const withPoints = (style) => ({ ...style,
     sources: { ...style.sources, submissions: { type: 'geojson', data: collection(current) } },
     layers: [...style.layers, { id: 'submissions', type: 'circle', source: 'submissions',
-      paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2,
+      paint: { 'circle-radius': ['coalesce', ['get', 'radius'], 6], 'circle-color': ['get', 'color'], 'circle-stroke-width': 2,
         'circle-stroke-color': ['case', ['==', ['get', 'color'], '#ffffff'], '#3a3633', '#ffffff'] } }] });
 
   async function setBase(next) {

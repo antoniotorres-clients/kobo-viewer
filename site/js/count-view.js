@@ -5,6 +5,7 @@ import { countFigures, hhmm } from './count.js';
 import { share } from './report.js';
 import { isOn } from './settings.js';
 import { openReport } from './print.js';
+import { createMap } from './map.js';
 import { LOCALE, tx } from './i18n.js';
 
 // The form's fields never change, so their answers have the page's own names, in the language of the page.
@@ -191,6 +192,50 @@ function sessions(f) {
   ];
 }
 
+/* ---------- the map: one point per place, where its sessions were ---------- */
+// Coordinates come from the app (one per session, at the first pedestrian counted) and never leave the browser; the
+// background keeps the zoom limit of every map of the page (map.js).
+const SPREAD = 150; // metres: sessions of one place further apart than this are pointed out
+const map = { key: null, view: null, opening: 0, places: [] };
+const radius = (rate, max) => Math.round(6 + 12 * Math.sqrt((rate ?? 0) / (max || 1))); // the area follows the rate
+
+function closeMap() {
+  map.opening++;
+  map.view?.remove();
+  Object.assign(map, { key: null, view: null });
+  $('#countMapPanel').hidden = true;
+}
+
+async function drawMap(f, key) {
+  const max = Math.max(0, ...f.places.map((p) => p.rate ?? 0));
+  map.places = f.places.map((p) => ({ ...p, color: '#de791c', radius: radius(p.rate, max) }));
+  const far = f.places.filter((p) => p.located > 1 && p.spread > SPREAD);
+  $('#countMapNote').textContent = f.places.length
+    ? tx`${NF.format(f.located)} de ${plural(f.sessions, tx`sessão`, tx`sessões`)} com coordenadas, em ${plural(f.places.length, tx`local`, tx`locais`)}.`
+    : tx`As sessões ainda não têm coordenadas. O mapa aparece quando a app enviar a localização de cada contagem.`;
+  $('#countMapSpread').textContent = far.map((p) => tx`«${p.name || tx`Sem nome`}»: as sessões estão até ${NF.format(Math.round(p.spread))} m umas das outras.`).join(' ');
+  if (!map.places.length) { closeMap(); return; }
+  if (map.key === key && map.view) { map.view.setPoints(map.places); return; }
+  closeMap();
+  const mine = map.opening;
+  map.key = key;
+  $('#countMapPanel').hidden = false;
+  $('#countMapNotice').textContent = '';
+  try {
+    const view = await createMap($('#countMapCanvas'), {
+      points: map.places, base: $('#countMapBase').value,
+      describe: (p) => [p.name || tx`Sessão sem local`, tx`${NF.format(p.taps)} peões · ${perHour(p.rate)} por hora`, plural(p.sessions, tx`sessão`, tx`sessões`)],
+      onNotice: (text) => { if (mine === map.opening) $('#countMapNotice').textContent = text; },
+    });
+    if (mine !== map.opening) { view.remove(); return; }
+    map.view = view;
+  } catch {
+    if (mine !== map.opening) return;
+    closeMap();
+    $('#countMapNotice').textContent = tx`Não foi possível abrir o mapa neste navegador.`;
+  }
+}
+
 /* ---------- drawing ---------- */
 let shown = null; // { key, name, figures } of the project on the screen
 
@@ -203,6 +248,7 @@ export function drawCounts({ key, name: projectName, surveys, uid }) {
   $('#countNote').textContent = tx`${projectName}: ${plural(surveys.length, tx`inquérito de contagem`, tx`inquéritos de contagem`)}, somados.`;
   $('#countOverviewBody').replaceChildren(...overview(f));
   $('#countPointsBody').replaceChildren(...points(f));
+  drawMap(f, key);
   $('#countDayBody').replaceChildren(...through(f));
   $('#countWhoBody').replaceChildren(...who(f));
   $('#countSessionsBody').replaceChildren(...sessions(f));
@@ -228,5 +274,6 @@ let pdfReady = false;
 function readyPdf() {
   if (pdfReady) return;
   pdfReady = true;
-  $('#countPdf').addEventListener('click', () => shown && openReport({ uid: `count ${shown.key}`, title: shown.name, mapImage: () => null }));
+  $('#countPdf').addEventListener('click', () => shown && openReport({ uid: `count ${shown.key}`, title: shown.name, mapImage: () => map.view?.image() }));
+  $('#countMapBase').addEventListener('change', () => map.view?.setBase($('#countMapBase').value));
 }
