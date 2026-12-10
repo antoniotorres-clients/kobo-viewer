@@ -174,6 +174,9 @@ input.in:focus { border-color: var(--taupe); outline: none; box-shadow: 0 0 0 2p
 .prow .when { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
 .prow .n { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .saved { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+/* A count project and its surveys in the list wear the count colours (body[data-kind="count"] below). */
+.prow.count { --orange: #2a9d8f; --orange-dk: #1d7468; --gold: #7fc8bc; }
+.prow.count:hover { background: #eef7f5; }
 .pkey { display: flex; align-items: center; gap: 8px; margin: 10px 0 0 10px; font-size: 12.5px; color: var(--ink-2); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 details.more { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }

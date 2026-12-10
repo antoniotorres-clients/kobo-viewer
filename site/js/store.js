@@ -61,7 +61,7 @@ export async function localSurveys() {
   const rows = await req(s.getAll());
   const byUid = new Map();
   for (const r of rows) if (!byUid.has(r.uid) || String(r.savedAt) > String(byUid.get(r.uid).savedAt)) byUid.set(r.uid, r);
-  return [...byUid.values()].map((r) => ({ uid: r.uid, name: r.name, savedAt: r.savedAt }));
+  return [...byUid.values()].map((r) => ({ uid: r.uid, name: r.name, savedAt: r.savedAt, asset: r.asset })); // asset: the newest form
 }
 
 export async function getRecords(assetUid) {

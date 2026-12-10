@@ -286,6 +286,8 @@ export const EN = {
   'Submissões': 'Submissions',
   'inquérito': 'survey',
   'inquéritos': 'surveys',
+  'contagem': 'count',
+  'contagens': 'counts',
   'Inquérito': 'Survey',
   'Inquéritos': 'Surveys',
   'projeto': 'project',

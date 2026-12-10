@@ -1,7 +1,7 @@
 // Survey list classification and projects: active first, archived/deleted/draft collapsed, local copies kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifySurveys, isFirstSync, knownStates, koboState, lastArrival, projectMembers, shownCount, surveyGroups, surveyTitle } from '../site/js/projects.js';
+import { classifySurveys, isCountProject, isFirstSync, knownStates, koboState, lastArrival, projectMembers, shownCount, surveyGroups, surveyTitle } from '../site/js/projects.js';
 
 const remote = [
   { uid: 'aB', name: 'Beta', deployment_status: 'deployed', deployment__submission_count: 12 },
@@ -131,4 +131,27 @@ test('the first sync runs only when this browser has no copy of any survey of th
   assert.equal(isFirstSync(account, [{ uid: 'other-account' }]), true);
   assert.equal(isFirstSync(account, [{ uid: 'b' }]), false);
   assert.equal(isFirstSync([], []), false);
+});
+
+test('a project is a count project only when every survey has a copy here and is a count form', () => {
+  const kobo = [
+    { uid: 'c1', name: 'T30001 Contagem - Ponto A', deployment_status: 'deployed' },
+    { uid: 'c2', name: 'T30001 Contagem - Ponto B', deployment_status: 'deployed' },
+    { uid: 'm1', name: 'T30002 Misto - Contagem', deployment_status: 'deployed' },
+    { uid: 'm2', name: 'T30002 Misto - Agregados', deployment_status: 'deployed' },
+  ];
+  const copies = [
+    { uid: 'c1', name: 'x', savedAt: 't1', countForm: true },
+    { uid: 'c2', name: 'x', savedAt: 't1', countForm: true },
+    { uid: 'm1', name: 'x', savedAt: 't1', countForm: true },
+    { uid: 'm2', name: 'x', savedAt: 't1', countForm: false },
+  ];
+  const all = classifySurveys(kobo, copies);
+  const key = (uid) => all.active.find((s) => s.uid === uid).project.key;
+  assert.equal(isCountProject(all, key('c1')), true);
+  assert.equal(isCountProject(all, key('m1')), false, 'mixed projects stay survey projects');
+  const half = classifySurveys(kobo, copies.slice(1));
+  assert.equal(isCountProject(half, key('c1')), false, 'one survey without a copy here: not known yet');
+  assert.equal(isCountProject(all, null), false);
+  assert.equal(classifySurveys(kobo, []).active[0].countForm, false);
 });

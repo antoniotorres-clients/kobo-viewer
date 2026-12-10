@@ -63,14 +63,14 @@ export function classifySurveys(remote, local, known = {}) {
     items.set(a.uid, {
       uid: a.uid, name: a.name || a.uid, state: koboState(a),
       count: a.deployment__submission_count ?? 0, last: a.deployment__last_submission_time || null,
-      hasLocal: false, savedAt: null, localCount: null,
+      hasLocal: false, savedAt: null, localCount: null, countForm: false,
     });
   }
   for (const l of local) {
     const it = items.get(l.uid);
-    if (it) { it.hasLocal = true; it.savedAt = l.savedAt; it.localCount = l.count ?? null; continue; }
+    if (it) { Object.assign(it, { hasLocal: true, savedAt: l.savedAt, localCount: l.count ?? null, countForm: !!l.countForm }); continue; }
     // Not in the Kobo list: deleted when that list was read, otherwise the last state seen.
-    items.set(l.uid, { uid: l.uid, name: l.name || l.uid, state: remote ? 'deleted' : (known[l.uid] || 'unknown'), count: null, last: null, hasLocal: true, savedAt: l.savedAt, localCount: l.count ?? null });
+    items.set(l.uid, { uid: l.uid, name: l.name || l.uid, state: remote ? 'deleted' : (known[l.uid] || 'unknown'), count: null, last: null, hasLocal: true, savedAt: l.savedAt, localCount: l.count ?? null, countForm: !!l.countForm });
   }
   const all = addProjects([...items.values()]);
   const active = all.filter((i) => i.state === 'deployed' || i.state === 'unknown').sort(byName);
@@ -115,6 +115,13 @@ export function projectMembers({ active, other }, key) {
   const all = key ? [...active, ...other].filter((s) => s.project?.key === key && s.state !== 'draft') : [];
   const inKobo = all.filter((s) => s.state !== 'deleted');
   return (inKobo.length ? inKobo : all).sort((a, b) => a.title.localeCompare(b.title, 'pt', { numeric: true }));
+}
+
+// A count project in the list (kind.js): every survey that becomes a tab has a copy here and is a count form. Before
+// its first sync a project is not known to be one, as on its own screen.
+export function isCountProject(surveys, key) {
+  const members = projectMembers(surveys, key);
+  return members.length > 0 && members.every((s) => s.countForm);
 }
 
 // A first connection: the account has surveys to sync and this browser has no copy of any of them.
