@@ -181,9 +181,21 @@ test('each scenario opens one of its own surveys and every stop has words and a 
     assert.ok(s.surveys(NOW).some(({ asset }) => asset.uid === s.open));
     assert.ok(s.stations.length >= 1 && s.stations.length <= 4); // the sampling points of the splash, at most its four
     assert.ok(s.ready);
-    assert.ok(!s.stops[0].at && s.stops.slice(1).every((x) => x.at));
+    const lit = s.stops.findIndex((x) => x.at); // stops that light nothing open the visit; every stop after them lights the page
+    assert.ok(lit > 0 && s.stops.slice(lit).every((x) => x.at));
     assert.ok(s.stops.every((x) => x.title && x.text && ['project', 'survey', 'count'].includes(x.view)));
     assert.equal(s.stops.filter((x) => x.last).length, 1);
     assert.ok(s.stops.at(-1).last);
+  }
+});
+
+test('the pictures of a stop exist outside the renamed folders, with their real size, a caption and a description', () => {
+  const shots = [SURVEY_DEMO, countDemo.SCENARIO].flatMap((s) => s.stops.flatMap((x) => x.shots ?? []));
+  assert.ok(shots.length);
+  for (const { src, size, caption, alt } of shots) {
+    assert.match(src, /^img\/[\w-]+\.png$/, src);
+    const png = readFileSync(new URL(`../site/${src}`, import.meta.url));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], size, src); // width and height in the PNG header
+    assert.ok(caption && alt, src);
   }
 });

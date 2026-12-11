@@ -216,8 +216,22 @@ function moveTo(to, fly) {
   if (fly && !still()) visit.flight = drawFlight($('#visit .dot'), $('#visit .trail path'), from, to);
 }
 
+// Pictures that a stop may carry (screenshots, for example), beside its words. A stop without them shows none.
+function pictures(shots = []) {
+  $('#visitShots').replaceChildren(...shots.map(({ src, size, caption, alt }) => {
+    const img = el('img');
+    Object.assign(img, { src, alt, width: size[0], height: size[1], decoding: 'async' });
+    const figure = el('figure');
+    figure.append(img, el('figcaption', null, caption));
+    return figure;
+  }));
+  $('#visitShots').hidden = !shots.length;
+  $('#visitCard').classList.toggle('withshots', shots.length > 0);
+}
+
 function write() {
-  const { title, text, after, act, last } = scenario.stops[visit.step];
+  const { title, text, after, act, last, shots } = scenario.stops[visit.step];
+  pictures(shots);
   $('#visitTitle').textContent = title;
   $('#visitText').textContent = (visit.acted && after) || text;
   $('#visitCount').textContent = tx`${visit.step + 1} de ${scenario.stops.length}`;
@@ -272,7 +286,9 @@ function build() {
   const foot = el('div', 'tourfoot');
   foot.append(named(el('span'), 'visitCount'), named(button('textbtn', tx`Saltar`, () => dialog.close()), 'visitSkip'),
     named(button('textbtn', tx`Anterior`, () => show(visit.step - 1)), 'visitBack'), named(button('btn primary', tx`Seguinte`, next), 'visitNext'));
-  card.append(words, foot);
+  const shots = named(el('div', 'shots'), 'visitShots');
+  shots.hidden = true;
+  card.append(shots, words, foot);
   dialog.append(el('div', 'lit'), trail, rings, card);
   dialog.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight' && visit.step < scenario.stops.length - 1) show(visit.step + 1);
