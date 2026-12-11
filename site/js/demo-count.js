@@ -118,14 +118,14 @@ export const SCENARIO = {
   stations: POINTS.map((p) => p.name),
   stops: [
     { view: 'count', title: tx`O contexto: a Baixa devolvida aos peões`,
-      text: tx`Está em estudo alargar a zona pedonal da Baixa, da Rua Augusta à Praça da Figueira e ao Rossio. O estudo de mobilidade tem de caracterizar a situação de referência, ou seja, quem anda hoje a pé na Baixa, por onde e a que horas. Durante três dias, três equipas contaram os peões em três pontos. A recolha terminou.` },
+      text: tx`Está em estudo alargar a zona pedonal da Baixa, da Rua Augusta à Praça da Figueira e ao Rossio. O estudo de mobilidade tem de caracterizar a situação de referência, ou seja, quem anda hoje a pé na Baixa, por onde e a que horas. Para o saber, são precisos dois passos: contar os peões no terreno e, depois, analisar os dados.` },
     // Screenshots of the Field Counter app, taken on a phone with invented data. Paths are from index.html, outside
     // the folders that the deploy renames; the size keeps the card from jumping while they load.
     { view: 'count', title: tx`Primeiro, no terreno: a app de contagem`,
-      text: tx`O primeiro passo é no terreno. As equipas contam no telemóvel, com a app Field Counter: cada peão é um toque, com zona, género e idade de uma vez, e fica guardado no momento, mesmo sem rede. No fim de cada sessão, a equipa envia-a para o KoboToolbox. Depois vem o segundo passo, a análise, que se faz toda aqui, no Kobo Viewer, sem configurar nada.`,
+      text: tx`O primeiro passo foi no terreno. Durante três dias, três equipas contaram os peões em três pontos com a app Field Counter, de preferência num tablet, pelo ecrã maior, ou num telemóvel. Cada peão é um toque, com zona, género e idade, guardado no momento, mesmo sem rede. As sessões foram enviadas para o KoboToolbox e a recolha terminou. Segue-se o segundo passo: a análise, toda aqui no Kobo Viewer, sem configurar nada.`,
       shots: [
         { src: 'img/field-counter-start.png', size: [540, 1212], caption: tx`Ecrã inicial`,
-          alt: tx`Ecrã inicial da app Field Counter, com as suas três ideias: uma matriz de um toque, anular na hora e tudo guardado no telemóvel.` },
+          alt: tx`Ecrã inicial da app Field Counter, com as suas três ideias: uma matriz de um toque, anular na hora e tudo guardado no aparelho.` },
         { src: 'img/field-counter-count.png', size: [540, 1074], caption: tx`Um toque por peão`,
           alt: tx`Ecrã de contagem da app na Rua Augusta: botões de dentro e fora, uma grelha de homens e mulheres por idade e o total de 37 peões.` },
       ] },
@@ -136,7 +136,7 @@ export const SCENARIO = {
     { view: 'count', at: '#countMapCanvas', title: tx`Os pontos no mapa`,
       text: tx`Cada ponto de contagem no seu lugar, maior onde passam mais peões por hora. As coordenadas nunca saem do navegador.` },
     { view: 'count', at: '#countDayBody', title: tx`As horas de ponta`,
-      text: tx`O movimento hora a hora, em cada dia e no conjunto. A hora de cada peão vem do relógio do telemóvel, no momento do toque.` },
+      text: tx`O movimento hora a hora, em cada dia e no conjunto. A hora de cada peão vem do relógio do tablet ou do telemóvel, no momento do toque.` },
     { view: 'count', at: '#countWhoBody', title: tx`Quem passa`,
       text: tx`Crianças, idosos, pessoas em cadeira de rodas, entregas: a composição de quem passa diz que rua é preciso desenhar. Os quadros descrevem o que foi contado, sem testes estatísticos que estes dados não permitem.` },
     { view: 'count', at: '#countSessionsBody', title: tx`Cada sessão, verificada`,
