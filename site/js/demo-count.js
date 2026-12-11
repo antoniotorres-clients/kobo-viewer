@@ -117,18 +117,18 @@ export const SCENARIO = {
   ready: '#countOverviewBody > *',
   stations: POINTS.map((p) => p.name),
   stops: [
+    { view: 'count', title: tx`O contexto: a Baixa devolvida aos peões`,
+      text: tx`Está em estudo alargar a zona pedonal da Baixa, da Rua Augusta à Praça da Figueira e ao Rossio. O estudo de mobilidade tem de caracterizar a situação de referência, ou seja, quem anda hoje a pé na Baixa, por onde e a que horas. Durante três dias, três equipas contaram os peões em três pontos. A recolha terminou.` },
     // Screenshots of the Field Counter app, taken on a phone with invented data. Paths are from index.html, outside
     // the folders that the deploy renames; the size keeps the card from jumping while they load.
     { view: 'count', title: tx`Primeiro, no terreno: a app de contagem`,
-      text: tx`As contagens fazem-se no telemóvel, com a app Field Counter. Cada peão é um toque, com zona, género e idade de uma vez, e fica guardado no telemóvel no momento, mesmo sem rede. No fim de cada sessão, a equipa envia-a para o KoboToolbox. A análise faz-se toda aqui, sem configurar nada.`,
+      text: tx`O primeiro passo é no terreno. As equipas contam no telemóvel, com a app Field Counter: cada peão é um toque, com zona, género e idade de uma vez, e fica guardado no momento, mesmo sem rede. No fim de cada sessão, a equipa envia-a para o KoboToolbox. Depois vem o segundo passo, a análise, que se faz toda aqui, no Kobo Viewer, sem configurar nada.`,
       shots: [
         { src: 'img/field-counter-start.png', size: [540, 1212], caption: tx`Ecrã inicial`,
           alt: tx`Ecrã inicial da app Field Counter, com as suas três ideias: uma matriz de um toque, anular na hora e tudo guardado no telemóvel.` },
         { src: 'img/field-counter-count.png', size: [540, 1074], caption: tx`Um toque por peão`,
           alt: tx`Ecrã de contagem da app na Rua Augusta: botões de dentro e fora, uma grelha de homens e mulheres por idade e o total de 37 peões.` },
       ] },
-    { view: 'count', title: tx`O contexto: a Baixa devolvida aos peões`,
-      text: tx`Está em estudo alargar a zona pedonal da Baixa, da Rua Augusta à Praça da Figueira e ao Rossio. O estudo de mobilidade tem de caracterizar a situação de referência, ou seja, quem anda hoje a pé na Baixa, por onde e a que horas. Durante três dias, três equipas contaram os peões em três pontos, com a app que acabaste de ver. A recolha terminou. Segue-se a análise.` },
     { view: 'count', at: '#countOverviewBody', title: tx`Cada toque, um peão`,
       text: tx`A página soma todas as sessões e converte-as em peões por hora, para que contagens de durações diferentes se possam comparar. Os principais resultados escrevem-se sozinhos, por regras fixas e sem IA.` },
     { view: 'count', at: '#countPointsBody', title: tx`Ponto a ponto, horário a horário`,
