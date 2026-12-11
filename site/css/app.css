@@ -524,6 +524,14 @@ footer .democontact { grid-column: 1 / -1; }
 .visit .tourcard h2 { margin-bottom: 6px; font-size: 22px; }
 .visit .tourfoot { margin-top: 8px; }
 .visit .toast { top: 24px; bottom: auto; }
+/* pictures of a stop (screenshots of the app), in a phone frame beside the words */
+.visit .tourcard.withshots { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 26px; align-items: center; }
+.visit .withshots .shots { grid-row: 1 / 3; }
+.visit .shots { display: flex; gap: 14px; }
+.visit .shots[hidden] { display: none; }
+.visit .shots figure { margin: 0; text-align: center; }
+.visit .shots img { display: block; width: auto; height: min(280px, 38dvh); border: 5px solid #14110f; border-radius: 18px; background: #14110f; box-shadow: 0 0 0 1px var(--line); }
+.visit .shots figcaption { margin-top: 6px; font-size: 12.5px; color: var(--ink-2); }
 
 #tip { position: fixed; pointer-events: none; background: #fff; border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(58, 54, 51, .16); padding: 8px 12px; font-size: 13px; z-index: 30; opacity: 0; transition: opacity .1s; max-width: 280px; }
 #tip.on { opacity: 1; }
@@ -567,6 +575,9 @@ footer .democontact { grid-column: 1 / -1; }
   .visit .tourcard { padding: 16px 18px 10px; }
   .visit .tourfoot { flex-wrap: nowrap; }
   .visit .tourfoot .btn { order: 0; flex: none; }
+  .visit .tourcard.withshots { display: block; }
+  .visit .shots { justify-content: center; margin-bottom: 12px; }
+  .visit .shots img { height: min(180px, 22dvh); border-width: 4px; border-radius: 14px; }
   .scope button { padding: 0 10px; font-size: 13px; }
   #tabsLabel { display: none; }
   .strip { scrollbar-width: none; }
@@ -597,6 +608,8 @@ footer .democontact { grid-column: 1 / -1; }
   .visit .tourcard h2 { margin-bottom: 2px; font-size: 16px; }
   .visit .tourcard p { margin-bottom: 0; }
   .visit .tourfoot { flex: none; margin: 0; }
+  .visit .tourcard.withshots { display: flex; }
+  .visit .shots, .visit .shots[hidden] { display: none; } /* no room for the pictures: the words say it */
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html, nav.areas .wrap { scroll-behavior: auto; } }
 
