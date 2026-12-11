@@ -575,7 +575,7 @@ footer .democontact { grid-column: 1 / -1; }
   .visit .tourcard { padding: 16px 18px 10px; }
   .visit .tourfoot { flex-wrap: nowrap; }
   .visit .tourfoot .btn { order: 0; flex: none; }
-  .visit .tourcard.withshots { display: block; }
+  .visit .tourcard.withshots { display: block; max-height: calc(100dvh - 32px); } /* it lights nothing, so it may stand taller */
   .visit .shots { justify-content: center; margin-bottom: 12px; }
   .visit .shots img { height: min(180px, 22dvh); border-width: 4px; border-radius: 14px; }
   .scope button { padding: 0 10px; font-size: 13px; }

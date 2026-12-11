@@ -993,7 +993,7 @@ export const EN = {
   '{0} · {1} em {2} minutos': '{0} · {1} in {2} minutes',
   'Todos os dias': 'All days',
   'Peões por hora, só nas horas com contagem': 'Pedestrians per hour, only in the hours with counting',
-  'Peões por hora em cada hora do relógio do telemóvel': 'Pedestrians per hour in each hour of the phone’s clock',
+  'Peões por hora em cada hora do relógio do aparelho': 'Pedestrians per hour in each hour of the device’s clock',
   'Hora': 'Hour',
   'Percentagem dos peões contados': 'Share of the pedestrians counted',
   'Género': 'Gender',

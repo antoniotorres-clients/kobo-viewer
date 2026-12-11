@@ -139,7 +139,7 @@ function through(f) {
     cards.push(card(title, tx`Peões por hora, só nas horas com contagem`, host));
   }
   const days = f.days.map((d) => d.day);
-  cards.push(card(tx`Tabela`, tx`Peões por hora em cada hora do relógio do telemóvel`,
+  cards.push(card(tx`Tabela`, tx`Peões por hora em cada hora do relógio do aparelho`,
     table('', [tx`Hora`, ...days.map(shortDay), tx`Todos os dias`], f.hours.map((h) => [hourSpan(h), ...days.map((d) => perHour(f.dayProfile(d).find((x) => x.hour === h)?.rate)), perHour(f.profile.find((x) => x.hour === h)?.rate)]))));
   return cards;
 }
