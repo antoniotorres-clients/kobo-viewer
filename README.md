@@ -99,7 +99,8 @@ const salt = crypto.randomUUID();
 
 ## Deploy
 
-Every push to `main` publishes `site/` to GitHub Pages through `.github/workflows/deploy.yml`.
+Every push to `main` publishes `site/` to GitHub Pages through `.github/workflows/deploy.yml`. The page is used at
+`https://antoniotorres.eu/kobo-viewer/` (see "Address proxy Worker" below).
 The workflow adds the commit to the names of the `js` and `css` folders, so a browser never mixes two
 versions. After a publish, the previous page may still show for up to 10 minutes.
 
@@ -136,5 +137,6 @@ browser directly, never through it. It needs the `antoniotorres.eu` zone on Clou
 4. In the `antoniotorres.eu` zone: Workers Routes, Add route, twice, with this Worker:
    `antoniotorres.eu/kobo-viewer` and `antoniotorres.eu/kobo-viewer/*`.
 
-The relay already allows `https://antoniotorres.eu`; paste `worker/relay.js` into the relay Worker again after
-changing it.
+A visit to the GitHub Pages address moves on to antoniotorres.eu (a small script at the top of `site/index.html`,
+once per tab, so the two addresses can never bounce), and the relay allows only `https://antoniotorres.eu` and
+localhost. Paste `worker/relay.js` into the relay Worker again after changing it.

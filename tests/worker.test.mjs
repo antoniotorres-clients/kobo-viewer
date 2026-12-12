@@ -3,7 +3,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle, isAllowedPath, isAllowedOrigin, KOBO_ORIGIN } from '../worker/relay.js';
 
-const PAGE = 'https://antoniotorres-clients.github.io';
+const PAGE = 'https://antoniotorres.eu';
 const TOKEN = 'Token 0123456789abcdef0123456789abcdef01234567';
 let calls;
 const realFetch = globalThis.fetch;
@@ -40,7 +40,8 @@ test('allowlist accepts only the three read endpoints', () => {
 
 test('origin allowlist: published page, localhost and configured extras', () => {
   assert.ok(isAllowedOrigin(PAGE));
-  assert.ok(isAllowedOrigin('https://antoniotorres.eu'));
+  // GitHub Pages only publishes the files; the page itself moves on to antoniotorres.eu.
+  assert.equal(isAllowedOrigin('https://antoniotorres-clients.github.io'), false);
   assert.equal(isAllowedOrigin('http://antoniotorres.eu'), false);
   assert.equal(isAllowedOrigin('https://www.antoniotorres.eu'), false);
   assert.ok(isAllowedOrigin('http://localhost:8000'));
