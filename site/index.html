@@ -4,14 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<!-- The public address is antoniotorres.eu/kobo-viewer/ (worker/site.js serves these files there): GitHub Pages only
+     publishes them, so a visit to its address moves on before anything is stored there. Once per tab: if the address
+     ever leads back here, the page stays instead of bouncing between the two. -->
+<script id="address">
+(function (loc, store) {
+  if (loc.hostname !== 'antoniotorres-clients.github.io') return;
+  try {
+    if (store.getItem('kc.moved')) return;
+    store.setItem('kc.moved', '1');
+  } catch (e) { return; }
+  loc.replace('https://antoniotorres.eu' + loc.pathname + loc.search + loc.hash);
+})(location, sessionStorage);
+</script>
 <title>Kobo Viewer</title>
 <link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- Preview shown when the address is shared (WhatsApp, Teams). The image address must be absolute, and the redirect
-     page at antoniotorres.eu/kobo-viewer/ (another repository) uses the same image: do not rename it. -->
+<!-- Preview shown when the address is shared (WhatsApp, Teams). The image address must be absolute; it points at
+     GitHub Pages, which serves it without the redirect above. -->
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://antoniotorres-clients.github.io/kobo-viewer/">
+<meta property="og:url" content="https://antoniotorres.eu/kobo-viewer/">
 <meta property="og:title" content="Kobo Viewer">
 <meta property="og:description" content="Automatic analysis of KoboToolbox surveys">
 <meta property="og:image" content="https://antoniotorres-clients.github.io/kobo-viewer/share.png">

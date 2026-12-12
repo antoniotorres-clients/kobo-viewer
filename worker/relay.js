@@ -9,8 +9,8 @@
 
 export const KOBO_ORIGIN = 'https://eu.kobotoolbox.org';
 
-// The published page: its GitHub Pages address and its public address (served by worker/site.js).
-export const DEFAULT_ORIGINS = ['https://antoniotorres-clients.github.io', 'https://antoniotorres.eu'];
+// The published page, at its public address (served by worker/site.js). Its GitHub Pages address moves on to this one.
+export const DEFAULT_ORIGINS = ['https://antoniotorres.eu'];
 
 // Exact read-only endpoints. Everything else on the Kobo API is refused, including
 // GET endpoints that hand out edit links (data/{id}/edit/, enketo/...).

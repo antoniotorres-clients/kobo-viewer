@@ -28,6 +28,7 @@ This repository is **public**. It holds code only.
 | Hosting | GitHub Pages from `site/` via Actions | `atorresferreira/allroutes` (action versions) |
 | Runtime and tests | Node 22 | `atorresferreira/allroutes` |
 | Kobo relay | Cloudflare Worker `worker/relay.js`, pasted in the dashboard (steps in README) | |
+| Public address | Cloudflare Worker `worker/site.js` on the `antoniotorres.eu` zone, routes `/kobo-viewer` and `/kobo-viewer/*`, pasted in the dashboard (steps in README) | |
 | Map | MapLibre GL JS 6.21.0, unmodified npm files in `site/vendor/maplibre-gl/` | npm registry |
 | Font | Lato v25, unmodified Google Fonts files in `site/vendor/lato/`, so the page never contacts Google | Google Fonts |
 | E2E tests | `@playwright/test` (first feature, not installed yet) | `atorresferreira/allroutes` |
@@ -48,6 +49,8 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
 ```
 
 - The page runs entirely in the browser. GitHub Pages only serves its files.
+- The page's address is `https://antoniotorres.eu/kobo-viewer/`: the Worker `worker/site.js` fetches each file from
+  GitHub Pages and returns it there. It only serves public files; Kobo and the AI providers are never called through it.
 - The relay forwards read-only requests to `https://eu.kobotoolbox.org/api/v2/` and adds CORS headers
   for the published origin and localhost. It stores and logs nothing.
 - The AI APIs are called directly from the browser.
@@ -85,6 +88,11 @@ KoboCollect (tablet) --submits--> KoboToolbox EU API <--GET-- Worker relay <--GE
   (checked in its source on 2026-12-07), so moving a question hid its answers. `site/js/history.js`
   matches by question name, only when that name is unique, and keeps removed questions from the form
   versions stored in the browser. It never guesses and never changes the stored copy.
+- **Public address on antoniotorres.eu.** Owner decision of 2026-12-12, before anyone used the page: the browser
+  shows `antoniotorres.eu/kobo-viewer/` while the repository stays in the client organisation. The domain's DNS moved
+  from INWX to Cloudflare, so a Worker route can serve the GitHub Pages files there (moving the repository to the
+  personal account was refused). The GitHub Pages address moves on to it once per tab (script `address` in
+  `site/index.html`), and the relay allows only this origin, because the browser keeps tokens and copies per origin.
 - **Public repository on GitHub Pages.** The client organisation is on the Free plan, where Pages
   publishes only from public repositories, and no essential feature may depend on a paid plan. The
   owner accepted public visibility (an exception to the private default in the kit) because the
