@@ -119,3 +119,22 @@ submissions), only from the published page and localhost, and only with a KoboTo
 
 The relay URL is not a secret. The KoboToolbox token is: it is pasted in the page and stays in that
 browser.
+
+### Address proxy Worker (once, by hand)
+
+The page's public address is `https://antoniotorres.eu/kobo-viewer/`. GitHub Pages publishes it at
+`https://antoniotorres-clients.github.io/kobo-viewer/`, because the repository belongs to the organisation and the
+domain to a personal site. `worker/site.js` bridges the two: on the routes of that address it fetches the same path
+from GitHub Pages and returns it, so the browser keeps showing antoniotorres.eu. It accepts only GET and HEAD, serves
+only paths under `/kobo-viewer`, sends no cookies and stores nothing. Kobo and the AI providers are called by the
+browser directly, never through it. It needs the `antoniotorres.eu` zone on Cloudflare, with the site's records proxied.
+
+1. In the Cloudflare dashboard: Workers & Pages, Create, Create Worker. Name it, for example,
+   `kobo-viewer-site`, and deploy the starter.
+2. Edit code, replace everything with the contents of `worker/site.js`, Deploy.
+3. In the Worker's settings, leave Workers Logs and Logpush off.
+4. In the `antoniotorres.eu` zone: Workers Routes, Add route, twice, with this Worker:
+   `antoniotorres.eu/kobo-viewer` and `antoniotorres.eu/kobo-viewer/*`.
+
+The relay already allows `https://antoniotorres.eu`; paste `worker/relay.js` into the relay Worker again after
+changing it.

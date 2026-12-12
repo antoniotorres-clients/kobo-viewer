@@ -40,6 +40,9 @@ test('allowlist accepts only the three read endpoints', () => {
 
 test('origin allowlist: published page, localhost and configured extras', () => {
   assert.ok(isAllowedOrigin(PAGE));
+  assert.ok(isAllowedOrigin('https://antoniotorres.eu'));
+  assert.equal(isAllowedOrigin('http://antoniotorres.eu'), false);
+  assert.equal(isAllowedOrigin('https://www.antoniotorres.eu'), false);
   assert.ok(isAllowedOrigin('http://localhost:8000'));
   assert.ok(isAllowedOrigin('http://127.0.0.1'));
   assert.equal(isAllowedOrigin('https://evil.example'), false);
